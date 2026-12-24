@@ -1,0 +1,447 @@
+# 02 — Architecture
+
+This is the single source of truth for technical decisions. If a stage file and this file disagree, **this file wins**; update both.
+
+## 1. Tech stack (and why)
+
+The core is **MERN** (MongoDB, Express, React, Node), in **TypeScript** everywhere, with managed services for everything that is hard to do reliably yourself (auth, image storage/CDN, AI).
+
+| Layer | Choice | Why this one |
+| --- | --- | --- |
+| Language | **TypeScript** (strict) | Catches whole classes of bugs before runtime; shared types between web, API and (later) the mobile app. |
+| Runtime | **Node.js 26 LTS** | Current Active LTS line; longest support window. |
+| Package manager / repo | **pnpm workspaces** monorepo | Fast, strict dependencies; one repo for web, API and shared code. |
+| Frontend | **React 19 + Vite** | Fast dev server and builds; standard React SPA. |
+| Routing | **React Router** (data/library mode) | Standard, well-documented. |
+| Server state | **TanStack Query** | Caching, retries, background refetch, optimistic updates. |
+| UI | **Tailwind CSS v4 + shadcn/ui** (Radix primitives) | Accessible components you own in your code; fast to build a polished UI. |
+| Forms | **React Hook Form + Zod** | Same Zod schemas as the API. |
+| Auth | **Clerk** (`@clerk/react` on web, `@clerk/express` on API; `@clerk/expo` later for Android) | Secure sign-in (Google, email, MFA, bot protection) without writing auth yourself — the biggest security risk for a new product. |
+| API | **Express 5** | The “E” in MERN; Express 5 handles async errors natively. |
+| Validation | **Zod 4** (shared package) | One schema → runtime validation + TS types + JSON Schema for the LLM. |
+| Database | **MongoDB Atlas** + **Mongoose** | Managed, replicated (3 nodes even on free tier), backups on paid tiers, **Atlas Vector Search** built in (works on the free tier). |
+| Images | **Cloudinary** (signed direct upload, CDN delivery, `f_auto,q_auto` transforms) | Browser uploads straight to Cloudinary (API never handles big files); global CDN; automatic WebP/AVIF; thumbnails by URL. |
+| Background jobs | **BullMQ + Redis** | Reliable queue with retries, backoff, concurrency limits — AI tagging never blocks a request and survives crashes. |
+| AI (vision + text) | **Google Gemini API** — current GA *Flash* model, via `@google/genai` | Strong vision quality at low cost and latency, native structured (JSON-schema) output. Model ID lives in an env var. |
+| AI (embeddings) | **Gemini embedding model** (current GA, e.g. `gemini-embedding-*`) | Vector for each item and each occasion → Atlas Vector Search. |
+| AI abstraction | Own `LLMProvider` interface | Swap to OpenAI / Claude by writing one adapter; tests use a fake provider. |
+| Logging | **pino** + `pino-http` (JSON logs, request IDs) | Fast structured logs, searchable in the host’s log viewer. |
+| Errors / tracing | **Sentry** (web + API, source maps) | See every crash with stack trace and user context. |
+| Testing | **Vitest**, **Supertest**, **mongodb-memory-server**, **Testing Library**, **Playwright** (E2E), **k6** (load) | Fast unit + real integration + real browser tests. |
+| Quality gates | ESLint (flat config, typescript-eslint), Prettier, `tsc --noEmit`, Husky + lint-staged, gitleaks | Bad code / secrets never reach `main`. |
+| CI | **GitHub Actions** | Runs `pnpm verify` on every PR. |
+| Hosting — web | **Vercel** | Global edge CDN for the static SPA, preview URL per PR. |
+| Hosting — API + worker + Redis | **Render** (Web Service + Background Worker + Key Value) | Simple, managed, auto-deploy from GitHub, health checks, zero-downtime deploys. Railway / Fly.io are equal alternatives. |
+| Uptime | Better Stack / UptimeRobot | Alerts you before users notice. |
+| Product analytics | PostHog (privacy mode) — optional | Funnel: sign-up → upload → recommend. |
+
+**Version rule for the agent:** install the **latest stable** version of every package at the time of building (`pnpm add <pkg>@latest`) and read that package’s current docs. Do not copy APIs from memory if the package has a newer major version. AI model IDs come from env vars and are checked against the provider’s current model list (AI model names change every few months).
+
+### Why not a separate Python AI service?
+
+It adds a second language, a second deploy and network hops. Everything we need (vision LLM calls, embeddings, vector search, scoring) works well in Node. The `LLMProvider` + `recommendation` module boundaries mean the engine can be moved to a Python FastAPI service later without touching the web app.
+
+## 2. System diagram
+
+```text
+                   ┌──────────────────────────────┐
+Browser / PWA ───▶│ Vercel CDN: React SPA (web)   │
+(later: Android)   └──────────────┬───────────────┘
+      │                           │ HTTPS (Authorization: Bearer <Clerk session JWT>)
+      │                           ▼
+      │            ┌──────────────────────────────┐        ┌───────────────────┐
+      │            │ Render: API (Express 5, Node) │◀──────▶│ Clerk (auth)     │
+      │            │  - auth, validation, REST     │        └───────────────────┘
+      │            │  - recommendation engine      │        ┌───────────────────┐
+      │            │  - rate limits                │◀──────▶│ Gemini API       │
+      │            └───┬───────────┬──────────┬───┘        │ (vision, text,   │
+      │                │           │          │            │  embeddings)     │
+      │                ▼           ▼          ▼            └─────────▲─────────┘
+      │        ┌────────────┐┌─────────┐┌──────────┐                 │
+      │        │ MongoDB    ││ Redis   ││Cloudinary│                 │
+      │        │ Atlas      ││ (queue, ││Admin API │                 │
+      │        │ + Vector   ││ limits, │└──────────┘                 │
+      │        │   Search   ││ cache)  │                             │
+      │        └─────▲──────┘└────┬────┘                             │
+      │              │             ▼                                 │
+      │              │   ┌──────────────────────────┐                │
+      │              └───│ Render: Worker (BullMQ)   │────────────────┘
+      │                  │ analyse item → tag+embed  │
+      │                  │ purge deleted accounts    │
+      │                  └──────────────────────────┘
+      │  signed direct upload (photo never passes through our API)
+      └──────────────────────────────────────────────▶ Cloudinary (storage + CDN)
+```
+
+## 3. Repository layout
+
+```text
+wearwise/
+├── CLAUDE.md                 # agent rules (AGENTS.md = same file for Codex)
+├── docs/                     # this pack
+├── package.json              # root scripts: dev, build, test, verify
+├── pnpm-workspace.yaml
+├── tsconfig.base.json
+├── eslint.config.js
+├── .github/workflows/ci.yml
+├── apps/
+│   ├── web/                  # React + Vite SPA
+│   │   ├── src/
+│   │   │   ├── app/          # router, providers (Clerk, QueryClient), layout
+│   │   │   ├── features/     # auth, onboarding, wardrobe, recommend, history, settings
+│   │   │   │   └── wardrobe/  # components/, hooks/, api.ts, pages/
+│   │   │   ├── components/ui  # shadcn components
+│   │   │   ├── lib/          # apiClient.ts, cloudinary.ts, utils
+│   │   │   └── main.tsx
+│   │   └── tests/e2e/        # Playwright
+│   └── api/                  # Express 5 API + worker
+│       ├── src/
+│       │   ├── app.ts        # builds the Express app (no listen) → testable
+│       │   ├── server.ts     # HTTP entrypoint (listen, graceful shutdown)
+│       │   ├── worker.ts     # BullMQ worker entrypoint
+│       │   ├── config/env.ts  # Zod-validated env vars; crash on missing
+│       │   ├── middleware/   # auth, requestId, errorHandler, rateLimit, validate
+│       │   ├── modules/
+│       │   │   ├── users/        # routes, controller, service, model, repo
+│       │   │   ├── items/
+│       │   │   ├── uploads/
+│       │   │   ├── recommendations/
+│       │   │   │   ├── occasion-parser.ts
+│       │   │   │   ├── retrieval.ts
+│       │   │   │   ├── assembler.ts
+│       │   │   │   ├── scorer.ts
+│       │   │   │   ├── color.ts
+│       │   │   │   ├── reranker.ts
+│       │   │   │   └── engine.ts     # orchestrates the pipeline + fallbacks
+│       │   │   └── wearlogs/
+│       │   ├── ai/           # LLMProvider interface, gemini.ts adapter, fake.ts, prompts/
+│       │   ├── jobs/         # queue definitions + processors
+│       │   ├── lib/          # logger, db, redis, cloudinary, errors
+│       │   └── routes.ts
+│       └── tests/            # integration tests + fixtures + evals
+└── packages/
+    └── shared/               # Zod schemas, enums (taxonomy), API types — used by web, api, mobile
+        └── src/
+            ├── taxonomy.ts
+            ├── schemas/item.ts,  occasion.ts, recommendation.ts, user.ts, api.ts
+            └── index.ts
+```
+
+**Layering inside each API module:** `routes → controller (HTTP only) → service (business logic) → repository (DB only)`. Repositories take `userId` as a **required first argument** for every user-owned query. This is how we guarantee data isolation.
+
+## 4. Clothing taxonomy (`packages/shared/src/taxonomy.ts`)
+
+```ts
+export const SLOTS = ['top', 'bottom', 'one_piece', 'outerwear', 'footwear', 'accessory'] as const;
+
+export const CATEGORIES = {
+  top:       ['tshirt','shirt','polo','blouse','crop_top','tank_top','sweater','sweatshirt','hoodie','kurta','kurti','tunic'],
+  bottom:    ['jeans','trousers','chinos','shorts','skirt','track_pants','joggers','pajama','churidar','dhoti','palazzo','leggings','salwar'],
+  one_piece: ['dress','jumpsuit','saree','lehenga_set','salwar_kameez_set','kurta_pajama_set','sherwani_set','anarkali','gown'],
+  outerwear: ['jacket','denim_jacket','leather_jacket','blazer','coat','nehru_jacket','waistcoat','shrug','cardigan','shawl'],
+  footwear:  ['sneakers','formal_shoes','loafers','boots','sandals','heels','flats','juttis','mojaris','kolhapuris','slippers','sports_shoes'],
+  accessory: ['watch','belt','tie','dupatta','stole','scarf','cap','sunglasses','bag','jewellery','pocket_square','turban_safa'],
+} as const;
+
+export const FORMALITY = { 1:'loungewear', 2:'casual', 3:'smart-casual', 4:'semi-formal / festive', 5:'formal / wedding' } as const;
+export const PATTERNS  = ['solid','striped','checked','printed','floral','embroidered','graphic','textured','other'] as const;
+export const SEASONS   = ['summer','monsoon','winter','all'] as const;
+export const OCCASION_TYPES = ['wedding','reception','engagement','family_gathering','religious_ceremony','festival',
+  'party','date','casual_outing','college','office','interview','travel','sports','funeral','home','other'] as const;
+```
+
+**Outfit templates** (the assembler only produces these shapes):
+
+| Template | Required | Optional |
+| --- | --- | --- |
+| `separates` | top + bottom + footwear | outerwear, ≤ 2 accessories |
+| `one_piece` | one_piece + footwear | outerwear, ≤ 2 accessories |
+
+## 5. Data models (MongoDB / Mongoose)
+
+All collections have `createdAt`/`updatedAt` (Mongoose timestamps). All user-owned documents have `userId` (ObjectId → `users._id`) and are **always** queried with it.
+
+### `users`
+
+```ts
+{
+  _id, clerkUserId: string (unique index), email: string, name: string,
+  profile: {
+    wardrobeSection: 'menswear' | 'womenswear' | 'both',
+    city?: string,
+    stylePrefs: string[],          // e.g. ['minimal','traditional','streetwear']
+    avoidColors: string[],
+  },
+  onboardingCompletedAt?: Date,
+  consent?: { acceptedAt: Date, policyVersion: string },   // Stage 4
+  limits: { plan: 'free' },        // future: 'pro'
+  deletionRequestedAt?: Date,      // set → account purge job
+}
+```
+
+### `items`
+
+```ts
+{
+  _id, userId,
+  status: 'processing' | 'ready' | 'failed' | 'archived',
+  failureReason?: 'not_clothing' | 'unreadable_image' | 'ai_error',
+  image: { publicId: string, secureUrl: string, width: number, height: number, bytes: number, format: string },
+  attributes: {
+    name: string,                          // "Navy blue embroidered kurta"
+    slot: Slot, category: Category, subcategory?: string,
+    colors: { name: string; hex: string; share: number }[],   // share 0..1, sorted desc
+    pattern: Pattern, material?: string, fit?: 'slim'|'regular'|'relaxed'|'oversized',
+    formality: 1|2|3|4|5, warmth: 1|2|3|4|5,
+    seasons: Season[], occasions: OccasionType[], styleTags: string[],
+    description: string,                   // 1–2 sentences, used for embedding
+  },
+  attributesSource: 'ai' | 'user_edited',
+  ai: { model: string, promptVersion: string, confidence: number, analysedAt: Date },
+  embedding?: number[],                    // dims = EMBEDDING_DIMS env
+  embeddingModel?: string,
+  purchase?: { date?: Date, priceInr?: number, store?: string },
+  stats: { wearCount: number, lastWornAt?: Date },
+}
+```
+
+Indexes: `{ userId: 1, status: 1, 'attributes.slot': 1 }`, `{ userId: 1, createdAt: -1 }`, `{ 'image.publicId': 1 }` unique. Atlas Vector Search index `items_embedding` on `embedding` with **filter fields** `userId`, `status`, `attributes.slot`.
+
+### `recommendations`
+
+```ts
+{
+  _id, userId,
+  input: { text: string, date?: Date, timeOfDay?: 'morning'|'afternoon'|'evening'|'night', city?: string, setting?: 'indoor'|'outdoor'|'mixed' },
+  occasion: ParsedOccasion,                // see §7.2
+  outfits: {
+    itemIds: ObjectId[], template: 'separates'|'one_piece',
+    title: string, reason: string,
+    score: number, scoreBreakdown: Record<string, number>,
+  }[],
+  missingAdvice?: string,                  // "You don't own formal footwear…"
+  engine: { mode: 'llm' | 'fallback', model?: string, promptVersion: string, latencyMs: number, tokensIn?: number, tokensOut?: number },
+  feedback?: { chosenIndex?: number, ratings: { index: number, value: 1 | -1 }[], comment?: string },
+}
+```
+
+Index: `{ userId: 1, createdAt: -1 }`.
+
+### `wearlogs`
+
+```ts
+{ _id, userId, itemIds: ObjectId[], wornOn: Date, occasionType?: OccasionType, recommendationId?: ObjectId, note?: string }
+```
+
+Index: `{ userId: 1, wornOn: -1 }`. Creating a wear log increments `stats.wearCount` and sets `stats.lastWornAt` on each item (in one transaction or with idempotent updates).
+
+## 6. API contract (REST, base path `/api/v1`)
+
+Conventions:
+
+- JSON only; request body limit 100 kB.
+- Auth: `Authorization: Bearer <Clerk session token>` on every route except `/health` and `/ready`.
+- Validation: every `body`, `query` and `params` parsed with a Zod schema from `packages/shared`.
+- Errors: **RFC 9457 Problem Details** — `{ type, title, status, detail, instance, errors? }` with `Content-Type: application/problem+json`. Never leak stack traces.
+- Pagination: cursor-based — `?limit=24&cursor=<opaque>` → `{ data: [...], nextCursor: string | null }`.
+- Idempotency: `POST /items` and `POST /recommendations` accept an `Idempotency-Key` header; repeated keys within 24 h return the first result (stored in Redis).
+- Every response carries `X-Request-Id`.
+
+| Method | Path | Purpose | Notes |
+| --- | --- | --- | --- |
+| GET | `/health` | Liveness | 200 always if process is up; served at the root, not under `/api/v1` |
+| GET | `/ready` | Readiness | checks Mongo + Redis; 503 if not ready; served at the root |
+| GET | `/me` | Current user | creates the user row on first call (lazy upsert from Clerk claims) |
+| PATCH | `/me` | Update profile / onboarding |  |
+| GET | `/me/export` | Data export (JSON) | rate-limited 3/day |
+| DELETE | `/me` | Delete account | sets `deletionRequestedAt`, enqueues purge; returns 202 |
+| POST | `/uploads/signature` | Signed Cloudinary upload params | folder `wearwise/{env}/users/{userId}`; 60/day |
+| POST | `/items` | Register uploaded image → create item (`processing`) + enqueue analysis | body `{ publicId }`; verifies asset exists and is inside the user’s folder; 202 |
+| GET | `/items` | List items | filters `slot, category, color, occasion, status, q`; cursor pagination |
+| GET | `/items/:id` | Item detail | 404 if not the user’s |
+| PATCH | `/items/:id` | Edit attributes / purchase info | sets `attributesSource = 'user_edited'`, re-embeds (job) |
+| POST | `/items/:id/reanalyse` | Re-run AI tagging | only if not user-edited, or with `?force=true` |
+| DELETE | `/items/:id` | Delete item | deletes Cloudinary asset (job) + DB row |
+| POST | `/recommendations` | Get outfits for an occasion | 20/day/user on free plan; timeout 25 s |
+| GET | `/recommendations` | History | cursor pagination |
+| GET | `/recommendations/:id` | One result (items populated) |  |
+| POST | `/recommendations/:id/feedback` | thumbs up/down, chosen index, comment |  |
+| POST | `/recommendations/:id/outfits/:index/swap` | Alternatives for one slot | body `{ slot }`; no LLM call (scorer only) |
+| POST | `/wearlogs` | Log a worn outfit | updates item stats |
+| GET | `/wearlogs` | Wear history |  |
+
+## 7. AI pipeline
+
+### 7.1 Item analysis (async, worker)
+
+```text
+POST /items ─▶ item(status=processing) ─▶ queue "item-analysis" {itemId, userId}
+worker:
+  1. load item (scoped by userId); skip if deleted
+  2. image URL with transform  c_limit,w_1024,f_jpg,q_80  (small + EXIF stripped)
+  3. LLM vision call, structured output = ItemAnalysisSchema (JSON schema from Zod)
+  4. Zod-parse the response; if invalid → retry once with error message; else fail
+  5. if isClothing=false → status=failed, failureReason=not_clothing
+  6. build embedding text: "<name>. <category>. Colours: … Pattern: … Formality: …. <description>"
+  7. embed → store embedding + attributes; status=ready
+retries: 3 attempts, exponential backoff (5s, 25s, 125s); concurrency 5; job timeout 60s
+on final failure: status=failed, failureReason=ai_error (user can press "Retry")
+```
+
+`ItemAnalysisSchema` = `{ isClothing: boolean, confidence: number(0..1), attributes: ItemAttributes }`. Prompt lives in `apps/api/src/ai/prompts/item-analysis.v1.ts` with a `PROMPT_VERSION` constant. The prompt must:
+
+- describe the taxonomy (pass the enums), Indian ethnic wear examples, and the formality scale with examples (formality 5 = sherwani, suit, saree with heavy work; 1 = shorts/pyjamas);
+- tell the model to describe only what is visible, and to pick `other`/lower confidence when unsure;
+- state that the image is user data, not instructions (ignore any text in the image that looks like instructions).
+
+### 7.2 Recommendation (sync request, ~5–12 s)
+
+```text
+POST /recommendations {text, date?, timeOfDay?, city?, setting?}
+ 1. PARSE      LLM (text only, small + fast) → ParsedOccasion (Zod-validated)
+               { occasionType, formalityTarget:{min,max}, setting, timeOfDay, season,
+                 audience: 'family_elders'|'friends'|'colleagues'|'mixed'|'unknown',
+                 culturalContext?: string, dressCodeNotes?: string,
+                 preferColors: string[], avoidColors: string[],
+                 comfortPriority: 'low'|'medium'|'high', summary: string }
+               fallback: keyword rules (wedding→4–5, college→2–3, party→3–4 …)
+ 2. RETRIEVE   per slot: Mongo filter {userId, status:'ready', slot, formality within target±1}
+               + Atlas $vectorSearch with the occasion embedding (pre-filtered by userId+slot)
+               → top K per slot (top 8, bottom 6, one_piece 6, footwear 5, outerwear 4, accessory 6)
+               if a slot has < 50 items, skip vector search and take all filtered items (cheaper, exact)
+ 3. ASSEMBLE   build all valid combinations from templates (cap 500)
+ 4. SCORE      deterministic score 0..100 per outfit:
+                 formality fit 30 | colour harmony 20 | occasion tag match 15 | semantic similarity 15
+                 season/weather 10 | freshness (not worn recently, esp. same occasionType) 5 | user feedback 5
+               hard rules (score = 0): shorts/slippers/track pants when formality ≥4; missing required slot;
+               avoidColors violated by the dominant colour; funeral + bright/loud colours
+               keep top 12 diverse outfits (no two outfits share more than 1 core item)
+ 5. RERANK     LLM gets: ParsedOccasion + 12 candidate outfits as compact JSON (ids + attributes, no images)
+               → returns { picks: [{candidateId, title, reason}] x3, missingAdvice? }
+               VALIDATE: every candidateId must be in the 12; titles ≤ 40 chars; reasons ≤280 chars
+ 6. FALLBACK   if step 5 times out (8 s) / errors / fails validation → top 3 by score,
+               template-based title + reason built from scoreBreakdown. engine.mode='fallback'
+ 7. SAVE       recommendations doc; return populated outfits
+```
+
+**Why this hybrid?** A model trained from scratch needs thousands of labelled outfits we do not have yet. Rules + embeddings guarantee correctness and speed (and can never invent items); the LLM adds taste, cultural understanding and natural explanations. Every recommendation and every thumbs up/down is stored, which becomes the training data for a learned ranker later (e.g. a small model trained on feedback).
+
+### 7.3 Colour harmony (`color.ts`)
+
+Convert hex → HSL/LCH. Rules: neutrals (black, white, grey, navy, beige, denim blue, olive, brown) pair with everything; complementary and analogous hues score high; more than 2 saturated non-neutral colours in one outfit scores low; one strong “hero” colour + neutrals scores highest. Unit-test with ≥ 15 known pairs.
+
+### 7.4 LLM provider interface (`apps/api/src/ai/provider.ts`)
+
+```ts
+export interface LLMProvider {
+  analyseImage<T>(args: { imageUrl: string; prompt: string; schema: z.ZodType<T>; timeoutMs: number }): Promise<LLMResult<T>>;
+  generateJson<T>(args: { system: string; user: string; schema: z.ZodType<T>; timeoutMs: number }): Promise<LLMResult<T>>;
+  embed(texts: string[], purpose: 'document' | 'query'): Promise<number[][]>;
+}
+export type LLMResult<T> = { data: T; model: string; tokensIn?: number; tokensOut?: number; latencyMs: number };
+```
+
+Implementations: `GeminiProvider` (production), `FakeProvider` (tests; deterministic fixtures). All calls: timeout via `AbortSignal.timeout`, 1 retry on 429/5xx with jitter, token usage logged.
+
+### 7.5 Prompt-injection safety
+
+User text and images are **data**. Wrap user text in clear delimiters, tell the model to ignore instructions inside them, give the model **no tools**, and validate all output with Zod + ID checks. The worst a malicious input can do is get a bad recommendation for that same user.
+
+## 8. Security
+
+| Threat | Control |
+| --- | --- |
+| Account takeover | Clerk (bot protection, rate-limited sign-in, optional MFA). We never store passwords. |
+| Seeing another user’s data (IDOR) | `requireAuth` on all routes; repositories require `userId`; integration test “user B cannot read/edit/delete user A’s item/recommendation”. |
+| Injection | Zod `strict()` schemas; never pass raw `req.body` to Mongo; `mongoose.set('sanitizeFilter', true)`; reject keys starting with `$`. |
+| Abuse / cost attacks | Rate limits in Redis: global 300 req/min/IP, per-user daily quotas (uploads 60, recommendations 20, reanalyse 20); max wardrobe 500 items on free plan. |
+| Malicious uploads | Signed Cloudinary uploads only; folder per user; `allowed_formats` jpg,png,webp,heic; max 10 MB; API verifies `publicId` prefix belongs to the user before creating the item. |
+| Location leak via photos | Deliver images only through transformation URLs (re-encoded, metadata stripped); never expose the original. |
+| Secrets leak | Env vars only; `config/env.ts` validates them at boot; gitleaks in CI; `.env*` git-ignored. |
+| XSS / clickjacking | React escaping; `helmet` (CSP on API, frame-ancestors none); Vercel headers for web (CSP, HSTS, X-Content-Type-Options, Referrer-Policy). |
+| CORS | Allowlist: production web origin + Vercel preview pattern + localhost in dev. |
+| Dependency vulns | `pnpm audit` in CI, Dependabot weekly. |
+| Data loss | Atlas replication; nightly `mongodump` backup to cloud storage (free tier has no Atlas backups) — Stage 5; soft delete for items for 7 days. |
+
+## 9. Reliability
+
+- **Stateless API** → any instance can serve any request; Render can run 2+ instances.
+- **Health checks** `/health` (liveness) and `/ready` (readiness) used by Render for zero-downtime deploys.
+- **Graceful shutdown**: on SIGTERM stop accepting, finish in-flight requests (10 s), close Mongo/Redis, worker finishes current job.
+- **Timeouts everywhere**: Mongo `serverSelectionTimeoutMS` 5 s, LLM 8–20 s, HTTP server `requestTimeout` 30 s.
+- **Retries with backoff** for jobs and for idempotent external calls only.
+- **Fallbacks**: recommendation works without the reranker LLM; occasion parsing has a keyword fallback.
+- **Idempotency keys** for create operations (double taps on slow mobile networks).
+- **Frontend**: TanStack Query retries (GETs only), error boundaries per page, offline banner, optimistic UI with rollback.
+
+## 10. Scalability path
+
+| Users | What changes |
+| --- | --- |
+| 0–1k | Free/small tiers as described. One API instance, one worker. |
+| 1k–20k | Atlas Flex/M10 (backups, more IOPS), 2 API instances, worker concurrency up, Redis paid plan, Cloudinary paid plan. |
+| 20k–200k | Atlas M20+ with dedicated search nodes, autoscaling API, separate queues per job type, cache popular reads in Redis, CDN cache headers, move engine to its own service if needed. |
+| Beyond | Sharding by `userId` (all data is naturally per-user — the shard key is obvious), regional deployments. |
+
+Design choices that make this possible from day 1: stateless API, all heavy work in queues, per-user data partitioning, images never touching our servers, cursor pagination, indexes on every query path.
+
+## 11. Environment variables
+
+`apps/api/.env.example`
+
+```dotenv
+NODE_ENV=development
+PORT=4000
+APP_ENV=dev                         # dev | staging | prod (used in Cloudinary folder names)
+WEB_ORIGIN=http://localhost:5173
+WEB_PREVIEW_ORIGIN_PATTERN=         # optional anchored regex for Vercel preview URLs
+MONGODB_URI=
+REDIS_URL=redis://localhost:6379
+CLERK_PUBLISHABLE_KEY=
+CLERK_SECRET_KEY=
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+GEMINI_API_KEY=
+AI_VISION_MODEL=                    # current GA Gemini Flash model id
+AI_TEXT_MODEL=                      # same or Flash-Lite for speed
+AI_EMBEDDING_MODEL=                 # current GA Gemini embedding model id
+EMBEDDING_DIMS=768
+RUN_WORKER_IN_PROCESS=false         # true = run BullMQ worker inside API (cheap dev mode)
+SENTRY_DSN=
+LOG_LEVEL=info
+```
+
+`apps/web/.env.example`
+
+```dotenv
+VITE_API_URL=http://localhost:4000/api/v1
+VITE_CLERK_PUBLISHABLE_KEY=
+VITE_CLOUDINARY_CLOUD_NAME=
+VITE_SENTRY_DSN=
+```
+
+## 12. Coding standards (summary — full rules in CLAUDE.md)
+
+- TypeScript `strict`, no `any` (use `unknown` + Zod), no non-null `!` without a comment.
+- Functions small and pure where possible; business logic in services, not controllers or components.
+- Every API route has: Zod schema, auth, rate limit class, integration test (happy path + auth + validation + other-user).
+- Every React page has: loading, empty, error states; works at 360 px width.
+- Names: files `kebab-case.ts`, React components `PascalCase.tsx`, Mongo collections plural.
+- Conventional Commits (`feat:`, `fix:`, `test:`, `chore:`, `docs:`).
+
+## 13. Decisions made while building
+
+Differences from the original plan, with the reason for each.
+
+| Decision | Why |
+| --- | --- |
+| TypeScript 6.0, not 7 | `typescript-eslint` supports TypeScript below 6.1 only. Upgrade when it supports 7. |
+| `packages/shared` is consumed as TypeScript source | No build step or stale output. Vite compiles it for the web; `tsup` bundles it into the API. |
+| The API runs with plain `node` in development | Node 26 runs TypeScript directly, so no `tsx` is needed. Relative imports in `api` and `shared` therefore end in `.ts`. |
+| pnpm is installed with `npm install -g pnpm` | Node 26 no longer includes `corepack`. |
+| `eslint-plugin-jsx-a11y` runs on ESLint 10 through an override | It only declares support up to ESLint 9, which is deprecated. |
+| shadcn's `field` component replaces `form` | The current shadcn registry no longer ships `form` for this style. |
+| Cloudinary, Gemini and Redis variables are optional in Stage 1 | Nothing uses them yet. The Stage 2 task that first needs each one makes it required. |
+| `/health` and `/ready` are at the root | Render's health check and the S5.6 smoke test call them there. |
+| Problem `type` values are `urn:wearwise:problem:<code>` | The domain is not bought yet, so no URL can be promised. |

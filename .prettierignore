@@ -1,0 +1,6 @@
+dist
+coverage
+pnpm-lock.yaml
+playwright-report
+# The plan documents keep their original wording and tables
+*.md

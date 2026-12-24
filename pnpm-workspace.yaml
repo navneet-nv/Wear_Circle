@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Install scripts run only for packages listed as true here.
+allowBuilds:
+  esbuild: true
+  # Skips downloading a MongoDB binary on every install (including production builds);
+  # the test setup downloads it once, on first use.
+  mongodb-memory-server: false
+
+overrides:
+  # 6.10.2 only declares ESLint <= 9, but ESLint 9 is end-of-life. Its rules were checked on 10.
+  'eslint-plugin-jsx-a11y>eslint:peer': '>=9'

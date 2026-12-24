@@ -1,0 +1,30 @@
+# Render Blueprint. The worker and Redis join in Stage 2 (task S2.2).
+services:
+  - type: web
+    name: wearwise-api
+    runtime: node
+    region: singapore
+    # Free instances sleep when idle, so the first request is slow. S5.5 moves to a paid one.
+    plan: free
+    branch: main
+    autoDeployTrigger: checksPass
+    # --prod=false: the build needs devDependencies even though NODE_ENV is production
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter api build
+    startCommand: node apps/api/dist/server.js
+    healthCheckPath: /ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: prod
+      - key: LOG_LEVEL
+        value: info
+      # sync: false = Render asks for the value; it never lives in git
+      - key: WEB_ORIGIN
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false

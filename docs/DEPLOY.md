@@ -1,0 +1,64 @@
+# Deploying WearWise
+
+The API runs on Render and the web app on Vercel. Secrets live only in those dashboards and in local `.env` files.
+
+## Order of steps
+
+The API and web app each need the other's URL, so go in this order.
+
+1. **GitHub:** push this repository to a private repo. Wait for CI to pass, then protect `main` (Settings → Branches → require the `verify` and `secrets` checks).
+2. **Atlas:** create a cluster in Singapore (`ap-southeast-1`) and two database users: one that can only use `wearwise_prod`, one that can only use `wearwise_dev`. Put the database name in the connection string: `...mongodb.net/wearwise_prod?...`.
+3. **Clerk:** create an application with Email and Google sign-in. Copy the publishable and secret keys.
+4. **Render:** New → Blueprint → choose the repo. Render reads `render.yaml` and asks for the secret values. Use `http://localhost:5173` for `WEB_ORIGIN` for now. Copy the service URL.
+5. **Vercel:** import the repo and set **Root Directory** to `apps/web`. Add the web variables below, then deploy. Copy the URL.
+6. **Render again:** set `WEB_ORIGIN` to the Vercel URL. Render redeploys.
+7. **Indexes:** production never builds indexes on boot. Run once, and again after any index change:
+
+   ```powershell
+   $env:NODE_ENV = 'production'; $env:MONGODB_URI = '<production connection string>'
+   pnpm --filter api db:sync-indexes
+   Remove-Item Env:NODE_ENV, Env:MONGODB_URI
+   ```
+
+   The other variables come from your `apps/api/.env`.
+
+## Check that it works
+
+- `https://<api>/health` and `https://<api>/ready` return 200.
+- `https://<api>/api/v1/me` returns 401 as problem+json.
+- On your phone: open the Vercel URL, sign in with Google, and see "Hello, your name".
+
+## API variables (Render → wearwise-api → Environment)
+
+| Variable | Value | Secret |
+| --- | --- | --- |
+| `NODE_ENV` | `production` (from `render.yaml`) | |
+| `APP_ENV` | `prod` (from `render.yaml`) | |
+| `LOG_LEVEL` | `info` (from `render.yaml`) | |
+| `PORT` | Set by Render | |
+| `WEB_ORIGIN` | The Vercel URL, for example `https://wearwise.vercel.app` | |
+| `WEB_PREVIEW_ORIGIN_PATTERN` | Optional. A regex for this project's preview URLs, starting with `^` and ending with `$` | |
+| `MONGODB_URI` | Atlas connection string ending in `/wearwise_prod` | Yes |
+| `CLERK_PUBLISHABLE_KEY` | Clerk → API keys | |
+| `CLERK_SECRET_KEY` | Clerk → API keys | Yes |
+
+Redis, Cloudinary, Gemini and Sentry variables join this list in Stages 2 and 4.
+
+Keep `WEB_PREVIEW_ORIGIN_PATTERN` specific to your own Vercel account name. A loose pattern such as `^https://.*\.vercel\.app$` would let anyone's Vercel site call the API from a browser.
+
+## Web variables (Vercel → Settings → Environment Variables)
+
+These are public: they become part of the browser bundle.
+
+| Variable | Value |
+| --- | --- |
+| `VITE_API_URL` | `https://<api>/api/v1` |
+| `VITE_CLERK_PUBLISHABLE_KEY` | The same publishable key as the API |
+
+Vite reads them at build time, so redeploy after changing one.
+
+## Choices to know about
+
+- **Atlas network access:** Render's free plan has shared outgoing IPs, so the simple choice is `0.0.0.0/0` with a long random password and a database user limited to one database. When you move to a paid plan, replace it with the outgoing IPs shown in Render.
+- **Free Render plan:** the API sleeps when idle and the first request after that is slow. Task S5.5 moves to an always-on plan.
+- **Content-Security-Policy:** `apps/web/vercel.json` allows `*.onrender.com` and Clerk's development domain. With a custom domain and Clerk production keys (S5.5), replace those with your exact API host and `clerk.<domain>`.

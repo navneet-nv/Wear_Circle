@@ -1,0 +1,12 @@
+# Optional local databases: docker compose up -d
+# An Atlas dev database works just as well.
+services:
+  mongo:
+    image: mongo:8
+    ports: ['127.0.0.1:27017:27017']
+    volumes: ['mongo-data:/data/db']
+  redis:
+    image: redis:8
+    ports: ['127.0.0.1:6379:6379']
+volumes:
+  mongo-data:

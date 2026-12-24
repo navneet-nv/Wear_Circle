@@ -1,0 +1,11 @@
+import { defineConfig } from 'tsup';
+
+export default defineConfig({
+  entry: ['src/server.ts', 'src/scripts/sync-indexes.ts'],
+  format: ['esm'],
+  target: 'node26',
+  sourcemap: true,
+  clean: true,
+  // packages/shared is TypeScript source, so it is compiled into the bundle
+  noExternal: ['@wearwise/shared'],
+});

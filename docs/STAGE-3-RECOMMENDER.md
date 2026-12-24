@@ -1,0 +1,148 @@
+# Stage 3 — Recommendation engine (Days 6–9)
+
+**Goal:** the core of the product. From a free-text occasion, return 3 complete, sensible, explained outfits built **only** from the user’s own items, in ≤ 12 s p95, and still return a good answer when the AI is down.
+
+Build order matters: deterministic parts first (testable, fast), LLM last. Read `02-ARCHITECTURE.md §7.2–7.5` before starting.
+
+**Exit result:** with your real wardrobe, “Friend’s brother’s wedding reception, evening, banquet hall” returns 3 festive outfits with good explanations; “Going home from hostel by train” returns comfortable casual ones; with the Gemini key removed, both still return outfits (fallback mode).
+
+## S3.1 — Occasion schemas + parser
+
+**Do:**
+
+- `packages/shared/src/schemas/occasion.ts`: `RecommendRequestSchema` (`text` 3–500 chars, optional `date`, `timeOfDay`, `city`, `setting`), `ParsedOccasionSchema` (architecture §7.2 step 1; `formalityTarget.min ≤ max`, both 1–5).
+- `recommendations/occasion-parser.ts`:
+   - `parseWithLLM(input)`: prompt `ai/prompts/occasion-parse.v1.ts`. The prompt explains Indian social context: weddings/receptions/sangeet/haldi/mehndi differ (haldi → yellow, old clothes OK; mehndi → bright/green; reception → most formal), family functions with elders → modest and traditional-leaning, pujas → traditional, light colours, funerals → white/muted, college → casual. It must handle Hinglish (“nani ke ghar function hai”, “dost ki party”). Season derived from `date` (or today) for India: Mar–Jun summer, Jul–Sep monsoon, Oct–Nov post-monsoon (treat as all), Dec–Feb winter; city may adjust (note: hill cities colder).
+   - `parseWithRules(input)`: keyword fallback table (English + common Hinglish words: shaadi, vivah, puja, party, college, office, interview, trip, ghar, funeral/antim) → occasionType + default formality range. Always returns a valid `ParsedOccasion`.
+   - `parseOccasion(input)` = LLM with 6 s timeout → on any error, rules. Returns `{ occasion, source: 'llm' | 'rules' }`.
+
+**Tests:** rules parser table test (≥ 20 phrases incl. Hinglish); LLM path with FakeProvider; LLM failure → rules.
+
+**Commit:** `feat(reco): occasion schemas and parser with rules fallback`
+
+## S3.2 — Colour harmony
+
+**Do:** `recommendations/color.ts`
+
+- `hexToLch(hex)` (use `culori` or a small own implementation — tested).
+- `isNeutral(color)`: low chroma, or in the named neutral list (black, white, grey, navy, beige, cream, khaki, denim, olive, brown, tan).
+- `pairScore(a, b)` 0..1: neutral+anything 0.9; same hue family (∆h < 30°) 0.8; complementary (∆h 150–210°) 0.75; triadic-ish 0.6; clashing high-chroma pairs (e.g. red + orange high chroma, ∆h 30–60°) 0.3.
+- `outfitColorScore(items)`: use each item’s dominant colour (share-weighted); average pairwise score; penalty −0.2 per saturated non-neutral colour beyond 2; bonus +0.1 for “one hero colour + neutrals”.
+
+**Tests:** ≥ 15 known pairs (navy+white high, black+anything high, red+green festive acceptable ≥ 0.6, red+orange low, 3 loud colours low).
+
+**Commit:** `feat(reco): colour harmony scoring`
+
+## S3.3 — Retrieval
+
+**Do:** `recommendations/retrieval.ts`
+
+- `getCandidates(userId, occasion, occasionEmbedding)` returns `Record<Slot, CandidateItem[]>` where `CandidateItem` is a compact projection (id, attributes, stats, no embedding).
+- Mongo filter per slot: `{ userId, status: 'ready', 'attributes.slot': slot, 'attributes.formality': { $gte: min-1, $lte: max+1 } }` (accessories: ignore formality filter).
+- If slot count ≤ 50 → take all, compute cosine similarity in memory (load embeddings for those only). Else → `$vectorSearch` (index `items_embedding`, `filter` on userId/status/slot, `numCandidates` 100, `limit` K) then the formality filter.
+- K per slot: top 8, bottom 6, one_piece 6, footwear 5, outerwear 4, accessory 6.
+- Also returns `coverage`: which slots are empty → used for `missingAdvice`.
+
+**Tests:** with seeded items (in-memory path): formality window respected, other users’ items never returned, empty-slot coverage. Vector path: test the pipeline builder output (pipeline JSON) — memory server does not support `$vectorSearch`; verify manually against Atlas with a script `pnpm --filter api reco:debug "<occasion>" --user <id>`.
+
+**Commit:** `feat(reco): candidate retrieval with in-memory and vector search paths`
+
+## S3.4 — Assembler + scorer
+
+**Do:**
+
+- `assembler.ts`: generate outfits for templates `separates` (top × bottom × footwear [× best outerwear if season winter or formality ≥ 4 and available]) and `one_piece` (one_piece × footwear [× outerwear]); add up to 2 accessories chosen greedily by score afterwards. Cap at 500 combos (take the highest-similarity items first).
+- Respect `profile.wardrobeSection` only as a soft preference — never filter by gender.
+- `scorer.ts` — `scoreOutfit(outfit, occasion, ctx) → { total 0..100, breakdown }`:
+   - formality fit (30): each core item: 1 − |item.formality − target.mid| / 4; average; × 30. Items outside [min, max] lose extra.
+   - colour harmony (20): `outfitColorScore × 20`; prefer/avoid colours ±.
+   - occasion tags (15): fraction of core items whose `occasions` include the occasionType (or a related type map: reception↔wedding, festival↔religious_ceremony).
+   - semantic similarity (15): mean cosine(item, occasion) scaled to 0..15.
+   - season/warmth (10): warmth vs season (summer wants warmth ≤ 2, winter ≥ 3 or an outerwear).
+   - freshness (5): penalise items worn in the last 7 days, extra penalty if worn at the same occasionType within 60 days.
+   - feedback (5): +/− from past ratings of outfits containing the same item pairs.
+   - **hard rules** (total = 0): shorts / track pants / slippers / sports shoes when target.min ≥ 4; missing required slot; dominant colour in `avoidColors`; funeral with high-chroma colours; one_piece combined with top/bottom.
+- `pickDiverse(scored, n=12)`: greedy — skip an outfit if it shares > 1 core item with any already picked.
+
+**Tests:** this is the heart — test hard. Hand-built fixtures: a wedding must never get shorts; summer prefers low warmth; diversity rule works; score is deterministic; 500-cap respected; performance: 500 combos scored in < 50 ms.
+
+**Commit:** `feat(reco): outfit assembler, scorer and diversity selection`
+
+## S3.5 — LLM reranker + explanations + engine
+
+**Do:**
+
+- Prompt `ai/prompts/outfit-rerank.v1.ts`: system = “You are a thoughtful personal stylist who understands Indian and western dressing…”. Input: ParsedOccasion + 12 candidates as compact JSON (`c1..c12`, each with item names, slots, colours, pattern, formality, score). Output schema: `{ picks: [{ candidateId, title (≤ 40 chars), reason (≤ 280 chars, mentions specific items and why they suit this occasion) }] (exactly 3, distinct), missingAdvice?: string }`. Instruct: pick only from given ids; prefer variety (e.g. one traditional, one indo-western, one safe classic when relevant); be honest if nothing fits well.
+- `reranker.ts`: call `generateJson` with 8 s timeout; validate every id is in the candidate set, distinct, exactly 3 (if the wardrobe allows fewer than 3 candidates, accept fewer).
+- `fallback.ts`: top 3 by score; title from template (`"Classic {occasion}"`, `"Comfort pick"`, `"Bold choice"`); reason generated from breakdown (“Matches the semi-formal dress code; navy and white pair well; good for summer.”).
+- `engine.ts` — `recommend(userId, input)`:
+   1. check wardrobe minimum (≥ 1 footwear and (≥ 1 top + 1 bottom or ≥ 1 one_piece)); else 422 problem with what is missing;
+   2. parse occasion; 3. embed occasion summary (purpose `query`); 4. retrieve; 5. assemble + score + diversify;
+   3. rerank or fallback; 7. persist `recommendations` doc with `engine` metadata (mode, model, promptVersion, latency, tokens); 8. return populated outfits.
+   - Overall budget 20 s (`AbortController`); each step logs its latency.
+- Route `POST /recommendations` (auth, daily quota 20, idempotency key, 25 s timeout) and `GET /recommendations`, `GET /recommendations/:id`.
+
+**Tests:** engine with FakeProvider: llm mode; reranker returns an unknown id → fallback; reranker timeout → fallback; parser failure → rules + still works; never returns an item not owned by the user (property test: random wardrobes × random occasions, 200 runs, assert ownership + template completeness + no hard-rule violations).
+
+**Commit:** `feat(reco): llm reranker, fallback and recommendation engine`
+
+## S3.6 — Recommendation UI
+
+**Do:**
+
+- `/app/recommend`: textarea with placeholder examples, example chips (click to fill), optional “More details” (date picker, time of day, indoor/outdoor, city prefilled from profile). Disabled with explanation when the wardrobe minimum is not met (link to wardrobe).
+- Submit → progress UI with 3 timed steps (“Understanding your occasion”, “Picking from your {n} items”, “Styling your outfits”) — honest, not fake percentages.
+- Results: occasion summary chip row (e.g. “Reception · Formal · Evening · Winter”), 3 outfit cards: item images laid out (core items large, accessories small), title, reason, expandable “Why this works” (score breakdown as small bars), actions thumbs up / down, “I’ll wear this”, “Swap” per item.
+- `missingAdvice` shown as a calm info card.
+- If `engine.mode === 'fallback'`, show nothing scary — results are still good (optionally a small “quick mode” label).
+- Errors: 429 → “You’ve used today’s 20 outfit ideas. Resets at midnight.” ; 422 → what to add.
+
+**Tests:** component tests for form validation, loading steps, results rendering, error states.
+
+**Commit:** `feat(web): recommendation page and outfit cards`
+
+## S3.7 — Feedback, swap, wear log, history
+
+**Do:**
+
+- `POST /recommendations/:id/feedback` (ratings upsert per outfit index, chosenIndex, comment ≤ 500).
+- `POST /recommendations/:id/outfits/:index/swap { slot }`: re-run scorer for that slot with the other items fixed; return top 5 alternatives (no LLM).
+- `POST /wearlogs` (itemIds must all belong to user; idempotent per user+day+same set) → increments item stats; `GET /wearlogs`.
+- Web: swap sheet; “I’ll wear this” → wear log + toast “Saved. We won’t suggest it again too soon.”; `/app/history` page (recommendations list with occasion summary + chosen outfit thumbnails; wear log tab).
+- Feedback feeds the scorer’s feedback component (S3.4).
+
+**Tests:** route matrix for each endpoint; stats increment once for repeated calls.
+
+**Commit:** `feat: feedback, swap alternatives, wear log and history`
+
+## S3.8 — Evaluation suite (quality you can measure)
+
+**Do:**
+
+- `apps/api/tests/evals/`: 3 fixture wardrobes (menswear 30 items, womenswear 30 items, mixed 20 items incl. ethnic wear) as JSON with attributes (+ precomputed fake embeddings).
+- 20 scenarios: wedding reception, haldi, mehndi, puja at home, family function with elders, college fest, party with friends, first date, interview, office, train journey home, beach trip, funeral, Diwali, Eid, gym, winter wedding in Delhi, monsoon college day, Hinglish inputs, a vague input (“bahar ja raha hu”).
+- Assertions per scenario: required template complete; formality within range; no hard-rule violations; at least N expected tags; diversity rule; ≤ 2 s for the deterministic part.
+- `pnpm --filter api eval` runs deterministic evals in CI (FakeProvider). `pnpm --filter api eval:live` runs the same scenarios against the real Gemini API and writes a Markdown report (`evals/report-<date>.md`) with each output for you to read and rate — run before launch and after every prompt change.
+
+**Commit:** `test(reco): evaluation suite with fixture wardrobes and scenarios`
+
+## Stage 3 exit checklist
+
+- [ ] Deterministic evals pass in CI; live eval report read and ≥ 16/20 rated “good” by you
+- [ ] p95 recommendation latency ≤ 12 s over 20 live runs (logged `latencyMs`)
+- [ ] Fallback mode verified by removing the Gemini key locally
+- [ ] Property test: never returns foreign or non-existent items
+- [ ] Quotas and idempotency work (double-tap does not run twice)
+
+## Stretch
+
+- Weather: if `date` within 7 days and `city` given, fetch forecast from Open-Meteo (free, no key) → feed temperature/rain into `season`/warmth scoring.
+- Streaming results over SSE so outfits appear one by one.
+
+## Check yourself
+
+1. Why do rules + scoring run **before** the LLM, and what exactly does the LLM decide?
+2. How does the code guarantee the LLM cannot recommend an item the user does not own?
+3. When do we use `$vectorSearch` and when in-memory cosine? Why both?
+4. Explain the score breakdown for one of your real recommendations.
+5. What data are we collecting now that could train a learned ranker later? What would its input and label be?

@@ -1,0 +1,49 @@
+import type { ProblemFieldError } from '@wearwise/shared';
+
+type AppErrorOptions = {
+  status: number;
+  code: string;
+  title: string;
+  detail: string;
+  errors?: ProblemFieldError[];
+};
+
+/** An expected error whose message is safe to show to the client. */
+export class AppError extends Error {
+  override name = 'AppError';
+  readonly status: number;
+  readonly code: string;
+  readonly title: string;
+  readonly detail: string;
+  readonly errors: ProblemFieldError[] | undefined;
+
+  constructor(options: AppErrorOptions) {
+    super(options.detail);
+    this.status = options.status;
+    this.code = options.code;
+    this.title = options.title;
+    this.detail = options.detail;
+    this.errors = options.errors;
+  }
+}
+
+export const badRequest = (detail: string, errors?: ProblemFieldError[]) =>
+  new AppError({
+    status: 400,
+    code: 'bad-request',
+    title: 'Bad request',
+    detail,
+    ...(errors && { errors }),
+  });
+
+export const unauthorized = (detail = 'Sign in to continue.') =>
+  new AppError({ status: 401, code: 'unauthorized', title: 'Unauthorized', detail });
+
+export const forbidden = (detail = 'You are not allowed to do this.') =>
+  new AppError({ status: 403, code: 'forbidden', title: 'Forbidden', detail });
+
+export const notFound = (detail = 'The requested resource was not found.') =>
+  new AppError({ status: 404, code: 'not-found', title: 'Not found', detail });
+
+export const tooMany = (detail = 'Too many requests. Try again later.') =>
+  new AppError({ status: 429, code: 'too-many-requests', title: 'Too many requests', detail });

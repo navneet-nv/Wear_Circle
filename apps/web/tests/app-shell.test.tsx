@@ -1,0 +1,98 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { createMemoryRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ErrorBoundary } from '../src/app/ErrorBoundary';
+import { routes } from '../src/app/router';
+import { SessionProviders } from '../src/app/SessionProviders';
+
+const auth = vi.hoisted(() => ({
+  current: { isLoaded: true, isSignedIn: false, userId: null as string | null },
+}));
+vi.mock('@clerk/react', () => ({
+  useAuth: () => ({ ...auth.current, getToken: () => Promise.resolve('t') }),
+  ClerkFailed: () => null,
+  UserButton: () => null,
+  SignIn: () => <p>Clerk sign-in form</p>,
+  SignUp: () => <p>Clerk sign-up form</p>,
+}));
+
+const signIn = (userId: string) => (auth.current = { isLoaded: true, isSignedIn: true, userId });
+beforeEach(() => (auth.current = { isLoaded: true, isSignedIn: false, userId: null }));
+afterEach(() => vi.restoreAllMocks());
+
+function visit(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(
+    <SessionProviders apiUrl="http://api.test">
+      <RouterProvider router={router} />
+    </SessionProviders>,
+  );
+  return router;
+}
+
+describe('protected routes', () => {
+  it('sends signed-out visitors to sign-in and remembers the page', async () => {
+    const router = visit('/app/wardrobe?slot=top');
+    expect(await screen.findByText('Clerk sign-in form')).toBeInTheDocument();
+    const params = new URLSearchParams(router.state.location.search);
+    expect(params.get('redirect_url')).toBe('/app/wardrobe?slot=top');
+  });
+
+  it('shows neither the page nor sign-in while the session is unknown', () => {
+    auth.current = { isLoaded: false, isSignedIn: false, userId: null };
+    visit('/app/wardrobe');
+    expect(screen.getByRole('status', { name: 'Checking your session' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+
+  it('shows the page and marks it in the navigation when signed in', async () => {
+    signIn('user_a');
+    visit('/app/wardrobe');
+    expect(await screen.findByRole('heading', { name: 'Wardrobe' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getAllByRole('link')).toHaveLength(4);
+    expect(within(nav).getByRole('link', { name: 'Wardrobe' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+});
+
+it('gives each user a separate cache', () => {
+  function Probe() {
+    const cache = useQueryClient();
+    const seen = cache.getQueryData<string>(['me']) ?? 'empty';
+    if (auth.current.userId === 'user_a') cache.setQueryData(['me'], 'data of A');
+    return <p>{seen}</p>;
+  }
+  const tree = (): ReactNode => (
+    <SessionProviders apiUrl="http://api.test">
+      <Probe />
+    </SessionProviders>
+  );
+  signIn('user_a');
+  const { rerender } = render(tree());
+  rerender(tree());
+  expect(screen.getByText('data of A')).toBeInTheDocument();
+
+  signIn('user_b');
+  rerender(tree());
+  expect(screen.getByText('empty')).toBeInTheDocument();
+});
+
+it('replaces a crashed app with a friendly message', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const Broken = () => {
+    throw new Error('secret internals');
+  };
+  render(
+    <ErrorBoundary>
+      <Broken />
+    </ErrorBoundary>,
+  );
+  expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
+  expect(document.body).not.toHaveTextContent('secret internals');
+});
