@@ -1,0 +1,1 @@
+// docker compose up -d we use this command to start the docker containers in detached mode 

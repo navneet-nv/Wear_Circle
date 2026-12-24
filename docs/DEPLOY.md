@@ -41,8 +41,11 @@ The API and web app each need the other's URL, so go in this order.
 | `MONGODB_URI` | Atlas connection string ending in `/wearwise_prod` | Yes |
 | `CLERK_PUBLISHABLE_KEY` | Clerk → API keys | |
 | `CLERK_SECRET_KEY` | Clerk → API keys | Yes |
+| `REDIS_URL` | Filled in by Render from `wearwise-redis` | Yes |
+| `RUN_WORKER_IN_PROCESS` | `true` (from `render.yaml`) | |
+| `WORKER_CONCURRENCY` | Optional, 5 by default | |
 
-Redis, Cloudinary, Gemini and Sentry variables join this list in Stages 2 and 4.
+Cloudinary, Gemini and Sentry variables join this list in Stages 2 and 4.
 
 Keep `WEB_PREVIEW_ORIGIN_PATTERN` specific to your own Vercel account name. A loose pattern such as `^https://.*\.vercel\.app$` would let anyone's Vercel site call the API from a browser.
 
@@ -61,4 +64,5 @@ Vite reads them at build time, so redeploy after changing one.
 
 - **Atlas network access:** Render's free plan has shared outgoing IPs, so the simple choice is `0.0.0.0/0` with a long random password and a database user limited to one database. When you move to a paid plan, replace it with the outgoing IPs shown in Render.
 - **Free Render plan:** the API sleeps when idle and the first request after that is slow. Task S5.5 moves to an always-on plan.
+- **Background jobs:** the free setup runs them inside the API, so they pause while it sleeps, and the free Redis can lose waiting jobs when Render restarts it. Render allows one free Key Value instance per workspace. Task S5.5 moves to a separate worker (about $7 a month) and a paid Redis (about $10 a month).
 - **Content-Security-Policy:** `apps/web/vercel.json` allows `*.onrender.com` and Clerk's development domain. With a custom domain and Clerk production keys (S5.5), replace those with your exact API host and `clerk.<domain>`.

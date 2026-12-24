@@ -73,6 +73,9 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
       instance: req.originalUrl.split('?')[0] ?? '/',
       ...(appError.errors && { errors: appError.errors }),
     };
+    if (appError.retryAfterSeconds !== undefined) {
+      res.setHeader('Retry-After', String(appError.retryAfterSeconds));
+    }
     res.status(appError.status).type('application/problem+json').send(JSON.stringify(problem));
   };
 }

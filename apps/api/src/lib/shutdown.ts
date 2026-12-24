@@ -2,8 +2,9 @@ import type { Server } from 'node:http';
 import type { Logger } from './logger.ts';
 
 type ShutdownOptions = {
-  server: Server;
-  /** Runs after the last request finished, e.g. to close the database. */
+  /** Stops taking new work and resolves when the running work has finished. */
+  finishWork: () => Promise<unknown>;
+  /** Runs after the work finished, e.g. to close the database. */
   closeResources: () => Promise<void>;
   logger: Logger;
   exit: (code: number) => void;
@@ -16,7 +17,7 @@ const IDLE_SWEEP_MS = 50;
  * Resolves when every running request has finished. Keep-alive connections stay open after their
  * last response, so they are swept until none are left; otherwise a proxy could hold us up.
  */
-async function drain(server: Server): Promise<void> {
+export async function drain(server: Server): Promise<void> {
   const sweep = setInterval(() => server.closeIdleConnections(), IDLE_SWEEP_MS);
   try {
     await new Promise<void>((resolve, reject) => {
@@ -27,9 +28,9 @@ async function drain(server: Server): Promise<void> {
   }
 }
 
-/** Stops accepting connections, lets running requests finish, closes resources, then exits. */
+/** Lets running work finish, closes resources, then exits. Forces the exit after a timeout. */
 export function createShutdown(options: ShutdownOptions): (signal: string) => Promise<void> {
-  const { server, closeResources, logger, exit, timeoutMs = 10_000 } = options;
+  const { finishWork, closeResources, logger, exit, timeoutMs = 10_000 } = options;
   let started = false;
 
   return async (signal) => {
@@ -43,7 +44,7 @@ export function createShutdown(options: ShutdownOptions): (signal: string) => Pr
     }, timeoutMs);
 
     try {
-      await drain(server);
+      await finishWork();
       await closeResources();
       clearTimeout(forceExit);
       logger.info('shutdown complete');

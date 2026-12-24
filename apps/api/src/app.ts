@@ -4,6 +4,7 @@ import { pinoHttp } from 'pino-http';
 import type { AuthProvider } from './auth/auth-provider.ts';
 import type { Env } from './config/env.ts';
 import type { Logger } from './lib/logger.ts';
+import type { RateLimiter } from './middleware/rate-limit.ts';
 import { createCors } from './middleware/cors.ts';
 import { createErrorHandler, notFoundHandler } from './middleware/error-handler.ts';
 import { requestId } from './middleware/request-id.ts';
@@ -14,11 +15,12 @@ export type AppDependencies = {
   env: Env;
   logger: Logger;
   auth: AuthProvider;
+  rateLimiter: RateLimiter;
   isReady: () => boolean;
 };
 
 /** Builds the app without listening, so tests can call it directly. */
-export function createApp({ env, logger, auth, isReady }: AppDependencies): Express {
+export function createApp({ env, logger, auth, rateLimiter, isReady }: AppDependencies): Express {
   const app = express();
   // Render puts exactly one proxy in front of us; trust only that hop for the client IP
   if (env.NODE_ENV === 'production') app.set('trust proxy', 1);
@@ -50,7 +52,7 @@ export function createApp({ env, logger, auth, isReady }: AppDependencies): Expr
   );
   app.use(createCors(env));
   app.use(createHealthRouter(isReady));
-  app.use('/api/v1', createApiRouter(auth));
+  app.use('/api/v1', rateLimiter.limitPerIp(300, 60_000), createApiRouter(auth));
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));
   return app;

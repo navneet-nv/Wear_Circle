@@ -1,0 +1,79 @@
+import type { RequestHandler } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import type { Redis } from 'ioredis';
+import { RedisStore, type RedisReply } from 'rate-limit-redis';
+import { tooMany, unavailable } from '../lib/errors.ts';
+import type { Logger } from '../lib/logger.ts';
+import { currentUser } from './require-user.ts';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+// India has no daylight saving time, so the offset never changes
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
+export type RateLimiter = {
+  /** General protection. Lets requests through if Redis is down, so the app stays usable. */
+  limitPerIp(max: number, windowMs: number): RequestHandler;
+  /** Protects paid services. Refuses if Redis is down, so costs can never run away. */
+  dailyQuota(key: string, max: number): RequestHandler;
+};
+
+/** The calendar day in India and when it ends. */
+export function istDay(now: Date): { day: string; endsAt: Date } {
+  const dayNumber = Math.floor((now.getTime() + IST_OFFSET_MS) / DAY_MS);
+  return {
+    day: new Date(dayNumber * DAY_MS).toISOString().slice(0, 10),
+    endsAt: new Date((dayNumber + 1) * DAY_MS - IST_OFFSET_MS),
+  };
+}
+
+type RateLimiterOptions = { redis: Redis; logger: Logger; prefix?: string; now?: () => Date };
+
+export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
+  const { redis, logger, prefix = 'wearwise', now = () => new Date() } = options;
+
+  async function countUse(key: string, expiresAt: Date): Promise<number> {
+    // One transaction, so a crash can never leave a counter that does not expire
+    const results = await redis.multi().incr(key).pexpireat(key, expiresAt.getTime()).exec();
+    const [error, count] = results?.[0] ?? [];
+    if (error) throw error;
+    if (typeof count !== 'number') throw new Error('Redis returned no count');
+    return count;
+  }
+
+  return {
+    limitPerIp(max, windowMs) {
+      return rateLimit({
+        windowMs,
+        limit: max,
+        standardHeaders: 'draft-8',
+        legacyHeaders: false,
+        passOnStoreError: true,
+        store: new RedisStore({
+          prefix: `${prefix}:ip:${max}:${windowMs}:`,
+          sendCommand: (command: string, ...args: string[]) =>
+            redis.call(command, ...args) as Promise<RedisReply>,
+        }),
+        handler: (_req, _res, next) => next(tooMany()),
+      });
+    },
+
+    dailyQuota(key, max) {
+      return async (req, _res, next) => {
+        const userId = currentUser(req).id;
+        const { day, endsAt } = istDay(now());
+        let used: number;
+        try {
+          used = await countUse(`${prefix}:quota:${key}:${userId}:${day}`, endsAt);
+        } catch (error) {
+          logger.error({ err: error, requestId: req.requestId, quota: key }, 'quota check failed');
+          throw unavailable('This is not available right now. Please try again in a few minutes.');
+        }
+        if (used > max) {
+          const seconds = Math.ceil((endsAt.getTime() - now().getTime()) / 1000);
+          throw tooMany(`You have used all ${max} for today. This resets at midnight.`, seconds);
+        }
+        next();
+      };
+    },
+  };
+}

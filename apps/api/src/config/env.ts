@@ -24,11 +24,15 @@ const EnvSchema = z.object({
   MONGODB_URI: z
     .string()
     .regex(/^mongodb(\+srv)?:\/\//, 'Must start with mongodb:// or mongodb+srv://'),
+  REDIS_URL: z.string().regex(/^rediss?:\/\//, 'Must start with redis:// or rediss://'),
   CLERK_PUBLISHABLE_KEY: z.string().startsWith('pk_'),
   CLERK_SECRET_KEY: z.string().startsWith('sk_'),
 
+  // true = background jobs run inside the API process instead of a separate worker
+  RUN_WORKER_IN_PROCESS: z.stringbool().default(false),
+  WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(5),
+
   // Optional until the stage that first uses them; that stage makes them required.
-  REDIS_URL: z.url().optional(),
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),
@@ -37,7 +41,6 @@ const EnvSchema = z.object({
   AI_TEXT_MODEL: z.string().optional(),
   AI_EMBEDDING_MODEL: z.string().optional(),
   EMBEDDING_DIMS: z.coerce.number().int().positive().default(768),
-  RUN_WORKER_IN_PROCESS: z.stringbool().default(false),
   SENTRY_DSN: z.url().optional(),
 });
 

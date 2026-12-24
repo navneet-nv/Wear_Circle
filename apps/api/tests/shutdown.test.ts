@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createLogger } from '../src/lib/logger.ts';
-import { createShutdown } from '../src/lib/shutdown.ts';
+import { createShutdown, drain } from '../src/lib/shutdown.ts';
 
 const logger = createLogger({ NODE_ENV: 'test', LOG_LEVEL: 'silent' });
 let server: Server;
@@ -23,7 +23,7 @@ describe('graceful shutdown', () => {
     const url = await slowServer(150);
     const events: string[] = [];
     const shutdown = createShutdown({
-      server,
+      finishWork: () => drain(server),
       logger,
       closeResources: () => Promise.resolve(void events.push('resources closed')),
       exit: (code) => void events.push(`exit ${code}`),
@@ -47,7 +47,13 @@ describe('graceful shutdown', () => {
     const url = await slowServer(60_000);
     const exit = vi.fn();
     const closeResources = vi.fn(() => Promise.resolve());
-    const shutdown = createShutdown({ server, logger, exit, closeResources, timeoutMs: 100 });
+    const shutdown = createShutdown({
+      finishWork: () => drain(server),
+      logger,
+      exit,
+      closeResources,
+      timeoutMs: 100,
+    });
     const received = once(server, 'request');
     fetch(url).catch(() => undefined);
     await received;

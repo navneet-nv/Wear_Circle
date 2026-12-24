@@ -287,7 +287,7 @@ worker:
   5. if isClothing=false → status=failed, failureReason=not_clothing
   6. build embedding text: "<name>. <category>. Colours: … Pattern: … Formality: …. <description>"
   7. embed → store embedding + attributes; status=ready
-retries: 3 attempts, exponential backoff (5s, 25s, 125s); concurrency 5; job timeout 60s
+retries: 3 attempts, growing backoff (5s, then 25s); concurrency 5; job timeout 60s
 on final failure: status=failed, failureReason=ai_error (user can press "Retry")
 ```
 
@@ -410,7 +410,8 @@ AI_VISION_MODEL=                    # current GA Gemini Flash model id
 AI_TEXT_MODEL=                      # same or Flash-Lite for speed
 AI_EMBEDDING_MODEL=                 # current GA Gemini embedding model id
 EMBEDDING_DIMS=768
-RUN_WORKER_IN_PROCESS=false         # true = run BullMQ worker inside API (cheap dev mode)
+RUN_WORKER_IN_PROCESS=true          # true = run BullMQ worker inside API (local dev, free hosting)
+WORKER_CONCURRENCY=5                # jobs handled at the same time, per queue
 SENTRY_DSN=
 LOG_LEVEL=info
 ```
@@ -445,7 +446,7 @@ Differences from the original plan, with the reason for each.
 | pnpm is installed with `npm install -g pnpm` | Node 26 no longer includes `corepack`. |
 | `eslint-plugin-jsx-a11y` runs on ESLint 10 through an override | It only declares support up to ESLint 9, which is deprecated. |
 | shadcn's `field` component replaces `form` | The current shadcn registry no longer ships `form` for this style. |
-| Cloudinary, Gemini and Redis variables are optional in Stage 1 | Nothing uses them yet. The Stage 2 task that first needs each one makes it required. |
+| Cloudinary and Gemini variables are optional until used | Nothing uses them yet. The Stage 2 task that first needs each one makes it required. |
 | `/health` and `/ready` are at the root | Render's health check and the S5.6 smoke test call them there. |
 | Deleted items stay recoverable for 7 days | Owner's decision; the plan said both "7 days" and "at once". Account deletion is the exception: it purges everything immediately, including items already waiting to be purged. |
 | Users restore items from a "Recently deleted" list | Owner's decision; the plan had no way to get an item back. |
@@ -453,4 +454,8 @@ Differences from the original plan, with the reason for each.
 | `PATCH /items/:id` accepts `archived` | The product spec has archiving, but the API contract had no way to do it. Only ready items can be archived. |
 | AI attributes may be null for a photo that is not clothing | Otherwise the model has to invent them. |
 | `setAnalysis` takes `userId` first | Matches the rule for every repository function. It also skips user-edited items inside the query, so an edit made during analysis is never lost. |
+| The worker runs inside the API until launch | Render has no free plan for a separate worker ($7 a month). Jobs pause while the free API sleeps. S5.5 enables the separate worker in `render.yaml`. |
+| Retries wait 5 s, then 25 s | Three attempts have only two waits, so the planned 125 s never happened. BullMQ's exponential backoff only doubles, so this is a custom one. |
+| If Redis is down, the IP limit lets requests through and daily quotas refuse with 503 | The app stays usable, but paid services cannot be called without a limit. |
+| API tests need a running Redis | The plan prefers a real one over a mock. Locally it is `docker compose up -d`; CI starts its own. |
 | Problem `type` values are `urn:wearwise:problem:<code>` | The domain is not bought yet, so no URL can be promised. |

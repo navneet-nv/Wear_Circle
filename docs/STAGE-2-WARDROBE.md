@@ -23,10 +23,10 @@
 **Do:**
 
 - `lib/redis.ts` (ioredis, `maxRetriesPerRequest: null` as BullMQ requires), add Redis to `/ready`.
-- `jobs/queues.ts`: queues `item-analysis`, `item-embed`, `asset-cleanup`, `account-purge`. Default job options: `attempts: 3`, exponential backoff 5 s, `removeOnComplete: 1000`, `removeOnFail: 5000`.
+- `jobs/queues.ts`: queues `item-analysis`, `item-embed`, `asset-cleanup`, `account-purge`. Default job options: `attempts: 3`, growing backoff (5 s, then 25 s), `removeOnComplete: 1000`, `removeOnFail: 5000`.
 - `worker.ts` entrypoint: registers processors, concurrency from env (default 5), graceful shutdown (`worker.close()`), logs job start/end/fail with jobId + itemId (never image URLs with signatures).
 - `RUN_WORKER_IN_PROCESS=true` starts the worker inside `server.ts` (for local dev / cheapest hosting).
-- Add Render **Background Worker** (`node apps/api/dist/worker.js`) and **Key Value** (Redis) to `render.yaml`.
+- Add Render **Background Worker** (`node apps/api/dist/worker.js`; written but switched off until S5.5, because it is paid) and **Key Value** (Redis) to `render.yaml`.
 - Rate limiter: `express-rate-limit` + `rate-limit-redis` store; helpers `limitPerIp(n, window)` and `dailyQuota(key, n)` (per `userId`, resets at 00:00 IST) — returns 429 problem+json with `Retry-After`.
 
 **Tests:** quota helper with a test Redis (`ioredis-mock` or a real Redis in CI service container — prefer real Redis service in CI).

@@ -8,6 +8,8 @@ allowBuilds:
   # Skips downloading a MongoDB binary on every install (including production builds);
   # the test setup downloads it once, on first use.
   mongodb-memory-server: false
+  # Optional native speed-up for BullMQ's serialiser, which works without it
+  msgpackr-extract: false
 
 overrides:
   # 6.10.2 only declares ESLint <= 9, but ESLint 9 is end-of-life. Its rules were checked on 10.

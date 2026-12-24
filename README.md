@@ -4,11 +4,12 @@ Photograph your clothes, describe where you are going, and get complete outfits 
 
 ## Run it locally
 
-You need Node 26 and pnpm (`npm install -g pnpm`), a MongoDB database (Atlas, or `docker compose up -d`) and a Clerk application.
+You need Node 26, pnpm (`npm install -g pnpm`), Docker Desktop and a Clerk application.
 
 ```powershell
+docker compose up -d                            # MongoDB and Redis
 pnpm install
-Copy-Item apps/api/.env.example apps/api/.env   # fill in MONGODB_URI and the two Clerk keys
+Copy-Item apps/api/.env.example apps/api/.env   # set MONGODB_URI=mongodb://localhost:27017/wearwise_dev and the two Clerk keys
 Copy-Item apps/web/.env.example apps/web/.env   # fill in the Clerk publishable key
 pnpm dev
 ```
@@ -19,7 +20,7 @@ The web app is at http://localhost:5173 and the API at http://localhost:4000.
 | --- | --- |
 | `pnpm verify` | Typecheck, lint, tests and build. Must pass before a task is done. |
 | `pnpm format` | Format every file |
-| `pnpm --filter api test` | API tests only (the first run downloads MongoDB, about 900 MB) |
+| `pnpm --filter api test` | API tests only. Needs Docker running (the first run downloads MongoDB, about 900 MB) |
 
 Do not keep this folder inside OneDrive or another synced folder: `node_modules` has tens of thousands of files.
 

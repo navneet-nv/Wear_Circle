@@ -1,4 +1,4 @@
-# Render Blueprint. The worker and Redis join in Stage 2 (task S2.2).
+# Render Blueprint
 services:
   - type: web
     name: wearwise-api
@@ -19,6 +19,15 @@ services:
         value: prod
       - key: LOG_LEVEL
         value: info
+      # Render has no free plan for a separate worker, so the API runs background jobs itself.
+      # They pause while a free API sleeps. S5.5 sets this to false and enables wearwise-worker.
+      - key: RUN_WORKER_IN_PROCESS
+        value: 'true'
+      - key: REDIS_URL
+        fromService:
+          name: wearwise-redis
+          type: keyvalue
+          property: connectionString
       # sync: false = Render asks for the value; it never lives in git
       - key: WEB_ORIGIN
         sync: false
@@ -28,3 +37,26 @@ services:
         sync: false
       - key: CLERK_SECRET_KEY
         sync: false
+
+  # Free Key Value keeps nothing on disk: a restart loses waiting jobs and today's quota counts.
+  # S5.5 moves to a paid plan with persistence.
+  - type: keyvalue
+    name: wearwise-redis
+    region: singapore
+    plan: free
+    # BullMQ needs this: evicting a key would silently drop a job
+    maxmemoryPolicy: noeviction
+    # Empty = only services in this Render account can connect
+    ipAllowList: []
+
+  # Enable before launch (S5.5), together with RUN_WORKER_IN_PROCESS=false above.
+  # - type: worker
+  #   name: wearwise-worker
+  #   runtime: node
+  #   region: singapore
+  #   plan: 0.5c-512mb
+  #   branch: main
+  #   autoDeployTrigger: checksPass
+  #   buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter api build
+  #   startCommand: node apps/api/dist/worker.js
+  #   envVars: the same variables as wearwise-api

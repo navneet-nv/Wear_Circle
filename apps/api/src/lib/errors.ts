@@ -6,6 +6,8 @@ type AppErrorOptions = {
   title: string;
   detail: string;
   errors?: ProblemFieldError[];
+  /** Sent as the Retry-After header. */
+  retryAfterSeconds?: number;
 };
 
 /** An expected error whose message is safe to show to the client. */
@@ -16,6 +18,7 @@ export class AppError extends Error {
   readonly title: string;
   readonly detail: string;
   readonly errors: ProblemFieldError[] | undefined;
+  readonly retryAfterSeconds: number | undefined;
 
   constructor(options: AppErrorOptions) {
     super(options.detail);
@@ -24,6 +27,7 @@ export class AppError extends Error {
     this.title = options.title;
     this.detail = options.detail;
     this.errors = options.errors;
+    this.retryAfterSeconds = options.retryAfterSeconds;
   }
 }
 
@@ -45,5 +49,17 @@ export const forbidden = (detail = 'You are not allowed to do this.') =>
 export const notFound = (detail = 'The requested resource was not found.') =>
   new AppError({ status: 404, code: 'not-found', title: 'Not found', detail });
 
-export const tooMany = (detail = 'Too many requests. Try again later.') =>
-  new AppError({ status: 429, code: 'too-many-requests', title: 'Too many requests', detail });
+export const tooMany = (
+  detail = 'Too many requests. Try again later.',
+  retryAfterSeconds?: number,
+) =>
+  new AppError({
+    status: 429,
+    code: 'too-many-requests',
+    title: 'Too many requests',
+    detail,
+    ...(retryAfterSeconds !== undefined && { retryAfterSeconds }),
+  });
+
+export const unavailable = (detail: string) =>
+  new AppError({ status: 503, code: 'unavailable', title: 'Service unavailable', detail });

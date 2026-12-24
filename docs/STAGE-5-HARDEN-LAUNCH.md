@@ -56,7 +56,7 @@
 
 - Buy the domain; point `app.<domain>` (or apex) to Vercel and `api.<domain>` to Render (CNAME); HTTPS automatic on both.
 - Update: CORS allowlist, Clerk production instance (production keys, allowed origins, Google OAuth with your own Google Cloud OAuth credentials — required for Clerk production), Cloudinary allowed fetch domains, Sentry environments (`production`), `APP_ENV=prod`.
-- Render: API on an always-on paid instance (no cold starts), 2 instances if budget allows; worker; Redis paid tier with persistence. Vercel production branch `main`.
+- Render: API on an always-on paid instance (no cold starts), 2 instances if budget allows; enable the separate worker in `render.yaml` and set `RUN_WORKER_IN_PROCESS=false`; Redis paid tier with persistence. Vercel production branch `main`.
 - Run `db:sync-indexes` and `db:create-vector-index` on prod.
 - Feature flag env `SIGNUPS_OPEN=true` (lets you close sign-ups if costs spike).
 - Gemini API on the **paid tier** (privacy of user photos) — confirm in the provider’s current terms.
