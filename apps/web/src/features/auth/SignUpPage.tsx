@@ -1,9 +1,10 @@
 import { SignUp } from '@clerk/react';
+import { AuthPage } from './AuthPage';
 
 export function SignUpPage() {
   return (
-    <main className="flex min-h-dvh items-center justify-center p-4">
+    <AuthPage cloth="reception" title="Start your wardrobe">
       <SignUp routing="path" path="/sign-up" />
-    </main>
+    </AuthPage>
   );
 }

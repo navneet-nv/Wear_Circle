@@ -1,9 +1,10 @@
 import { SignIn } from '@clerk/react';
+import { AuthPage } from './AuthPage';
 
 export function SignInPage() {
   return (
-    <main className="flex min-h-dvh items-center justify-center p-4">
+    <AuthPage cloth="college" title="Good to see you again">
       <SignIn routing="path" path="/sign-in" />
-    </main>
+    </AuthPage>
   );
 }

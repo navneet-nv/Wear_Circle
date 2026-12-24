@@ -26,7 +26,7 @@ function start(processors: Processors) {
     { write: (line) => void lines.push(line) },
   );
   const context = {
-    queues: createQueues(redis, prefix),
+    queues: createQueues({ connection: redis, logger, prefix }),
     workers: startWorkers({
       connection: redis,
       processors,

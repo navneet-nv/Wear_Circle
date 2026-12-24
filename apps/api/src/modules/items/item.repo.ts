@@ -74,6 +74,15 @@ export async function findById(userId: string, itemId: string): Promise<ItemDoc 
   return ItemModel.findOne({ ...live(userId), _id: itemId }).lean<ItemDoc>();
 }
 
+/** The live item made from this photo, if there is one. */
+export async function findByPublicId(userId: string, publicId: string): Promise<ItemDoc | null> {
+  return ItemModel.findOne({ ...live(userId), 'image.publicId': publicId }).lean<ItemDoc>();
+}
+
+export async function countLive(userId: string): Promise<number> {
+  return ItemModel.countDocuments(live(userId));
+}
+
 export async function list(
   userId: string,
   { limit, ...query }: ListItemsQuery,

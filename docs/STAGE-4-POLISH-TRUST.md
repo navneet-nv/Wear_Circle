@@ -6,6 +6,8 @@
 
 ## S4.1 — Landing page
 
+> Already built (see `docs/DESIGN.md`): headline, “How it works”, privacy block, no auth SDK on this page. Still to do: FAQ, footer links (they need the S4.6 pages), real screenshots, Open Graph and Twitter meta, `robots.txt`, `sitemap.xml`, web manifest.
+
 **Do:** public `/` page (fast, no auth SDK needed to render the hero): headline (“Never wonder what to wear again”), 3-step “How it works” (Snap → Describe → Wear), privacy promise block (“Your photos are private. Never sold. Never used to train public AI models.”), FAQ, footer links (Privacy, Terms, Contact). Real screenshots of the app (no stock photos of people). Open Graph + Twitter meta, `robots.txt`, `sitemap.xml`, favicon set, web manifest.
 
 **Commit:** `feat(web): landing page and seo meta`
@@ -17,6 +19,8 @@
 **Commit:** `feat(web): onboarding flow and wardrobe progress`
 
 ## S4.3 — UX polish pass
+
+> Already built: design tokens, dark mode, route-level code splitting, and the landing page is inside its JS budget (about 130 kB gzipped).
 
 **Do:**
 

@@ -3,6 +3,7 @@ import { createAuth } from '../../src/auth/index.ts';
 import { parseEnv, type Env } from '../../src/config/env.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import type { RateLimiter } from '../../src/middleware/rate-limit.ts';
+import { createCloudinaryStorage } from '../../src/storage/cloudinary-storage.ts';
 
 export const validEnv = {
   NODE_ENV: 'test',
@@ -13,6 +14,9 @@ export const validEnv = {
   CLERK_PUBLISHABLE_KEY: `pk_test_${Buffer.from('example.clerk.accounts.dev$').toString('base64')}`,
   CLERK_SECRET_KEY: 'sk_test_fake',
   REDIS_URL: 'redis://localhost:6379',
+  CLOUDINARY_CLOUD_NAME: 'test-cloud',
+  CLOUDINARY_API_KEY: '123',
+  CLOUDINARY_API_SECRET: 'cloudinary-secret',
 };
 
 // Rate limits have their own tests; everywhere else they would only add a Redis dependency
@@ -28,6 +32,9 @@ export function testApp(overrides: Partial<Env> = {}, deps: Partial<AppDependenc
     logger: createLogger(env),
     auth: createAuth(env),
     rateLimiter: noLimits,
+    idempotency: () => (_req, _res, next) => next(),
+    storage: createCloudinaryStorage(env),
+    queues: { add: () => Promise.resolve() },
     isReady: () => true,
     ...deps,
   });

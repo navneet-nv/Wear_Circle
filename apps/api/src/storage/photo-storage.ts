@@ -1,0 +1,22 @@
+import type { UploadSignature } from '@wearwise/shared';
+
+export type StoredPhoto = {
+  publicId: string;
+  secureUrl: string;
+  width: number;
+  height: number;
+  bytes: number;
+  format: string;
+};
+
+export type PhotoSize = 'thumb' | 'full';
+
+/** What the API needs from an image host. Cloudinary in production, a fake in tests. */
+export interface PhotoStorage {
+  /** Permission for the browser to upload one photo under exactly this ID. */
+  signUpload(publicId: string): UploadSignature;
+  /** Null when no photo with this ID exists. */
+  findPhoto(publicId: string): Promise<StoredPhoto | null>;
+  /** A resized, re-encoded copy. The stored original is never linked. */
+  photoUrl(publicId: string, size: PhotoSize): string;
+}

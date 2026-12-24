@@ -1,0 +1,40 @@
+.garment {
+  display: block;
+  overflow: visible;
+}
+.garment-body {
+  fill: var(--garment);
+}
+.garment-shade {
+  fill: color-mix(in oklab, var(--garment) 80%, #200a18);
+}
+.garment-inside {
+  fill: color-mix(in oklab, var(--garment) 45%, #1a0c14);
+}
+.garment-trim {
+  fill: var(--garment-trim);
+}
+.garment-seams,
+.garment-stitching {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.garment-seams {
+  stroke: color-mix(in oklab, var(--garment) 62%, #200a18);
+  stroke-width: 1.5;
+}
+.garment-stitching {
+  stroke: var(--garment-trim);
+  stroke-width: 1.8;
+  stroke-dasharray: 3.2 3.4;
+}
+.garment-button {
+  fill: color-mix(in oklab, var(--garment-trim) 70%, white);
+  stroke: color-mix(in oklab, var(--garment) 55%, #200a18);
+  stroke-width: 0.9;
+}
+.garment-shadow {
+  fill: #1c0713;
+  opacity: 0.24;
+}

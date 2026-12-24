@@ -8,11 +8,12 @@ The API and web app each need the other's URL, so go in this order.
 
 1. **GitHub:** push this repository to a private repo. Wait for CI to pass, then protect `main` (Settings → Branches → require the `verify` and `secrets` checks).
 2. **Atlas:** create a cluster in Singapore (`ap-southeast-1`) and two database users: one that can only use `wearwise_prod`, one that can only use `wearwise_dev`. Put the database name in the connection string: `...mongodb.net/wearwise_prod?...`.
-3. **Clerk:** create an application with Email and Google sign-in. Copy the publishable and secret keys.
-4. **Render:** New → Blueprint → choose the repo. Render reads `render.yaml` and asks for the secret values. Use `http://localhost:5173` for `WEB_ORIGIN` for now. Copy the service URL.
-5. **Vercel:** import the repo and set **Root Directory** to `apps/web`. Add the web variables below, then deploy. Copy the URL.
-6. **Render again:** set `WEB_ORIGIN` to the Vercel URL. Render redeploys.
-7. **Indexes:** production never builds indexes on boot. Run once, and again after any index change:
+3. **Cloudinary:** create a free account and copy the cloud name, API key and API secret. Nothing else needs to be set up there.
+4. **Clerk:** create an application with Email and Google sign-in. Copy the publishable and secret keys.
+5. **Render:** New → Blueprint → choose the repo. Render reads `render.yaml` and asks for the secret values. Use `http://localhost:5173` for `WEB_ORIGIN` for now. Copy the service URL.
+6. **Vercel:** import the repo and set **Root Directory** to `apps/web`. Add the web variables below, then deploy. Copy the URL.
+7. **Render again:** set `WEB_ORIGIN` to the Vercel URL. Render redeploys.
+8. **Indexes:** production never builds indexes on boot. Run once, and again after any index change:
 
    ```powershell
    $env:NODE_ENV = 'production'; $env:MONGODB_URI = '<production connection string>'
@@ -41,11 +42,14 @@ The API and web app each need the other's URL, so go in this order.
 | `MONGODB_URI` | Atlas connection string ending in `/wearwise_prod` | Yes |
 | `CLERK_PUBLISHABLE_KEY` | Clerk → API keys | |
 | `CLERK_SECRET_KEY` | Clerk → API keys | Yes |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary → API Keys | |
+| `CLOUDINARY_API_KEY` | Cloudinary → API Keys | |
+| `CLOUDINARY_API_SECRET` | Cloudinary → API Keys | Yes |
 | `REDIS_URL` | Filled in by Render from `wearwise-redis` | Yes |
 | `RUN_WORKER_IN_PROCESS` | `true` (from `render.yaml`) | |
 | `WORKER_CONCURRENCY` | Optional, 5 by default | |
 
-Cloudinary, Gemini and Sentry variables join this list in Stages 2 and 4.
+Gemini and Sentry variables join this list in Stages 2 and 4.
 
 Keep `WEB_PREVIEW_ORIGIN_PATTERN` specific to your own Vercel account name. A loose pattern such as `^https://.*\.vercel\.app$` would let anyone's Vercel site call the API from a browser.
 

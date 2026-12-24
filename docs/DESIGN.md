@@ -1,0 +1,29 @@
+# WearWise design
+
+## The idea
+
+The website is made of cloth, and the cloth changes with where you are going. Each occasion has a real textile. Choosing one soaks a new dye across the page, and an outfit drops onto it.
+
+| Occasion | Cloth | Name in code |
+| --- | --- | --- |
+| Haldi | Turmeric cotton with bandhani dots | `haldi` |
+| Mehndi | Henna green leheriya | `mehndi` |
+| Reception | Wine silk with gold zari | `reception` |
+| College fest | Indigo denim with topstitching | `college` |
+| Interview | Pale blue striped shirting | `interview` |
+
+## Building blocks
+
+- **`ClothPanel`** (`apps/web/src/cloth`): a panel of live cloth. Put `data-calm` on text blocks inside it, and the pattern fades out behind them.
+- **`Garment`** (`apps/web/src/garments`): 14 flat drawings in any colour. Decorative only: always name the garment in text as well.
+- **`.display`**: headlines. Narrow, heavy Anek Latin, sentence case. Body text uses the normal width.
+- **Colour tokens** (`apps/web/src/index.css`): rani pink leads, on white by day and on aubergine at night. All other colour comes from cloths and clothes. Use the tokens (`bg-secondary`, `text-muted-foreground`), never raw colours, in the app.
+
+## Rules for new pages
+
+1. **One cloth per screen at most.** In the app it belongs to a greeting or a result, not to lists and forms. The user's own photos are the colour there.
+2. **Motion answers something.** A tap, a scroll, a result arriving. No decoration that loops next to things people are reading.
+3. **Everything still works without motion.** With `prefers-reduced-motion`, or without WebGL, the page is complete and still. Anything that moves by itself for more than 5 seconds needs a pause button.
+4. **Text on cloth uses the cloth's `ink` colour.** `tests/cloth.test.ts` checks its contrast.
+5. **Phones first.** Check at 360 px. The cloth lowers its own resolution on slow devices; do not add a second canvas to a page.
+6. **Say what is true.** Examples are labelled as examples, and unfinished pages say so.

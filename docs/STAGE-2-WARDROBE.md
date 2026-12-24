@@ -37,8 +37,8 @@
 
 **Do:**
 
-- Cloudinary setup (document in `DEPLOY.md`): signed upload preset `wearwise_items` — `allowed_formats: jpg,jpeg,png,webp,heic`, max file size 10 MB, `unique_filename: true`, incoming transformation `c_limit,w_2000,h_2000` to cap stored size.
-- `POST /uploads/signature` (auth, daily quota 60): returns `{ cloudName, apiKey, timestamp, signature, folder, uploadPreset }` where `folder = wearwise/{APP_ENV}/users/{userId}`; signature via `cloudinary.utils.api_sign_request`. Never return the API secret.
+- Cloudinary setup: no upload preset. The API signs `allowed_formats`, `overwrite=false` and the incoming transformation `c_limit,fl_force_strip,h_2000,w_2000` (caps the size and strips metadata). The 10 MB limit is checked by our own code, because Cloudinary has no such setting.
+- `POST /uploads/signature` (auth, daily quota 60): returns `{ uploadUrl, publicId, fields }` where `publicId = wearwise/{APP_ENV}/users/{userId}/{uuid}` and `fields` is posted unchanged with the file; signature via `cloudinary.utils.api_sign_request`. Never return the API secret.
 - Web `lib/upload.ts`:
    1. compress in browser with `browser-image-compression` (max 1600 px, ~0.8 quality, keep HEIC fallback: if compression fails on HEIC, upload original);
    2. request signature;

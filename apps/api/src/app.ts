@@ -3,24 +3,31 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import type { AuthProvider } from './auth/auth-provider.ts';
 import type { Env } from './config/env.ts';
+import type { Queues } from './jobs/queues.ts';
 import type { Logger } from './lib/logger.ts';
 import type { RateLimiter } from './middleware/rate-limit.ts';
 import { createCors } from './middleware/cors.ts';
 import { createErrorHandler, notFoundHandler } from './middleware/error-handler.ts';
+import type { Idempotency } from './middleware/idempotency.ts';
 import { requestId } from './middleware/request-id.ts';
 import { createHealthRouter } from './modules/health/health.routes.ts';
 import { createApiRouter } from './routes.ts';
+import type { PhotoStorage } from './storage/photo-storage.ts';
 
 export type AppDependencies = {
   env: Env;
   logger: Logger;
   auth: AuthProvider;
   rateLimiter: RateLimiter;
+  idempotency: Idempotency;
+  storage: PhotoStorage;
+  queues: Pick<Queues, 'add'>;
   isReady: () => boolean;
 };
 
 /** Builds the app without listening, so tests can call it directly. */
-export function createApp({ env, logger, auth, rateLimiter, isReady }: AppDependencies): Express {
+export function createApp(dependencies: AppDependencies): Express {
+  const { env, logger, rateLimiter, isReady } = dependencies;
   const app = express();
   // Render puts exactly one proxy in front of us; trust only that hop for the client IP
   if (env.NODE_ENV === 'production') app.set('trust proxy', 1);
@@ -52,7 +59,7 @@ export function createApp({ env, logger, auth, rateLimiter, isReady }: AppDepend
   );
   app.use(createCors(env));
   app.use(createHealthRouter(isReady));
-  app.use('/api/v1', rateLimiter.limitPerIp(300, 60_000), createApiRouter(auth));
+  app.use('/api/v1', rateLimiter.limitPerIp(300, 60_000), createApiRouter(dependencies));
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));
   return app;

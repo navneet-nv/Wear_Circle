@@ -1,15 +1,22 @@
+import { ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { ClothPanel } from '@/cloth/ClothPanel';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Garment } from '@/garments/Garment';
+import { clothForHour } from './cloth-for-hour';
 import { useMe } from './use-me';
 
 export function HomePage() {
   const me = useMe();
+  const [cloth] = useState(() => clothForHour(new Date().getHours()));
 
   if (me.isPending) {
     return (
-      <div role="status" aria-label="Loading your account" className="space-y-3">
-        <Skeleton className="h-9 w-56" />
-        <Skeleton className="h-5 w-72" />
+      <div role="status" aria-label="Loading your account" className="space-y-4">
+        <Skeleton className="h-72 w-full rounded-3xl" />
+        <Skeleton className="h-40 w-full rounded-3xl" />
       </div>
     );
   }
@@ -17,9 +24,9 @@ export function HomePage() {
   if (me.isError) {
     return (
       <div role="alert" className="max-w-md space-y-4">
-        <h1 className="text-2xl font-semibold">We could not load your account</h1>
+        <h1 className="display text-4xl">We could not load your account</h1>
         <p className="text-muted-foreground">{me.error.message}</p>
-        <Button disabled={me.isFetching} onClick={() => void me.refetch()}>
+        <Button size="lg" disabled={me.isFetching} onClick={() => void me.refetch()}>
           Try again
         </Button>
       </div>
@@ -27,9 +34,57 @@ export function HomePage() {
   }
 
   return (
-    <div className="space-y-2">
-      <h1 className="text-3xl font-semibold tracking-tight break-words">Hello, {me.data.name}</h1>
-      <p className="text-muted-foreground">Your account is ready.</p>
+    <div className="space-y-4">
+      <ClothPanel
+        cloth={cloth}
+        className="flex min-h-72 flex-col justify-end rounded-3xl p-6 sm:min-h-96 sm:p-10"
+      >
+        <div data-calm className="max-w-2xl">
+          <h1 className="display text-6xl break-words sm:text-8xl">Hello, {me.data.name}</h1>
+          <p className="mt-3 text-lg font-medium">Your account is ready.</p>
+        </div>
+      </ClothPanel>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <HomeLink to="/app/wardrobe" title="Wardrobe" detail="Everything you own, in one place">
+          <Garment name="kurta" color="#d6186c" trim="#ffd35c" className="h-36" />
+          <Garment
+            name="jeans"
+            color="#3c5f9e"
+            trim="#f08a3c"
+            className="hidden h-36 min-[26rem]:block"
+          />
+        </HomeLink>
+        <HomeLink to="/app/recommend" title="Get an outfit" detail="Say where you are going">
+          <Garment name="blazer" color="#24335f" className="h-32" />
+          <Garment name="oxfords" color="#6b3a22" trim="#c08a5e" className="h-20" />
+        </HomeLink>
+      </div>
     </div>
+  );
+}
+
+type HomeLinkProps = { to: string; title: string; detail: string; children: React.ReactNode };
+
+function HomeLink({ to, title, detail, children }: HomeLinkProps) {
+  return (
+    <Link
+      to={to}
+      viewTransition
+      className="group flex min-h-52 items-end justify-between gap-3 overflow-hidden rounded-3xl bg-secondary p-6 outline-offset-2 transition-colors hover:bg-accent focus-visible:outline-3 focus-visible:outline-ring"
+    >
+      <span>
+        <span className="display flex items-center gap-2 text-4xl">
+          {title}
+          <ArrowRight
+            aria-hidden
+            className="size-6 transition-transform group-hover:translate-x-1.5"
+          />
+        </span>
+        <span className="mt-1 block text-muted-foreground">{detail}</span>
+      </span>
+      <span className="flex shrink-0 items-end gap-1 transition-transform duration-500 group-hover:-rotate-3">
+        {children}
+      </span>
+    </Link>
   );
 }

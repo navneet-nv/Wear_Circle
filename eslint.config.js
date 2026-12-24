@@ -26,6 +26,8 @@ export default tseslint.config(
     extends: [reactHooks.configs.flat.recommended, jsxA11y.flatConfigs.recommended],
     languageOptions: { globals: globals.browser },
     rules: {
+      // Scrollable regions must be focusable, or keyboard users cannot scroll them (WCAG 2.1.1)
+      'jsx-a11y/no-noninteractive-tabindex': ['error', { roles: ['tabpanel', 'region'] }],
       // Async event handlers are normal in React; every other misuse is still reported.
       '@typescript-eslint/no-misused-promises': [
         'error',

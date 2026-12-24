@@ -1,4 +1,5 @@
 import { Queue, type ConnectionOptions, type JobsOptions } from 'bullmq';
+import type { Logger } from '../lib/logger.ts';
 import { QUEUE_NAMES, type JobData, type QueueName } from './job-schemas.ts';
 
 export const DEFAULT_PREFIX = 'wearwise';
@@ -28,19 +29,23 @@ export type Queues = {
   close(): Promise<void>;
 };
 
+type QueuesOptions = { connection: ConnectionOptions; logger: Logger; prefix?: string };
+
 /** The sending side. Workers live in workers.ts. */
-export function createQueues(connection: ConnectionOptions, prefix = DEFAULT_PREFIX): Queues {
+export function createQueues(options: QueuesOptions): Queues {
+  const { connection, logger, prefix = DEFAULT_PREFIX } = options;
   const queues = new Map(
-    QUEUE_NAMES.map((name) => [
-      name,
-      new Queue(name, { connection, prefix, defaultJobOptions: DEFAULT_JOB_OPTIONS }),
-    ]),
+    QUEUE_NAMES.map((name) => {
+      const queue = new Queue(name, { connection, prefix, defaultJobOptions: DEFAULT_JOB_OPTIONS });
+      queue.on('error', (error) => logger.error({ err: error, queue: name }, 'queue error'));
+      return [name, queue];
+    }),
   );
   return {
-    async add(name, data, options) {
+    async add(name, data, jobOptions) {
       const queue = queues.get(name);
       if (!queue) throw new Error(`Unknown queue: ${name}`);
-      await queue.add(name, data, options);
+      await queue.add(name, data, jobOptions);
     },
     async close() {
       await Promise.all([...queues.values()].map((queue) => queue.close()));

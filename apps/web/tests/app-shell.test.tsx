@@ -12,6 +12,7 @@ const auth = vi.hoisted(() => ({
   current: { isLoaded: true, isSignedIn: false, userId: null as string | null },
 }));
 vi.mock('@clerk/react', () => ({
+  ClerkProvider: ({ children }: { children: ReactNode }) => children,
   useAuth: () => ({ ...auth.current, getToken: () => Promise.resolve('t') }),
   ClerkFailed: () => null,
   UserButton: () => null,
@@ -20,16 +21,19 @@ vi.mock('@clerk/react', () => ({
 }));
 
 const signIn = (userId: string) => (auth.current = { isLoaded: true, isSignedIn: true, userId });
-beforeEach(() => (auth.current = { isLoaded: true, isSignedIn: false, userId: null }));
-afterEach(() => vi.restoreAllMocks());
+beforeEach(() => {
+  auth.current = { isLoaded: true, isSignedIn: false, userId: null };
+  vi.stubEnv('VITE_API_URL', 'http://api.test');
+  vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', 'pk_test_x');
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 function visit(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
-    <SessionProviders apiUrl="http://api.test">
-      <RouterProvider router={router} />
-    </SessionProviders>,
-  );
+  render(<RouterProvider router={router} />);
   return router;
 }
 
@@ -41,10 +45,12 @@ describe('protected routes', () => {
     expect(params.get('redirect_url')).toBe('/app/wardrobe?slot=top');
   });
 
-  it('shows neither the page nor sign-in while the session is unknown', () => {
+  it('shows neither the page nor sign-in while the session is unknown', async () => {
     auth.current = { isLoaded: false, isSignedIn: false, userId: null };
     visit('/app/wardrobe');
-    expect(screen.getByRole('status', { name: 'Checking your session' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('status', { name: 'Checking your session' }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 
@@ -59,6 +65,12 @@ describe('protected routes', () => {
       'page',
     );
   });
+});
+
+it('explains missing settings instead of showing a blank page', async () => {
+  vi.stubEnv('VITE_CLERK_PUBLISHABLE_KEY', '');
+  visit('/sign-in');
+  expect(await screen.findByText('VITE_CLERK_PUBLISHABLE_KEY')).toBeInTheDocument();
 });
 
 it('gives each user a separate cache', () => {

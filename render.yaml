@@ -37,6 +37,12 @@ services:
         sync: false
       - key: CLERK_SECRET_KEY
         sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
 
   # Free Key Value keeps nothing on disk: a restart loses waiting jobs and today's quota counts.
   # S5.5 moves to a paid plan with persistence.

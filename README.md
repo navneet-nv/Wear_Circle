@@ -4,12 +4,14 @@ Photograph your clothes, describe where you are going, and get complete outfits 
 
 ## Run it locally
 
-You need Node 26, pnpm (`npm install -g pnpm`), Docker Desktop and a Clerk application.
+You need Node 26, pnpm (`npm install -g pnpm`), Docker Desktop, a Clerk application and a free Cloudinary account.
+
+To look at the public page only, run `pnpm install` and `pnpm --filter web dev`. It needs no keys.
 
 ```powershell
 docker compose up -d                            # MongoDB and Redis
 pnpm install
-Copy-Item apps/api/.env.example apps/api/.env   # set MONGODB_URI=mongodb://localhost:27017/wearwise_dev and the two Clerk keys
+Copy-Item apps/api/.env.example apps/api/.env   # set MONGODB_URI=mongodb://localhost:27017/wearwise_dev and the Clerk and Cloudinary keys
 Copy-Item apps/web/.env.example apps/web/.env   # fill in the Clerk publishable key
 pnpm dev
 ```
@@ -29,4 +31,5 @@ Do not keep this folder inside OneDrive or another synced folder: `node_modules`
 - `apps/api`: Express API
 - `apps/web`: React app
 - `packages/shared`: Zod schemas and types used by both
+- `docs/DESIGN.md`: how the website should look and move
 - `docs`: the build plan. Start with `docs/00-BUILD-PLAN.md`; deployment is in `docs/DEPLOY.md`.

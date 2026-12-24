@@ -5,15 +5,15 @@ import { NAV_ITEMS } from './nav-items';
 
 export function AppLayout() {
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[14rem_1fr] md:grid-rows-[auto_1fr]">
+    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr] md:grid-rows-[auto_1fr]">
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-background focus:p-3"
       >
         Skip to content
       </a>
-      <header className="flex h-14 items-center justify-between border-b px-4 md:col-span-2">
-        <Link to="/app" className="text-lg font-semibold text-primary">
+      <header className="flex h-16 items-center justify-between px-4 md:col-span-2 md:px-6">
+        <Link to="/app" viewTransition className="display py-2 text-3xl text-primary">
           WearWise
         </Link>
         <UserButton />
@@ -22,31 +22,34 @@ export function AppLayout() {
       {/* One nav for both layouts: a bar at the bottom on phones, a sidebar from md up */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-10 border-t bg-background pb-[env(safe-area-inset-bottom)] md:static md:border-t-0 md:border-r md:p-3"
+        className="fixed inset-x-0 bottom-0 z-10 border-t bg-background pb-[env(safe-area-inset-bottom)] md:static md:border-t-0 md:p-3"
       >
         <ul className="flex md:flex-col md:gap-1">
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <li key={to} className="flex-1 md:flex-none">
               <NavLink
                 to={to}
+                viewTransition
                 className={({ isActive }) =>
                   cn(
-                    'flex min-h-14 flex-col items-center justify-center gap-1 text-xs outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-ring md:min-h-11 md:flex-row md:justify-start md:gap-3 md:rounded-md md:px-3 md:text-sm',
+                    'group flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium -outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-ring md:min-h-12 md:flex-row md:justify-start md:gap-3 md:rounded-full md:px-4 md:text-base',
                     isActive
-                      ? 'font-semibold text-primary md:bg-accent md:text-accent-foreground'
+                      ? 'font-bold text-primary md:bg-accent md:text-accent-foreground'
                       : 'text-muted-foreground hover:text-foreground',
                   )
                 }
               >
-                <Icon aria-hidden className="size-5" />
-                {label}
+                <span className="grid h-8 w-14 place-items-center rounded-full transition-colors group-aria-[current=page]:bg-accent md:w-auto md:group-aria-[current=page]:bg-transparent">
+                  <Icon aria-hidden className="size-5" />
+                </span>
+                <span className="md:pt-1">{label}</span>
               </NavLink>
             </li>
           ))}
         </ul>
       </nav>
 
-      <main id="content" tabIndex={-1} className="px-4 pt-6 pb-24 outline-none md:px-8 md:pb-8">
+      <main id="content" tabIndex={-1} className="px-4 pt-2 pb-28 outline-none md:px-6 md:pb-8">
         <Outlet />
       </main>
     </div>

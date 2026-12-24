@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { MemoryRouter } from 'react-router';
 import { expect, it } from 'vitest';
 import { HomePage } from '../src/features/home/HomePage';
 import { createApiClient } from '../src/lib/api-client';
@@ -15,7 +16,9 @@ function renderHome() {
   render(
     <ApiClientContext value={api}>
       <QueryClientProvider client={createQueryClient()}>
-        <HomePage />
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
       </QueryClientProvider>
     </ApiClientContext>,
   );

@@ -1,16 +1,22 @@
 import express, { Router } from 'express';
-import type { AuthProvider } from './auth/auth-provider.ts';
+import type { AppDependencies } from './app.ts';
 import { createRequireUser } from './middleware/require-user.ts';
+import { createItemRouter } from './modules/items/item.routes.ts';
+import { createItemService } from './modules/items/item.service.ts';
+import { createUploadRouter } from './modules/uploads/upload.routes.ts';
 import { createUserRouter } from './modules/users/user.routes.ts';
 
 /**
  * Everything under /api/v1. requireUser comes first, so a new route cannot forget it and
  * anonymous callers cannot make us parse their request bodies.
  */
-export function createApiRouter(auth: AuthProvider): Router {
+export function createApiRouter(dependencies: AppDependencies): Router {
+  const { auth, idempotency } = dependencies;
   const router = Router();
   router.use(auth.middleware, createRequireUser(auth));
   router.use(express.json({ limit: '100kb' }));
   router.use(createUserRouter());
+  router.use(createUploadRouter(dependencies));
+  router.use(createItemRouter({ items: createItemService(dependencies), idempotency }));
   return router;
 }

@@ -49,6 +49,15 @@ export const forbidden = (detail = 'You are not allowed to do this.') =>
 export const notFound = (detail = 'The requested resource was not found.') =>
   new AppError({ status: 404, code: 'not-found', title: 'Not found', detail });
 
+export const conflict = (code: string, detail: string, retryAfterSeconds?: number) =>
+  new AppError({
+    status: 409,
+    code,
+    title: 'Conflict',
+    detail,
+    ...(retryAfterSeconds !== undefined && { retryAfterSeconds }),
+  });
+
 export const tooMany = (
   detail = 'Too many requests. Try again later.',
   retryAfterSeconds?: number,

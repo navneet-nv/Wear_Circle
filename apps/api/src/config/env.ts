@@ -28,14 +28,14 @@ const EnvSchema = z.object({
   CLERK_PUBLISHABLE_KEY: z.string().startsWith('pk_'),
   CLERK_SECRET_KEY: z.string().startsWith('sk_'),
 
+  CLOUDINARY_CLOUD_NAME: z.string().regex(/^[\w-]+$/),
+  CLOUDINARY_API_KEY: z.string(),
+  CLOUDINARY_API_SECRET: z.string(),
   // true = background jobs run inside the API process instead of a separate worker
   RUN_WORKER_IN_PROCESS: z.stringbool().default(false),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(5),
 
   // Optional until the stage that first uses them; that stage makes them required.
-  CLOUDINARY_CLOUD_NAME: z.string().optional(),
-  CLOUDINARY_API_KEY: z.string().optional(),
-  CLOUDINARY_API_SECRET: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
   AI_VISION_MODEL: z.string().optional(),
   AI_TEXT_MODEL: z.string().optional(),

@@ -256,8 +256,8 @@ Conventions:
 | PATCH | `/me` | Update profile / onboarding |  |
 | GET | `/me/export` | Data export (JSON) | rate-limited 3/day |
 | DELETE | `/me` | Delete account | sets `deletionRequestedAt`, enqueues purge; returns 202 |
-| POST | `/uploads/signature` | Signed Cloudinary upload params | folder `wearwise/{env}/users/{userId}`; 60/day |
-| POST | `/items` | Register uploaded image → create item (`processing`) + enqueue analysis | body `{ publicId }`; verifies asset exists and is inside the user’s folder; 202 |
+| POST | `/uploads/signature` | Permission to upload one photo | returns `{ uploadUrl, publicId, fields }`; the server picks `publicId` = `wearwise/{env}/users/{userId}/{uuid}`; 60/day |
+| POST | `/items` | Register uploaded image → create item (`processing`) + enqueue analysis | body `{ publicId }`; verifies asset exists and is inside the user’s folder (404 otherwise); 409 at 500 items; 202 |
 | GET | `/items` | List items | filters `slot, category, color, occasion, status, q`; cursor pagination; archived items only with `status=archived` |
 | GET | `/items/deleted` | "Recently deleted" list | items deleted in the last 7 days, latest first |
 | GET | `/items/:id` | Item detail | 404 if not the user’s |
@@ -358,8 +358,8 @@ User text and images are **data**. Wrap user text in clear delimiters, tell the 
 | Seeing another user’s data (IDOR) | `requireAuth` on all routes; repositories require `userId`; integration test “user B cannot read/edit/delete user A’s item/recommendation”. |
 | Injection | Zod `strict()` schemas; never pass raw `req.body` to Mongo; `mongoose.set('sanitizeFilter', true)`; reject keys starting with `$`. |
 | Abuse / cost attacks | Rate limits in Redis: global 300 req/min/IP, per-user daily quotas (uploads 60, recommendations 20, reanalyse 20); max wardrobe 500 items on free plan. |
-| Malicious uploads | Signed Cloudinary uploads only; folder per user; `allowed_formats` jpg,png,webp,heic; max 10 MB; API verifies `publicId` prefix belongs to the user before creating the item. |
-| Location leak via photos | Deliver images only through transformation URLs (re-encoded, metadata stripped); never expose the original. |
+| Malicious uploads | Signed Cloudinary uploads only. Each signature allows one photo ID, the formats jpg,png,webp,heic and no overwriting. Max 10 MB, checked in the browser and again by the API. The API verifies `publicId` prefix belongs to the user before creating the item. |
+| Location leak via photos | `fl_force_strip` removes metadata before Cloudinary stores the photo (it would keep GPS data otherwise). Deliver images only through transformation URLs (re-encoded, metadata stripped); never expose the original. |
 | Secrets leak | Env vars only; `config/env.ts` validates them at boot; gitleaks in CI; `.env*` git-ignored. |
 | XSS / clickjacking | React escaping; `helmet` (CSP on API, frame-ancestors none); Vercel headers for web (CSP, HSTS, X-Content-Type-Options, Referrer-Policy). |
 | CORS | Allowlist: production web origin + Vercel preview pattern + localhost in dev. |
@@ -421,7 +421,6 @@ LOG_LEVEL=info
 ```dotenv
 VITE_API_URL=http://localhost:4000/api/v1
 VITE_CLERK_PUBLISHABLE_KEY=
-VITE_CLOUDINARY_CLOUD_NAME=
 VITE_SENTRY_DSN=
 ```
 
@@ -446,7 +445,12 @@ Differences from the original plan, with the reason for each.
 | pnpm is installed with `npm install -g pnpm` | Node 26 no longer includes `corepack`. |
 | `eslint-plugin-jsx-a11y` runs on ESLint 10 through an override | It only declares support up to ESLint 9, which is deprecated. |
 | shadcn's `field` component replaces `form` | The current shadcn registry no longer ships `form` for this style. |
-| Cloudinary and Gemini variables are optional until used | Nothing uses them yet. The Stage 2 task that first needs each one makes it required. |
+| Gemini variables are optional until used | Nothing uses them yet. Task S2.4 makes them required. |
+| `POST /uploads/signature` signs a full photo ID, with no `folder` and no upload preset | Cloudinary deprecated `folder` for new accounts and has no maximum-size setting. One signature per photo ID also means a signature cannot be reused to get around the daily quota. It removes a manual setup step too. |
+| The web app has no Cloudinary variable | The API returns the upload address and ready-made image URLs. |
+| Photos are compressed by our own copy of `browser-image-compression` | By default the library loads itself from a public CDN, which our security headers block. |
+| Sign-in code loads only on pages that need it | The landing page stays light and works without any keys (planned for S4.1 and S4.3). |
+| The visual design came forward from Stage 4 | Owner's request. See `docs/DESIGN.md`. |
 | `/health` and `/ready` are at the root | Render's health check and the S5.6 smoke test call them there. |
 | Deleted items stay recoverable for 7 days | Owner's decision; the plan said both "7 days" and "at once". Account deletion is the exception: it purges everything immediately, including items already waiting to be purged. |
 | Users restore items from a "Recently deleted" list | Owner's decision; the plan had no way to get an item back. |
