@@ -3,6 +3,7 @@ import { loadEnvOrExit } from '../config/load-env.ts';
 import { connectDb, disconnectDb } from '../lib/db.ts';
 import { createLogger } from '../lib/logger.ts';
 // Importing a model registers it with mongoose. Add new models here.
+import '../modules/items/item.model.ts';
 import '../modules/users/user.model.ts';
 
 // Production never builds indexes on boot; run this after a deploy that changes them.

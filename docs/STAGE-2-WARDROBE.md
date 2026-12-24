@@ -11,7 +11,7 @@
 - `packages/shared/src/schemas/item.ts`: `ColorSchema`, `ItemAttributesSchema` (all enums from taxonomy; `.strict()`), `ItemSchema` (API shape), `CreateItemSchema` (`{ publicId }`), `UpdateItemSchema` (partial attributes + purchase), `ListItemsQuerySchema` (filters + `limit` 1–60 default 24 + `cursor`), `ItemAnalysisSchema` (`{ isClothing, confidence, attributes }`).
 - Rule: `category` must belong to `slot` — add a Zod `.superRefine`.
 - `apps/api/src/modules/items/item.model.ts` per architecture §5 with indexes.
-- `item.repo.ts`: `create(userId, data)`, `findById(userId, id)`, `list(userId, filters, cursor)`, `update(userId, id, patch)`, `setAnalysis(itemId, …)` (worker-only, still checks userId), `delete(userId, id)`.
+- `item.repo.ts`: `create(userId, data)`, `findById(userId, id)`, `list(userId, filters, cursor)`, `update(userId, id, patch)`, `setAnalysis(userId, itemId, …)` (worker-only), `softDelete(userId, id)` (sets `deletedAt`; every other read and write ignores deleted items), `listDeleted(userId)`, `restore(userId, id)`.
 - Cursor = base64 of `{createdAt, _id}`; sort `createdAt desc, _id desc`.
 
 **Tests:** schema unit tests (category/slot mismatch rejected); repo tests incl. user isolation and cursor pagination over 50 items.
@@ -88,7 +88,7 @@
 
 ## S2.6 — Item endpoints
 
-**Do:** `GET /items`, `GET /items/:id`, `PATCH /items/:id` (sets `attributesSource='user_edited'`, enqueues `item-embed`), `POST /items/:id/reanalyse` (quota 20/day), `DELETE /items/:id` (DB delete + enqueue `asset-cleanup` to destroy Cloudinary asset; idempotent). Responses include a `thumbUrl` (`c_fill,g_auto,w_400,h_500,f_auto,q_auto`) and `imageUrl` (`c_limit,w_1200,f_auto,q_auto`) built by a helper — never the raw upload URL.
+**Do:** `GET /items`, `GET /items/:id`, `PATCH /items/:id` (sets `attributesSource='user_edited'`, enqueues `item-embed`), `POST /items/:id/reanalyse` (quota 20/day), `DELETE /items/:id` (soft delete; `asset-cleanup` destroys the Cloudinary asset and the DB row after 7 days; idempotent), `GET /items/deleted`, `POST /items/:id/restore`. Responses include a `thumbUrl` (`c_fill,g_auto,w_400,h_500,f_auto,q_auto`) and `imageUrl` (`c_limit,w_1200,f_auto,q_auto`) built by a helper — never the raw upload URL.
 
 **Tests:** full route matrix (happy, 401, 400, other-user 404), filters, pagination, patch validation (slot/category consistency), delete enqueues cleanup.
 
@@ -103,6 +103,7 @@
 - **Polling**: while any visible item is `processing`, refetch every 3 s (stop when none). (SSE is a later upgrade.)
 - Upload sheet: “Take photo” (`<input type="file" accept="image/*" capture="environment">`) and “Choose from gallery” (`multiple`), per-file progress list, cancel, retry. Upload max 3 files concurrently.
 - Item detail page/sheet: large image, all attributes as editable form (React Hook Form + shared Zod schema; colour editor with swatches; slot change resets category), purchase info, wear stats, Re-analyse, Delete (confirm dialog). Optimistic update with rollback on error; toast feedback.
+- “Recently deleted” page, linked from the wardrobe: items with days left and a Restore button; empty state. The delete dialog says the item can be restored for 7 days.
 - Empty state: illustration + “Add your first items” + tips for good photos (plain background, good light, one item per photo, lay flat or on hanger).
 
 **Tests:** component tests for grid states, filter → URL sync, edit form validation; MSW for API.
@@ -115,7 +116,7 @@
 - [ ] Category correct for ≥ 9 of 10 (if not, improve the prompt and bump `PROMPT_VERSION`)
 - [ ] User A cannot see, edit or delete user B’s items (tests)
 - [ ] Killing the worker mid-job → job retries after restart, no stuck `processing` items (add a sweeper: items `processing` > 10 min are re-enqueued once, then failed)
-- [ ] Deleting an item removes the Cloudinary asset
+- [ ] Deleting an item hides it at once, and removes the Cloudinary asset and DB row after 7 days
 - [ ] Vector index exists in Atlas and items have embeddings
 
 ## Stretch

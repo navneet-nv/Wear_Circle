@@ -37,6 +37,7 @@
 - AI-extracted attributes (editable): name, category, subcategory, slot, colours, pattern, material, fit, formality (1–5), warmth (1–5), seasons, suitable occasions, style tags, short description.
 - Wardrobe grid with filters (slot, category, colour, occasion) and text search.
 - Item detail: large photo, attributes, edit, re-analyse, archive, delete, wear count, last worn date.
+- Recently deleted: a deleted item can be restored for 7 days, then it and its photo are removed for good. Deleting the account removes everything at once.
 - Optional purchase info: date, price, store.
 
 ### 5.3 Recommend

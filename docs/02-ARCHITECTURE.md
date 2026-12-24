@@ -202,6 +202,7 @@ All collections have `createdAt`/`updatedAt` (Mongoose timestamps). All user-own
   embeddingModel?: string,
   purchase?: { date?: Date, priceInr?: number, store?: string },
   stats: { wearCount: number, lastWornAt?: Date },
+  deletedAt?: Date,                        // soft delete: hidden at once, purged after 7 days
 }
 ```
 
@@ -257,11 +258,13 @@ Conventions:
 | DELETE | `/me` | Delete account | sets `deletionRequestedAt`, enqueues purge; returns 202 |
 | POST | `/uploads/signature` | Signed Cloudinary upload params | folder `wearwise/{env}/users/{userId}`; 60/day |
 | POST | `/items` | Register uploaded image → create item (`processing`) + enqueue analysis | body `{ publicId }`; verifies asset exists and is inside the user’s folder; 202 |
-| GET | `/items` | List items | filters `slot, category, color, occasion, status, q`; cursor pagination |
+| GET | `/items` | List items | filters `slot, category, color, occasion, status, q`; cursor pagination; archived items only with `status=archived` |
+| GET | `/items/deleted` | "Recently deleted" list | items deleted in the last 7 days, latest first |
 | GET | `/items/:id` | Item detail | 404 if not the user’s |
-| PATCH | `/items/:id` | Edit attributes / purchase info | sets `attributesSource = 'user_edited'`, re-embeds (job) |
+| PATCH | `/items/:id` | Edit attributes / purchase info, archive | body `{ attributes?, purchase?, archived? }`; `slot` and `category` change together; editing attributes sets `attributesSource = 'user_edited'` and re-embeds (job) |
 | POST | `/items/:id/reanalyse` | Re-run AI tagging | only if not user-edited, or with `?force=true` |
-| DELETE | `/items/:id` | Delete item | deletes Cloudinary asset (job) + DB row |
+| DELETE | `/items/:id` | Delete item | soft delete: sets `deletedAt` and hides the item everywhere; a job removes the Cloudinary asset + DB row 7 days later |
+| POST | `/items/:id/restore` | Bring back a deleted item | within 7 days of deleting; 404 after that |
 | POST | `/recommendations` | Get outfits for an occasion | 20/day/user on free plan; timeout 25 s |
 | GET | `/recommendations` | History | cursor pagination |
 | GET | `/recommendations/:id` | One result (items populated) |  |
@@ -288,7 +291,7 @@ retries: 3 attempts, exponential backoff (5s, 25s, 125s); concurrency 5; job tim
 on final failure: status=failed, failureReason=ai_error (user can press "Retry")
 ```
 
-`ItemAnalysisSchema` = `{ isClothing: boolean, confidence: number(0..1), attributes: ItemAttributes }`. Prompt lives in `apps/api/src/ai/prompts/item-analysis.v1.ts` with a `PROMPT_VERSION` constant. The prompt must:
+`ItemAnalysisSchema` = `{ isClothing: boolean, confidence: number(0..1), attributes: ItemAttributes | null }` (null only when `isClothing` is false). Prompt lives in `apps/api/src/ai/prompts/item-analysis.v1.ts` with a `PROMPT_VERSION` constant. The prompt must:
 
 - describe the taxonomy (pass the enums), Indian ethnic wear examples, and the formality scale with examples (formality 5 = sherwani, suit, saree with heavy work; 1 = shorts/pyjamas);
 - tell the model to describe only what is visible, and to pick `other`/lower confidence when unsure;
@@ -361,7 +364,7 @@ User text and images are **data**. Wrap user text in clear delimiters, tell the 
 | XSS / clickjacking | React escaping; `helmet` (CSP on API, frame-ancestors none); Vercel headers for web (CSP, HSTS, X-Content-Type-Options, Referrer-Policy). |
 | CORS | Allowlist: production web origin + Vercel preview pattern + localhost in dev. |
 | Dependency vulns | `pnpm audit` in CI, Dependabot weekly. |
-| Data loss | Atlas replication; nightly `mongodump` backup to cloud storage (free tier has no Atlas backups) — Stage 5; soft delete for items for 7 days. |
+| Data loss | Atlas replication; nightly `mongodump` backup to cloud storage (free tier has no Atlas backups) — Stage 5; soft delete for items for 7 days (deleting the account skips the wait and removes everything at once). |
 
 ## 9. Reliability
 
@@ -444,4 +447,10 @@ Differences from the original plan, with the reason for each.
 | shadcn's `field` component replaces `form` | The current shadcn registry no longer ships `form` for this style. |
 | Cloudinary, Gemini and Redis variables are optional in Stage 1 | Nothing uses them yet. The Stage 2 task that first needs each one makes it required. |
 | `/health` and `/ready` are at the root | Render's health check and the S5.6 smoke test call them there. |
+| Deleted items stay recoverable for 7 days | Owner's decision; the plan said both "7 days" and "at once". Account deletion is the exception: it purges everything immediately, including items already waiting to be purged. |
+| Users restore items from a "Recently deleted" list | Owner's decision; the plan had no way to get an item back. |
+| `slot` and `category` are always edited together | Checking one against the stored other would let two parallel edits produce a mismatch. |
+| `PATCH /items/:id` accepts `archived` | The product spec has archiving, but the API contract had no way to do it. Only ready items can be archived. |
+| AI attributes may be null for a photo that is not clothing | Otherwise the model has to invent them. |
+| `setAnalysis` takes `userId` first | Matches the rule for every repository function. It also skips user-edited items inside the query, so an edit made during analysis is never lost. |
 | Problem `type` values are `urn:wearwise:problem:<code>` | The domain is not bought yet, so no URL can be promised. |
