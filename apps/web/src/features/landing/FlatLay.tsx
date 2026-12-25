@@ -10,7 +10,7 @@ const LANDS_AT = 0.55;
 type Props = {
   occasion: Occasion;
   /** Called with the centre of each garment at the moment it lands. */
-  onLand: (clientX: number, clientY: number) => void;
+  onLand?: (clientX: number, clientY: number) => void;
 };
 
 /** An outfit laid out on the cloth. Changing the occasion drops the new one in, piece by piece. */
@@ -18,6 +18,7 @@ export function FlatLay({ occasion, onLand }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!onLand) return;
     const pieces = [...(stageRef.current?.children ?? [])];
     const timers = pieces.map((piece, index) =>
       window.setTimeout(

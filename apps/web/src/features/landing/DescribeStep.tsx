@@ -1,49 +1,38 @@
-import { useEffect, useRef, useState } from 'react';
-import { useInView } from '@/hooks/use-in-view';
+import type { CSSProperties } from 'react';
 
-const PHRASES = [
-  "Cousin's wedding, evening, outdoor",
-  'Nani ke ghar function hai',
-  'First day of my internship',
-  'Night train home from hostel',
-];
-const TYPE_MS = 55;
-const READ_MS = 1900;
+const SENTENCE = "Cousin's wedding, evening, outdoor";
+const UNDERSTOOD = ['Wedding', 'Evening', 'Outdoor', 'Dressy: 4 or 5 of 5'];
 
-export function DescribeStep({ moving }: { moving: boolean }) {
-  const ref = useRef<HTMLLIElement>(null);
-  const inView = useInView(ref);
-  const [phrase, setPhrase] = useState(0);
-  const [typed, setTyped] = useState(PHRASES[0]?.length ?? 0);
-  const text = PHRASES[phrase] ?? '';
-
-  useEffect(() => {
-    if (!moving || !inView) return;
-    const finished = typed >= text.length;
-    const timer = window.setTimeout(
-      () => {
-        if (!finished) {
-          setTyped(typed + 1);
-          return;
-        }
-        setPhrase((phrase + 1) % PHRASES.length);
-        setTyped(0);
-      },
-      finished ? READ_MS : TYPE_MS,
-    );
-    return () => window.clearTimeout(timer);
-  }, [moving, inView, phrase, typed, text]);
-
+export function DescribeStep({ begun }: { begun: boolean }) {
   return (
-    <li ref={ref} className="step step-describe">
+    <li className="step step-describe">
       <div className="step-words">
         <h3 className="display">Describe</h3>
         <p>Say where you are going, in English or Hinglish, the way you would tell a friend.</p>
       </div>
-      <div className="step-picture" aria-hidden>
+      <div className="step-picture" data-scene data-begun={begun}>
         <p className="typed">
-          {moving ? text.slice(0, typed) : text}
-          <span className="typed-caret" />
+          <span className="sr-only">For example: {SENTENCE}</span>
+          <span aria-hidden>
+            {[...SENTENCE].map((letter, index) => (
+              <span key={index} style={{ '--order': index } as CSSProperties}>
+                {letter}
+              </span>
+            ))}
+          </span>
+        </p>
+        <div className="understood">
+          <p>What WearWise understands</p>
+          <ul>
+            {UNDERSTOOD.map((tag, index) => (
+              <li key={tag} className="pop" style={{ '--order': index } as CSSProperties}>
+                {tag}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="also-works">
+          Also works: <span lang="hi-Latn">“Nani ke ghar function hai”</span>
         </p>
       </div>
     </li>

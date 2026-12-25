@@ -10,6 +10,7 @@ import './landing.css';
 import { LandingHeader } from './LandingHeader';
 import { OCCASIONS, type Occasion } from './occasions';
 import { PrivacyPromise } from './PrivacyPromise';
+import { Questions } from './Questions';
 import { useThemeColor } from './use-theme-color';
 import { WardrobeRail } from './WardrobeRail';
 
@@ -18,7 +19,7 @@ const FIRST = OCCASIONS[0] as Occasion;
 
 /**
  * One cloth lies behind the whole page. It shows through at the top and the bottom, and it changes
- * with the occasion, by itself until the visitor picks one.
+ * with the occasion: once around by itself, or as soon as the visitor picks one.
  */
 export function LandingPage() {
   const pageRef = useRef<HTMLDivElement>(null);
@@ -27,11 +28,13 @@ export function LandingPage() {
   const closingRef = useRef<HTMLElement>(null);
   const [occasion, setOccasion] = useState(FIRST);
   const [picked, setPicked] = useState(false);
+  const [autoChanges, setAutoChanges] = useState(0);
   const [paused, setPaused] = useState(false);
 
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const heroInView = useInView(heroRef);
   const closingInView = useInView(closingRef);
+  const pastHero = !useInView(heroRef, true);
   const moving = !paused && !reducedMotion;
   const cloth = CLOTHS[occasion.cloth];
 
@@ -61,13 +64,14 @@ export function LandingPage() {
   );
 
   useEffect(() => {
-    if (picked || !moving || !heroInView) return;
+    if (picked || autoChanges >= OCCASIONS.length || !moving || !heroInView) return;
     const timer = window.setTimeout(() => {
       const next = OCCASIONS[(OCCASIONS.indexOf(occasion) + 1) % OCCASIONS.length] ?? FIRST;
       change(next, window.innerWidth * 0.72, window.innerHeight * 0.5);
+      setAutoChanges(autoChanges + 1);
     }, CHANGE_EVERY_MS);
     return () => window.clearTimeout(timer);
-  }, [picked, moving, heroInView, occasion, change]);
+  }, [picked, autoChanges, moving, heroInView, occasion, change]);
 
   const style = {
     '--cloth': cloth.base,
@@ -78,14 +82,19 @@ export function LandingPage() {
   return (
     <div ref={pageRef} className="landing" data-motion={moving ? 'on' : 'off'} style={style}>
       <canvas ref={canvasRef} className="landing-cloth" aria-hidden />
-      <LandingHeader paused={paused} onTogglePause={() => setPaused(!paused)} />
+      <LandingHeader
+        paused={paused}
+        onTogglePause={() => setPaused(!paused)}
+        following={pastHero}
+      />
       <main>
         <Hero ref={heroRef} occasion={occasion} onPick={pick} onLand={land} announce={picked} />
         <HowItWorks moving={moving} />
         <WardrobeRail moving={moving} />
-        <PrivacyPromise />
+        <PrivacyPromise moving={moving} />
+        <Questions />
       </main>
-      <ClosingCall ref={closingRef} moving={moving} />
+      <ClosingCall ref={closingRef} occasion={occasion} moving={moving} />
     </div>
   );
 }

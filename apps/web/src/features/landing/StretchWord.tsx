@@ -3,7 +3,8 @@ import { useInView } from '@/hooks/use-in-view';
 
 const NARROW = 75;
 const WIDE = 125;
-const REACH_PX = 260;
+/** Part of the screen's width that one pull covers. More, and the word outgrows a phone. */
+const REACH = 0.2;
 
 type Props = { children: string; moving: boolean };
 
@@ -27,7 +28,7 @@ export function StretchWord({ children, moving }: Props) {
     const step = (now: number) => {
       const wave = (Math.sin(now / 1500) * 0.5 + 0.5) * window.innerWidth;
       const target = pointerX ?? wave;
-      const reach = Math.max(REACH_PX, window.innerWidth / 5);
+      const reach = window.innerWidth * REACH;
       // Read every position before writing, so the browser lays the line out once per frame
       const centres = letters.map((letter) => letter.offsetLeft + letter.offsetWidth / 2);
       const left = word.getBoundingClientRect().left - word.offsetLeft;

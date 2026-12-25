@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, type RefObject } from 'react';
 
 const STIFFNESS = 46;
 const DAMPING = 2.4;
@@ -8,8 +8,14 @@ const STILL = 0.02;
 /**
  * Hangs the children like clothes on a rail: moving the rail, or scrolling the page, swings them.
  * Each garment is a damped spring, and heavier ones (later in the pattern) react more slowly.
+ * Returns a function that gives them all a push.
  */
-export function useRailSwing(railRef: RefObject<HTMLElement | null>, active: boolean): void {
+export function useRailSwing(
+  railRef: RefObject<HTMLElement | null>,
+  active: boolean,
+): (amount: number) => void {
+  const pushRef = useRef<((amount: number) => void) | null>(null);
+
   useEffect(() => {
     const rail = railRef.current;
     if (!rail || !active) return;
@@ -69,14 +75,18 @@ export function useRailSwing(railRef: RefObject<HTMLElement | null>, active: boo
       push((other) => (other === index ? 46 : Math.abs(other - index) === 1 ? 14 : 0));
     };
 
+    pushRef.current = (amount) => push((index) => amount * (index % 2 ? 1 : -1));
     rail.addEventListener('scroll', onRailScroll, { passive: true });
     rail.addEventListener('pointerover', onHover);
     window.addEventListener('scroll', onPageScroll, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      pushRef.current = null;
       rail.removeEventListener('scroll', onRailScroll);
       rail.removeEventListener('pointerover', onHover);
       window.removeEventListener('scroll', onPageScroll);
     };
   }, [railRef, active]);
+
+  return useCallback((amount: number) => pushRef.current?.(amount), []);
 }

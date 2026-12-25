@@ -1,6 +1,6 @@
 export const MAX_RIPPLES = 6;
 /** Areas behind text where the pattern fades out, like the plain field of a sari. */
-export const MAX_CALM_AREAS = 3;
+export const MAX_CALM_AREAS = 4;
 /** One shader unit in CSS pixels, so motifs have the same size on every screen. */
 export const UNIT_PX = 700;
 

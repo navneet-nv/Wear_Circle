@@ -1,10 +1,11 @@
 import { Fragment, type RefObject } from 'react';
 import { Link } from 'react-router';
+import { ChoicePills } from './ChoicePills';
 import { FlatLay } from './FlatLay';
-import { OccasionPicker } from './OccasionPicker';
 import { OCCASIONS, type Occasion } from './occasions';
 
 const HEADLINE = ['Never wonder', 'what to wear', 'again'];
+const CHOICES = OCCASIONS.map(({ cloth, label }) => ({ value: cloth, label }));
 
 type Props = {
   ref: RefObject<HTMLElement | null>;
@@ -33,23 +34,32 @@ export function Hero({ ref, occasion, onPick, onLand, announce }: Props) {
           ))}
         </h1>
         <p className="hero-intro" data-dye>
-          Photograph the clothes you own and say where you are going. WearWise puts the outfit
-          together, only from your own wardrobe.
+          Photograph your clothes and say where you are going. WearWise makes the outfit from what
+          you own.
         </p>
-      </div>
-      <div className="hero-try" data-calm data-dye>
-        <OccasionPicker occasions={OCCASIONS} selected={occasion} onPick={onPick} />
-        <p key={occasion.cloth} className="hero-answer" aria-live={announce ? 'polite' : 'off'}>
-          <strong>{occasion.outfit}</strong> {occasion.reason}
-        </p>
-        <div className="hero-actions">
-          <Link to="/sign-up" className="cloth-button" data-dye>
-            Start your wardrobe
-          </Link>
-          <small data-dye>Example outfits. Yours come from your own clothes.</small>
-        </div>
+        <ChoicePills
+          legend="Where are you going?"
+          name="occasion"
+          options={CHOICES}
+          selected={occasion.cloth}
+          onPick={(cloth, clientX, clientY) => {
+            const next = OCCASIONS.find((option) => option.cloth === cloth);
+            if (next) onPick(next, clientX, clientY);
+          }}
+        />
       </div>
       <FlatLay occasion={occasion} onLand={onLand} />
+      <div className="hero-answer" data-calm data-dye aria-live={announce ? 'polite' : 'off'}>
+        <p key={occasion.cloth}>
+          <strong>{occasion.outfit}</strong> {occasion.reason}
+        </p>
+      </div>
+      <div className="hero-start" data-calm>
+        <Link to="/sign-up" className="cloth-button" data-dye>
+          Start your wardrobe
+        </Link>
+        <small data-dye>Example outfits. Yours come from your own clothes.</small>
+      </div>
     </section>
   );
 }

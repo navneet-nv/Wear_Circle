@@ -1,15 +1,17 @@
 import type { RefObject } from 'react';
 import { Link } from 'react-router';
+import { FlatLay } from './FlatLay';
+import type { Occasion } from './occasions';
 import { StretchWord } from './StretchWord';
 
-type Props = { ref: RefObject<HTMLElement | null>; moving: boolean };
+type Props = { ref: RefObject<HTMLElement | null>; occasion: Occasion; moving: boolean };
 
-export function ClosingCall({ ref, moving }: Props) {
+export function ClosingCall({ ref, occasion, moving }: Props) {
   return (
     <footer ref={ref} className="closing">
-      <div data-calm>
+      <div className="closing-words" data-calm>
         <h2 className="display" data-dye>
-          You already own the outfit
+          <span>You already own</span> <span>the outfit</span>
         </h2>
         <div className="closing-actions">
           <Link to="/sign-up" className="cloth-button" data-dye>
@@ -20,6 +22,7 @@ export function ClosingCall({ ref, moving }: Props) {
           </Link>
         </div>
       </div>
+      <FlatLay occasion={occasion} />
       <StretchWord moving={moving}>WearWise</StretchWord>
     </footer>
   );
