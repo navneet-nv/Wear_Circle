@@ -33,7 +33,7 @@
 
 - Free Atlas has no managed backups → GitHub Actions scheduled workflow (daily 02:00 IST): `mongodump --uri $MONGODB_URI_READONLY --gzip --archive` → upload to Cloudflare R2 / Backblaze B2 / Google Cloud Storage bucket with lifecycle rule (keep 14 daily). Use a **read-only** DB user.
 - When you move to a paid Atlas tier: turn on Atlas Cloud Backups and keep the dump job as a second copy.
-- `docs/RUNBOOK.md`: how to restore (`mongorestore` into a new database, verify, switch `MONGODB_URI`), how to roll back a bad deploy (Render “Rollback” / Vercel “Promote previous”), how to rotate each secret, what to do if Gemini is down (fallback is automatic; check fallback rate), how to disable sign-ups in an emergency (Clerk dashboard).
+- `docs/RUNBOOK.md`: how to restore (`mongorestore` into a new database, verify, switch `MONGODB_URI`), how to roll back a bad deploy (Render “Rollback” / Vercel “Promote previous”), how to rotate each secret, what to do if OpenAI is down (fallback is automatic; check fallback rate), how to disable sign-ups in an emergency (Clerk dashboard).
 - **Do one real restore test** into a scratch database and record the time it took.
 
 **Commit:** `chore(ops): daily database backups and runbook`
@@ -45,7 +45,7 @@
 - Uptime monitors (every 1–3 min): web `/`, API `/ready`; alerts to your email + phone app.
 - Sentry alerts: new issue, error spike (> 20 events / 5 min), web vitals regression.
 - Atlas alerts: connections > 80 %, disk > 70 %, query targeting high.
-- Daily cost check list in runbook: Gemini usage dashboard, Cloudinary credits, Render bill. Set **budget alerts** in Google Cloud billing for the Gemini project.
+- Daily cost check list in runbook: OpenAI usage dashboard, Cloudinary credits, Render bill. Set a **monthly budget and alerts** in the OpenAI project settings.
 - Status of fallback rate: if `engine.mode = fallback` > 20 % in an hour → log a warning (Sentry message).
 
 **Commit:** `chore(ops): monitoring and alerting setup`
@@ -59,7 +59,7 @@
 - Render: API on an always-on paid instance (no cold starts), 2 instances if budget allows; enable the separate worker in `render.yaml` and set `RUN_WORKER_IN_PROCESS=false`; Redis paid tier with persistence. Vercel production branch `main`.
 - Run `db:sync-indexes` and `db:create-vector-index` on prod.
 - Feature flag env `SIGNUPS_OPEN=true` (lets you close sign-ups if costs spike).
-- Gemini API on the **paid tier** (privacy of user photos) — confirm in the provider’s current terms.
+- OpenAI: check in the data controls that sharing inputs with OpenAI is switched off (privacy of user photos), and read the current terms, including the guidance on users under 18.
 
 **Commit:** `chore: production configuration`
 

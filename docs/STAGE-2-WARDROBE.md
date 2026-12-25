@@ -52,22 +52,22 @@
 
 **Commit:** `feat: signed direct uploads to cloudinary and item registration`
 
-## S2.4 — AI provider + Gemini adapter
+## S2.4 — AI provider + OpenAI adapter
 
 **Do:**
 
-- `ai/provider.ts` interface (architecture §7.4), `ai/gemini.ts` using the official `@google/genai` SDK:
-   - `analyseImage`: fetch the image from the transformation URL (`c_limit,w_1024,f_jpg,q_80`), send inline as base64 with the prompt; request JSON output with `responseSchema`/`responseJsonSchema` generated from Zod (`z.toJSONSchema`) — check the SDK’s current field name.
+- `ai/provider.ts` interface (architecture §7.4), `ai/openai.ts` using the official `openai` SDK (Responses API, `store: false`):
+   - `analyseImage`: fetch the image from the transformation URL (`c_limit,w_1024,f_jpg,q_80`), send inline as base64 with the prompt; request strict JSON-schema output generated from Zod (`z.toJSONSchema`). Strict mode wants every field required, so optional ones are sent as nullable and turned back afterwards.
    - `generateJson`: same for text-only.
-   - `embed`: batch embed with task type (document vs query) and `outputDimensionality = EMBEDDING_DIMS`.
+   - `embed`: batch embed with `dimensions = EMBEDDING_DIMS`; match results by `index`.
    - All calls: `AbortSignal.timeout`, retry once on 429/5xx with jitter, log `model`, `latencyMs`, tokens.
 - `ai/fake.ts`: deterministic fixtures keyed by a filename hint (e.g. publicId containing `kurta` → kurta attributes).
 - `ai/index.ts`: picks provider (`fake` in tests).
-- A tiny script `pnpm --filter api ai:smoke <image-url>` that prints the analysis — for manual checking with real keys.
+- A tiny script `pnpm --filter api ai:smoke <photo, folder or web address>` that prints the analysis — for manual checking with real keys.
 
 **Tests:** adapter unit tests with the SDK mocked (timeout → error, invalid JSON → retry, 429 → retry once).
 
-**Commit:** `feat(ai): llm provider interface, gemini adapter, fake provider`
+**Commit:** `feat(ai): llm provider interface, openai adapter, fake provider`
 
 ## S2.5 — Item analysis worker
 
@@ -76,7 +76,7 @@
 - Prompt `ai/prompts/item-analysis.v1.ts` (`PROMPT_VERSION = 'item-analysis@1'`). Content requirements are in architecture §7.1. Include 4 few-shot style examples as text (not images): a navy embroidered kurta (top, formality 4), white sneakers (footwear, 2), black formal trousers (bottom, 4), a printed cotton saree (one_piece, 3).
 - Processor `jobs/item-analysis.ts` exactly as architecture §7.1, including:
    - skip if item deleted or `attributesSource === 'user_edited'` (unless `force`);
-   - Zod validation + one repair retry (send the validation error back to the model);
+   - Zod validation + one repair retry (done inside the AI adapter since S2.4);
    - `isClothing=false` or `confidence < 0.3` → `failed` with reason; Cloudinary asset kept so the user can see what failed;
    - success → set attributes + `ai` metadata, enqueue `item-embed`.
 - Processor `jobs/item-embed.ts`: build embedding text (architecture §7.1 step 6), embed (purpose `document`), save `embedding` + `embeddingModel`, set `status = 'ready'`.
@@ -128,6 +128,6 @@
 
 1. Why does the photo go from the browser straight to Cloudinary instead of through our API? Name two benefits.
 2. What stops a user from registering someone else’s Cloudinary image as their own item?
-3. Walk through what happens if Gemini returns invalid JSON on the first try.
+3. Walk through what happens if OpenAI returns invalid JSON on the first try.
 4. Why is item analysis done in a queue instead of inside `POST /items`?
 5. What is an embedding, and what text do we embed for each item? Why that text and not the raw image?

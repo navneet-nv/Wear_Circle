@@ -4,14 +4,14 @@ Photograph your clothes, describe where you are going, and get complete outfits 
 
 ## Run it locally
 
-You need Node 26, pnpm (`npm install -g pnpm`), Docker Desktop, a Clerk application and a free Cloudinary account.
+You need Node 26, pnpm (`npm install -g pnpm`), Docker Desktop, a Clerk application, a free Cloudinary account and an OpenAI API key with credit.
 
 To look at the public page only, run `pnpm install` and `pnpm --filter web dev`. It needs no keys.
 
 ```powershell
 docker compose up -d                            # MongoDB and Redis
 pnpm install
-Copy-Item apps/api/.env.example apps/api/.env   # set MONGODB_URI=mongodb://localhost:27017/wearwise_dev and the Clerk and Cloudinary keys
+Copy-Item apps/api/.env.example apps/api/.env   # set MONGODB_URI=mongodb://localhost:27017/wearwise_dev and the Clerk, Cloudinary and OpenAI keys
 Copy-Item apps/web/.env.example apps/web/.env   # fill in the Clerk publishable key
 pnpm dev
 ```
@@ -21,6 +21,7 @@ The web app is at http://localhost:5173 and the API at http://localhost:4000.
 | Command | What it does |
 | --- | --- |
 | `pnpm verify` | Typecheck, lint, tests and build. Must pass before a task is done. |
+| `pnpm --filter api ai:smoke "C:\photos"` | Tag your own photos with the real AI. Needs only the OpenAI key and uses a little credit. |
 | `pnpm format` | Format every file |
 | `pnpm --filter api test` | API tests only. Needs Docker running (the first run downloads MongoDB, about 900 MB) |
 

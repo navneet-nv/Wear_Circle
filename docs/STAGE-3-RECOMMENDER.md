@@ -4,7 +4,7 @@
 
 Build order matters: deterministic parts first (testable, fast), LLM last. Read `02-ARCHITECTURE.md §7.2–7.5` before starting.
 
-**Exit result:** with your real wardrobe, “Friend’s brother’s wedding reception, evening, banquet hall” returns 3 festive outfits with good explanations; “Going home from hostel by train” returns comfortable casual ones; with the Gemini key removed, both still return outfits (fallback mode).
+**Exit result:** with your real wardrobe, “Friend’s brother’s wedding reception, evening, banquet hall” returns 3 festive outfits with good explanations; “Going home from hostel by train” returns comfortable casual ones; with the OpenAI key made invalid, both still return outfits (fallback mode).
 
 ## S3.1 — Occasion schemas + parser
 
@@ -122,7 +122,7 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 - `apps/api/tests/evals/`: 3 fixture wardrobes (menswear 30 items, womenswear 30 items, mixed 20 items incl. ethnic wear) as JSON with attributes (+ precomputed fake embeddings).
 - 20 scenarios: wedding reception, haldi, mehndi, puja at home, family function with elders, college fest, party with friends, first date, interview, office, train journey home, beach trip, funeral, Diwali, Eid, gym, winter wedding in Delhi, monsoon college day, Hinglish inputs, a vague input (“bahar ja raha hu”).
 - Assertions per scenario: required template complete; formality within range; no hard-rule violations; at least N expected tags; diversity rule; ≤ 2 s for the deterministic part.
-- `pnpm --filter api eval` runs deterministic evals in CI (FakeProvider). `pnpm --filter api eval:live` runs the same scenarios against the real Gemini API and writes a Markdown report (`evals/report-<date>.md`) with each output for you to read and rate — run before launch and after every prompt change.
+- `pnpm --filter api eval` runs deterministic evals in CI (FakeProvider). `pnpm --filter api eval:live` runs the same scenarios against the real OpenAI API and writes a Markdown report (`evals/report-<date>.md`) with each output for you to read and rate — run before launch and after every prompt change.
 
 **Commit:** `test(reco): evaluation suite with fixture wardrobes and scenarios`
 
@@ -130,7 +130,7 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 
 - [ ] Deterministic evals pass in CI; live eval report read and ≥ 16/20 rated “good” by you
 - [ ] p95 recommendation latency ≤ 12 s over 20 live runs (logged `latencyMs`)
-- [ ] Fallback mode verified by removing the Gemini key locally
+- [ ] Fallback mode verified by using an invalid OpenAI key locally
 - [ ] Property test: never returns foreign or non-existent items
 - [ ] Quotas and idempotency work (double-tap does not run twice)
 

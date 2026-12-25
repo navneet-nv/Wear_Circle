@@ -22,9 +22,9 @@ The core is **MERN** (MongoDB, Express, React, Node), in **TypeScript** everywhe
 | Database | **MongoDB Atlas** + **Mongoose** | Managed, replicated (3 nodes even on free tier), backups on paid tiers, **Atlas Vector Search** built in (works on the free tier). |
 | Images | **Cloudinary** (signed direct upload, CDN delivery, `f_auto,q_auto` transforms) | Browser uploads straight to Cloudinary (API never handles big files); global CDN; automatic WebP/AVIF; thumbnails by URL. |
 | Background jobs | **BullMQ + Redis** | Reliable queue with retries, backoff, concurrency limits — AI tagging never blocks a request and survives crashes. |
-| AI (vision + text) | **Google Gemini API** — current GA *Flash* model, via `@google/genai` | Strong vision quality at low cost and latency, native structured (JSON-schema) output. Model ID lives in an env var. |
-| AI (embeddings) | **Gemini embedding model** (current GA, e.g. `gemini-embedding-*`) | Vector for each item and each occasion → Atlas Vector Search. |
-| AI abstraction | Own `LLMProvider` interface | Swap to OpenAI / Claude by writing one adapter; tests use a fake provider. |
+| AI (vision + text) | **OpenAI API** — current small model (`gpt-6-luna`), via the official `openai` package | Reads photos, strict JSON-schema output, low cost. Model IDs live in env vars. |
+| AI (embeddings) | **OpenAI embeddings** (`text-embedding-3-small`, 768 dimensions) | Vector for each item and each occasion → Atlas Vector Search. |
+| AI abstraction | Own `LLMProvider` interface | Swap to Gemini / Claude by writing one adapter; tests use a fake provider. |
 | Logging | **pino** + `pino-http` (JSON logs, request IDs) | Fast structured logs, searchable in the host’s log viewer. |
 | Errors / tracing | **Sentry** (web + API, source maps) | See every crash with stack trace and user context. |
 | Testing | **Vitest**, **Supertest**, **mongodb-memory-server**, **Testing Library**, **Playwright** (E2E), **k6** (load) | Fast unit + real integration + real browser tests. |
@@ -53,7 +53,7 @@ Browser / PWA ───▶│ Vercel CDN: React SPA (web)   │
       │            │ Render: API (Express 5, Node) │◀──────▶│ Clerk (auth)     │
       │            │  - auth, validation, REST     │        └───────────────────┘
       │            │  - recommendation engine      │        ┌───────────────────┐
-      │            │  - rate limits                │◀──────▶│ Gemini API       │
+      │            │  - rate limits                │◀──────▶│ OpenAI API       │
       │            └───┬───────────┬──────────┬───┘        │ (vision, text,   │
       │                │           │          │            │  embeddings)     │
       │                ▼           ▼          ▼            └─────────▲─────────┘
@@ -114,7 +114,7 @@ wearwise/
 │       │   │   │   ├── reranker.ts
 │       │   │   │   └── engine.ts     # orchestrates the pipeline + fallbacks
 │       │   │   └── wearlogs/
-│       │   ├── ai/           # LLMProvider interface, gemini.ts adapter, fake.ts, prompts/
+│       │   ├── ai/           # LLMProvider interface, openai.ts adapter, fake.ts, prompts/
 │       │   ├── jobs/         # queue definitions + processors
 │       │   ├── lib/          # logger, db, redis, cloudinary, errors
 │       │   └── routes.ts
@@ -336,15 +336,16 @@ Convert hex → HSL/LCH. Rules: neutrals (black, white, grey, navy, beige, denim
 ### 7.4 LLM provider interface (`apps/api/src/ai/provider.ts`)
 
 ```ts
+type CommonArgs<T> = { schema: z.ZodType<T>; timeoutMs: number; endUser?: string };
 export interface LLMProvider {
-  analyseImage<T>(args: { imageUrl: string; prompt: string; schema: z.ZodType<T>; timeoutMs: number }): Promise<LLMResult<T>>;
-  generateJson<T>(args: { system: string; user: string; schema: z.ZodType<T>; timeoutMs: number }): Promise<LLMResult<T>>;
+  analyseImage<T>(args: CommonArgs<T> & { imageUrl: string; prompt: string }): Promise<LLMResult<T>>;
+  generateJson<T>(args: CommonArgs<T> & { system: string; user: string }): Promise<LLMResult<T>>;
   embed(texts: string[], purpose: 'document' | 'query'): Promise<number[][]>;
 }
 export type LLMResult<T> = { data: T; model: string; tokensIn?: number; tokensOut?: number; latencyMs: number };
 ```
 
-Implementations: `GeminiProvider` (production), `FakeProvider` (tests; deterministic fixtures). All calls: timeout via `AbortSignal.timeout`, 1 retry on 429/5xx with jitter, token usage logged.
+Implementations: `openai.ts` (production), `fake.ts` (tests; deterministic fixtures). All calls: timeout via `AbortSignal.timeout`, 1 retry on 429/5xx with jitter, token usage logged. The time limit covers the whole call, retries included. An answer that breaks the schema is sent back once with the errors. Failures are `AiError`s with a `code` and `retryable`.
 
 ### 7.5 Prompt-injection safety
 
@@ -405,11 +406,12 @@ CLERK_SECRET_KEY=
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
-GEMINI_API_KEY=
-AI_VISION_MODEL=                    # current GA Gemini Flash model id
-AI_TEXT_MODEL=                      # same or Flash-Lite for speed
-AI_EMBEDDING_MODEL=                 # current GA Gemini embedding model id
+OPENAI_API_KEY=
+AI_VISION_MODEL=gpt-6-luna          # reads photos
+AI_TEXT_MODEL=gpt-6-luna            # occasions and reasons
+AI_EMBEDDING_MODEL=text-embedding-3-small
 EMBEDDING_DIMS=768
+AI_REASONING_EFFORT=none            # none | low | medium | high
 RUN_WORKER_IN_PROCESS=true          # true = run BullMQ worker inside API (local dev, free hosting)
 WORKER_CONCURRENCY=5                # jobs handled at the same time, per queue
 SENTRY_DSN=
@@ -445,7 +447,12 @@ Differences from the original plan, with the reason for each.
 | pnpm is installed with `npm install -g pnpm` | Node 26 no longer includes `corepack`. |
 | `eslint-plugin-jsx-a11y` runs on ESLint 10 through an override | It only declares support up to ESLint 9, which is deprecated. |
 | shadcn's `field` component replaces `form` | The current shadcn registry no longer ships `form` for this style. |
-| Gemini variables are optional until used | Nothing uses them yet. Task S2.4 makes them required. |
+| OpenAI instead of Gemini | Owner's decision: the keys already existed. One provider covers photos, text and embeddings, and it does not train on API data by default. |
+| Every OpenAI request sets `store: false` | OpenAI otherwise keeps requests for at least 30 days, and ours contain private photos. Its abuse-monitoring logs (up to 30 days) remain, so the privacy policy must mention them. |
+| Photos are sent as bytes, not as a link | OpenAI never learns the address of a user's photo. |
+| `endUser` is an optional argument of the AI calls | OpenAI recommends a hashed user ID, so one abuser can be blocked instead of the whole app. |
+| The adapter corrects invalid AI answers itself | Every caller gets the one repair attempt, so the item worker (S2.5) does not need its own. |
+| The item-analysis prompt was written in S2.4 | `ai:smoke` needs the real prompt to say anything about quality. |
 | `POST /uploads/signature` signs a full photo ID, with no `folder` and no upload preset | Cloudinary deprecated `folder` for new accounts and has no maximum-size setting. One signature per photo ID also means a signature cannot be reused to get around the daily quota. It removes a manual setup step too. |
 | The web app has no Cloudinary variable | The API returns the upload address and ready-made image URLs. |
 | Photos are compressed by our own copy of `browser-image-compression` | By default the library loads itself from a public CDN, which our security headers block. |

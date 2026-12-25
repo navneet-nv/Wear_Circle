@@ -42,7 +42,7 @@ You are building **WearWise**, an AI wardrobe + outfit recommendation web app. P
 - Unit tests for pure logic (scorer, colour harmony, parsers, assemblers).
 - API integration tests with Supertest + mongodb-memory-server + `FakeProvider` for AI + a test auth helper (`NODE_ENV=test` only).
 - Every route: happy path, 401 without auth, 400 on invalid input, 404 for another user’s resource.
-- No real network calls in tests (Gemini, Cloudinary, Clerk are mocked/faked).
+- No real network calls in tests (OpenAI, Cloudinary, Clerk are mocked/faked).
 - Playwright E2E for the main flows (added in Stage 4).
 
 ## Style

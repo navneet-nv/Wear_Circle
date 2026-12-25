@@ -43,6 +43,14 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: AI_VISION_MODEL
+        value: gpt-6-luna
+      - key: AI_TEXT_MODEL
+        value: gpt-6-luna
+      - key: AI_EMBEDDING_MODEL
+        value: text-embedding-3-small
 
   # Free Key Value keeps nothing on disk: a restart loses waiting jobs and today's quota counts.
   # S5.5 moves to a paid plan with persistence.

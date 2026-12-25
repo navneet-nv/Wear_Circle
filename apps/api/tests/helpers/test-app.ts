@@ -17,6 +17,10 @@ export const validEnv = {
   CLOUDINARY_CLOUD_NAME: 'test-cloud',
   CLOUDINARY_API_KEY: '123',
   CLOUDINARY_API_SECRET: 'cloudinary-secret',
+  OPENAI_API_KEY: 'sk-fake',
+  AI_VISION_MODEL: 'vision-model',
+  AI_TEXT_MODEL: 'text-model',
+  AI_EMBEDDING_MODEL: 'embedding-model',
 };
 
 // Rate limits have their own tests; everywhere else they would only add a Redis dependency

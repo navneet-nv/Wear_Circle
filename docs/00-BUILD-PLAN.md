@@ -67,7 +67,7 @@ Finish with: summary of changes, how I can test it by hand, and a commit message
 - [ ] **MongoDB Atlas** — free cluster in the **same region as the API** (Singapore `ap-southeast-1`, because Render’s nearest region to India is Singapore — DB and API must sit together or every query pays cross-region latency), database user, IP access list
 - [ ] **Clerk** — new application, enable Email + Google sign-in
 - [ ] **Cloudinary** — free account; note cloud name, API key, API secret
-- [ ] **Google AI Studio** — Gemini API key. **Turn on billing (paid tier) before real users upload photos**: check the current terms page, because free-tier content may be used by Google to improve its products. Users’ photos must not be used that way.
+- [ ] **OpenAI platform** — API key with prepaid credit (separate from a ChatGPT plan). Set a monthly spending limit. API data is not used for training by default.
 - [ ] **Render** — account (API, worker, Redis/Key Value)
 - [ ] **Vercel** — account (frontend)
 - [ ] **Sentry** — account, two projects: `wearwise-web` (React) and `wearwise-api` (Node)

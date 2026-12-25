@@ -1,0 +1,71 @@
+import type { ItemAnalysis, ItemAttributes } from '@wearwise/shared';
+
+const clothing = (attributes: ItemAttributes): ItemAnalysis => ({
+  isClothing: true,
+  confidence: 0.95,
+  attributes,
+});
+
+/** Keyed by a hint that appears in the photo's address, e.g. ".../kurta-1.jpg". */
+export const FAKE_ANALYSES = {
+  kurta: clothing({
+    name: 'Navy embroidered kurta',
+    slot: 'top',
+    category: 'kurta',
+    colors: [{ name: 'navy', hex: '#1a2b4c', share: 1 }],
+    pattern: 'embroidered',
+    material: 'cotton',
+    fit: 'regular',
+    formality: 4,
+    warmth: 2,
+    seasons: ['all'],
+    occasions: ['wedding', 'festival', 'family_gathering', 'religious_ceremony'],
+    styleTags: ['traditional'],
+    description: 'A navy kurta with embroidery around the collar.',
+  }),
+  sneakers: clothing({
+    name: 'White sneakers',
+    slot: 'footwear',
+    category: 'sneakers',
+    colors: [{ name: 'white', hex: '#ffffff', share: 1 }],
+    pattern: 'solid',
+    formality: 2,
+    warmth: 2,
+    seasons: ['all'],
+    occasions: ['college', 'casual_outing', 'travel'],
+    styleTags: ['casual'],
+    description: 'Plain white low-top sneakers.',
+  }),
+  trousers: clothing({
+    name: 'Black formal trousers',
+    slot: 'bottom',
+    category: 'trousers',
+    colors: [{ name: 'black', hex: '#111111', share: 1 }],
+    pattern: 'solid',
+    fit: 'slim',
+    formality: 4,
+    warmth: 2,
+    seasons: ['all'],
+    occasions: ['office', 'interview', 'party'],
+    styleTags: ['formal'],
+    description: 'Slim black trousers with a pressed crease.',
+  }),
+  saree: clothing({
+    name: 'Printed cotton saree',
+    slot: 'one_piece',
+    category: 'saree',
+    colors: [
+      { name: 'green', hex: '#2e7d4f', share: 0.7 },
+      { name: 'cream', hex: '#f4ead2', share: 0.3 },
+    ],
+    pattern: 'printed',
+    material: 'cotton',
+    formality: 3,
+    warmth: 1,
+    seasons: ['summer'],
+    occasions: ['family_gathering', 'office', 'festival'],
+    styleTags: ['traditional'],
+    description: 'A light green cotton saree with a cream block print.',
+  }),
+  'not-clothing': { isClothing: false, confidence: 0.97, attributes: null },
+} satisfies Record<string, ItemAnalysis>;

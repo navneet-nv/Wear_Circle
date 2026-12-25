@@ -45,11 +45,14 @@ The API and web app each need the other's URL, so go in this order.
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary → API Keys | |
 | `CLOUDINARY_API_KEY` | Cloudinary → API Keys | |
 | `CLOUDINARY_API_SECRET` | Cloudinary → API Keys | Yes |
+| `OPENAI_API_KEY` | OpenAI platform → API keys | Yes |
+| `AI_VISION_MODEL`, `AI_TEXT_MODEL`, `AI_EMBEDDING_MODEL` | From `render.yaml` | |
+| `EMBEDDING_DIMS`, `AI_REASONING_EFFORT` | Optional, 768 and `none` by default | |
 | `REDIS_URL` | Filled in by Render from `wearwise-redis` | Yes |
 | `RUN_WORKER_IN_PROCESS` | `true` (from `render.yaml`) | |
 | `WORKER_CONCURRENCY` | Optional, 5 by default | |
 
-Gemini and Sentry variables join this list in Stages 2 and 4.
+The Sentry variable joins this list in Stage 4.
 
 Keep `WEB_PREVIEW_ORIGIN_PATTERN` specific to your own Vercel account name. A loose pattern such as `^https://.*\.vercel\.app$` would let anyone's Vercel site call the API from a browser.
 

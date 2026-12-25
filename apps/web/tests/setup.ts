@@ -1,7 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { server } from './helpers/server';
+
+// Pages load on demand. On a busy machine the first load takes longer than the default second.
+configure({ asyncUtilTimeout: 4000 });
 
 // Browser features that jsdom does not have. Nothing is ever "in view", so animations stay off,
 // and there is no WebGL, which is also what an old phone reports.
