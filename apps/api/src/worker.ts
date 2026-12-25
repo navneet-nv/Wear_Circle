@@ -1,30 +1,26 @@
 import { loadEnvOrExit } from './config/load-env.ts';
-import { processors } from './jobs/processors.ts';
-import { startWorkers } from './jobs/workers.ts';
+import { createQueues } from './jobs/queues.ts';
+import { runJobs } from './jobs/run-jobs.ts';
 import { connectServicesOrExit } from './lib/connect-services.ts';
 import { disconnectDb } from './lib/db.ts';
 import { createLogger } from './lib/logger.ts';
-import { closeRedis, createWorkerRedis } from './lib/redis.ts';
+import { closeRedis } from './lib/redis.ts';
 import { createShutdown } from './lib/shutdown.ts';
+import { createCloudinaryStorage } from './storage/cloudinary-storage.ts';
 
 // Runs background jobs as a separate process. With RUN_WORKER_IN_PROCESS=true the API does it.
 const env = loadEnvOrExit();
 const logger = createLogger(env);
 const redis = await connectServicesOrExit(env, logger);
-const workerRedis = createWorkerRedis(env.REDIS_URL, logger);
-
-const workers = startWorkers({
-  connection: workerRedis,
-  processors,
-  logger,
-  concurrency: env.WORKER_CONCURRENCY,
-});
+const queues = createQueues({ connection: redis, logger });
+const jobs = await runJobs({ env, logger, queues, storage: createCloudinaryStorage(env) });
 logger.info('worker running');
 
 const shutdown = createShutdown({
-  finishWork: () => workers.close(),
+  finishWork: () => jobs.finish(),
   closeResources: async () => {
-    await Promise.all([closeRedis(redis), closeRedis(workerRedis), disconnectDb()]);
+    await queues.close();
+    await Promise.all([closeRedis(redis), jobs.disconnect(), disconnectDb()]);
   },
   logger,
   exit: (code) => process.exit(code),

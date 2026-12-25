@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "ai:smoke": "node --env-file-if-exists=.env src/scripts/ai-smoke.ts",
-    "db:sync-indexes": "node --env-file-if-exists=.env src/scripts/sync-indexes.ts"
+    "db:sync-indexes": "node --env-file-if-exists=.env src/scripts/sync-indexes.ts",
+    "db:create-vector-index": "node --env-file-if-exists=.env src/scripts/create-vector-index.ts"
   },
   "dependencies": {
     "@clerk/express": "^2.1.112",

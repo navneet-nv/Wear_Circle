@@ -13,6 +13,7 @@ const STORED_AS = 'c_limit,fl_force_strip,h_2000,w_2000';
 const DELIVERED_AS: Record<PhotoSize, string> = {
   thumb: 'c_fill,g_auto,w_400,h_500,f_auto,q_auto',
   full: 'c_limit,w_1200,f_auto,q_auto',
+  analysis: 'c_limit,w_1024,f_jpg,q_80',
 };
 
 const ResourceSchema = z.object({

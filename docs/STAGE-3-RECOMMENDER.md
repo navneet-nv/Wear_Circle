@@ -39,7 +39,7 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 
 - `getCandidates(userId, occasion, occasionEmbedding)` returns `Record<Slot, CandidateItem[]>` where `CandidateItem` is a compact projection (id, attributes, stats, no embedding).
 - Mongo filter per slot: `{ userId, status: 'ready', 'attributes.slot': slot, 'attributes.formality': { $gte: min-1, $lte: max+1 } }` (accessories: ignore formality filter).
-- If slot count ≤ 50 → take all, compute cosine similarity in memory (load embeddings for those only). Else → `$vectorSearch` (index `items_embedding`, `filter` on userId/status/slot, `numCandidates` 100, `limit` K) then the formality filter.
+- If slot count ≤ 50 → take all, compute cosine similarity in memory (load embeddings for those only). Else → `$vectorSearch` (index `items_embedding`, `filter` on userId/status/slot and on `deletedAt` not existing (check on real Atlas that `$exists: false` matches a missing field), `numCandidates` 100, `limit` K) then the formality filter.
 - K per slot: top 8, bottom 6, one_piece 6, footwear 5, outerwear 4, accessory 6.
 - Also returns `coverage`: which slots are empty → used for `missingAdvice`.
 

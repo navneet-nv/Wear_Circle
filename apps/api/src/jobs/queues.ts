@@ -26,6 +26,10 @@ export type Queues = {
     data: JobData<Name>,
     options?: JobsOptions,
   ): Promise<void>;
+  /** Adds a job at a fixed interval. Safe to call from every process: there is one per queue. */
+  repeat<Name extends QueueName>(name: Name, data: JobData<Name>, everyMs: number): Promise<void>;
+  /** Jobs that no worker has picked up yet. */
+  waiting(name: QueueName): Promise<number>;
   close(): Promise<void>;
 };
 
@@ -41,11 +45,22 @@ export function createQueues(options: QueuesOptions): Queues {
       return [name, queue];
     }),
   );
+  const find = (name: QueueName) => {
+    const queue = queues.get(name);
+    if (!queue) throw new Error(`Unknown queue: ${name}`);
+    return queue;
+  };
   return {
     async add(name, data, jobOptions) {
-      const queue = queues.get(name);
-      if (!queue) throw new Error(`Unknown queue: ${name}`);
-      await queue.add(name, data, jobOptions);
+      await find(name).add(name, data, jobOptions);
+    },
+    async repeat(name, data, everyMs) {
+      // The next one comes anyway, so a failed one is not tried again
+      const opts = { attempts: 1, removeOnComplete: 10, removeOnFail: 100 };
+      await find(name).upsertJobScheduler(name, { every: everyMs }, { name, data, opts });
+    },
+    waiting(name) {
+      return find(name).getWaitingCount();
     },
     async close() {
       await Promise.all([...queues.values()].map((queue) => queue.close()));

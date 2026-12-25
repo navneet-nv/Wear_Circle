@@ -1,6 +1,7 @@
 import {
   ITEM_RECOVERY_DAYS,
   type ItemAttributes,
+  type ItemFailureReason,
   type ListItemsQuery,
   type UpdateItem,
 } from '@wearwise/shared';
@@ -159,6 +160,67 @@ export async function setAnalysis(
     { $set: { attributes: analysis.attributes, ai: analysis.ai, attributesSource: 'ai' } },
     { returnDocument: 'after', runValidators: true },
   ).lean<ItemDoc>();
+}
+
+/**
+ * Worker only: stores the embedding and makes the item ready; an archived one stays archived. Null
+ * when the item changed after it was read, because the embedding would describe the old version.
+ */
+export async function setEmbedding(
+  userId: string,
+  item: Pick<ItemDoc, '_id' | 'status' | 'updatedAt'>,
+  data: { embedding: number[]; embeddingModel: string },
+): Promise<ItemDoc | null> {
+  const status = item.status === 'archived' ? 'archived' : 'ready';
+  return ItemModel.findOneAndUpdate(
+    { ...live(userId), _id: item._id, updatedAt: item.updatedAt },
+    { $set: { ...data, status }, $unset: { failureReason: 1, requeuedAt: 1 } },
+    { returnDocument: 'after' },
+  ).lean<ItemDoc>();
+}
+
+/** Worker only. Items that are not being processed stay as they are: a ready one is still good. */
+export async function markFailed(
+  userId: string,
+  itemId: string,
+  failureReason: ItemFailureReason,
+): Promise<void> {
+  await ItemModel.updateOne(
+    { ...live(userId), _id: itemId, status: 'processing' },
+    { $set: { status: 'failed', failureReason }, $unset: { requeuedAt: 1 } },
+  );
+}
+
+export type StuckItem = { userId: string; itemId: string; since: Date; requeued: boolean };
+
+/**
+ * Worker only, and the one query that looks at all users: nobody asks for it, the clock does. It
+ * returns IDs and nothing a user wrote. Never call it from a request.
+ */
+export async function findStuck(before: Date, limit: number): Promise<StuckItem[]> {
+  const items = await ItemModel.find({
+    status: 'processing',
+    deletedAt: null,
+    updatedAt: mongoose.trusted({ $lt: before }),
+  })
+    .sort({ updatedAt: 1 })
+    .limit(limit)
+    .select({ userId: 1, updatedAt: 1, requeuedAt: 1 })
+    .lean<Pick<ItemDoc, '_id' | 'userId' | 'updatedAt' | 'requeuedAt'>[]>();
+  return items.map((item) => ({
+    userId: item.userId.toString(),
+    itemId: item._id.toString(),
+    since: item.updatedAt,
+    requeued: item.requeuedAt !== undefined,
+  }));
+}
+
+/** Worker only. Also restarts the clock, because it counts as a change. */
+export async function markRequeued(userId: string, itemId: string): Promise<void> {
+  await ItemModel.updateOne(
+    { ...live(userId), _id: itemId, status: 'processing' },
+    { $set: { requeuedAt: new Date() } },
+  );
 }
 
 /** Hides the item everywhere except "Recently deleted". False if there was nothing to delete. */

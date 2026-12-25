@@ -43,6 +43,8 @@ export type ItemDoc = {
   embeddingModel?: string;
   purchase?: { date?: Date; priceInr?: number; store?: string };
   stats: { wearCount: number; lastWornAt?: Date };
+  /** Set when the item got stuck and its analysis was queued a second time. */
+  requeuedAt?: Date;
   deletedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -97,6 +99,7 @@ const itemSchema = new Schema<ItemDoc>(
       wearCount: { type: Number, default: 0 },
       lastWornAt: Date,
     },
+    requeuedAt: Date,
     deletedAt: Date,
   },
   { timestamps: true, strict: 'throw' },
@@ -105,5 +108,7 @@ const itemSchema = new Schema<ItemDoc>(
 itemSchema.index({ userId: 1, status: 1, 'attributes.slot': 1 });
 itemSchema.index({ userId: 1, createdAt: -1 });
 itemSchema.index({ 'image.publicId': 1 }, { unique: true });
+// For the sweep over all users. Few items are being processed at any moment, so it stays tiny.
+itemSchema.index({ updatedAt: 1 }, { partialFilterExpression: { status: 'processing' } });
 
 export const ItemModel = model<ItemDoc>('Item', itemSchema, 'items');

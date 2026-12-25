@@ -3,7 +3,12 @@ import type { Logger } from '../lib/logger.ts';
 import { JOB_SCHEMAS, QUEUE_NAMES, type JobData, type QueueName } from './job-schemas.ts';
 import { DEFAULT_PREFIX, retryDelay } from './queues.ts';
 
-type Processor<Name extends QueueName> = (data: JobData<Name>) => Promise<void>;
+export type JobRun = {
+  /** If this attempt fails too, the job is over. */
+  isLastAttempt: boolean;
+};
+/** Throw BullMQ's UnrecoverableError when another attempt cannot help. */
+export type Processor<Name extends QueueName> = (data: JobData<Name>, run: JobRun) => Promise<void>;
 export type Processors = { [Name in QueueName]?: Processor<Name> };
 
 type WorkersOptions = {
@@ -45,7 +50,9 @@ function startWorker<Name extends QueueName>(
   const worker = new Worker(
     name,
     async (job) => {
-      await processor(JOB_SCHEMAS[name].parse(job.data) as JobData<Name>);
+      // attemptsMade counts the finished attempts, so the first run sees 0
+      const isLastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+      await processor(JOB_SCHEMAS[name].parse(job.data) as JobData<Name>, { isLastAttempt });
     },
     { connection, concurrency, prefix, settings: { backoffStrategy } },
   );

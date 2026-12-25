@@ -18,6 +18,7 @@ The API and web app each need the other's URL, so go in this order.
    ```powershell
    $env:NODE_ENV = 'production'; $env:MONGODB_URI = '<production connection string>'
    pnpm --filter api db:sync-indexes
+   pnpm --filter api db:create-vector-index
    Remove-Item Env:NODE_ENV, Env:MONGODB_URI
    ```
 

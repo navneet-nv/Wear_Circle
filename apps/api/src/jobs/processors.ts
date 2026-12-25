@@ -1,4 +1,26 @@
+import type { LLMProvider } from '../ai/provider.ts';
+import type { Env } from '../config/env.ts';
+import type { Logger } from '../lib/logger.ts';
+import type { PhotoStorage } from '../storage/photo-storage.ts';
+import { createItemAnalysis } from './item-analysis.ts';
+import { createItemEmbed } from './item-embed.ts';
+import { createItemSweep } from './item-sweep.ts';
+import type { Queues } from './queues.ts';
 import type { Processors } from './workers.ts';
 
-/** What each queue does. Tasks S2.5, S2.6 and S4.6 add their processors here. */
-export const processors: Processors = {};
+type Dependencies = {
+  env: Pick<Env, 'AI_EMBEDDING_MODEL'>;
+  ai: LLMProvider;
+  storage: PhotoStorage;
+  queues: Pick<Queues, 'add' | 'waiting'>;
+  logger: Logger;
+};
+
+/** What each queue does. Tasks S2.6 and S4.6 add theirs here. */
+export function createProcessors({ env, ai, storage, queues, logger }: Dependencies): Processors {
+  return {
+    'item-analysis': createItemAnalysis({ ai, storage, queues }),
+    'item-embed': createItemEmbed({ ai, embeddingModel: env.AI_EMBEDDING_MODEL }),
+    'item-sweep': createItemSweep({ queues, logger }),
+  };
+}

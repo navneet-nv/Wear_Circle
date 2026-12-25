@@ -2,13 +2,12 @@ import { createServer } from 'node:http';
 import { createApp } from './app.ts';
 import { createAuth } from './auth/index.ts';
 import { loadEnvOrExit } from './config/load-env.ts';
-import { processors } from './jobs/processors.ts';
 import { createQueues } from './jobs/queues.ts';
-import { startWorkers } from './jobs/workers.ts';
+import { runJobs } from './jobs/run-jobs.ts';
 import { connectServicesOrExit } from './lib/connect-services.ts';
 import { disconnectDb, isDbReady } from './lib/db.ts';
 import { createLogger } from './lib/logger.ts';
-import { closeRedis, createWorkerRedis } from './lib/redis.ts';
+import { closeRedis } from './lib/redis.ts';
 import { createShutdown, drain } from './lib/shutdown.ts';
 import { createIdempotency } from './middleware/idempotency.ts';
 import { createRateLimiter } from './middleware/rate-limit.ts';
@@ -19,6 +18,7 @@ const logger = createLogger(env);
 const redis = await connectServicesOrExit(env, logger);
 
 const queues = createQueues({ connection: redis, logger });
+const storage = createCloudinaryStorage(env);
 
 const app = createApp({
   env,
@@ -26,7 +26,7 @@ const app = createApp({
   auth: createAuth(env),
   rateLimiter: createRateLimiter({ redis, logger }),
   idempotency: createIdempotency({ redis, logger }),
-  storage: createCloudinaryStorage(env),
+  storage,
   queues,
   isReady: () => isDbReady() && redis.status === 'ready',
 });
@@ -34,22 +34,14 @@ const server = createServer(app);
 server.requestTimeout = 30_000;
 server.listen(env.PORT, () => logger.info({ port: env.PORT }, 'api listening'));
 
-const workerRedis = env.RUN_WORKER_IN_PROCESS ? createWorkerRedis(env.REDIS_URL, logger) : null;
-const workers =
-  workerRedis &&
-  startWorkers({
-    connection: workerRedis,
-    processors,
-    logger,
-    concurrency: env.WORKER_CONCURRENCY,
-  });
-if (workers) logger.info('worker running inside the api');
+const jobs = env.RUN_WORKER_IN_PROCESS ? await runJobs({ env, logger, queues, storage }) : null;
+if (jobs) logger.info('worker running inside the api');
 
 const shutdown = createShutdown({
-  finishWork: () => Promise.all([drain(server), workers?.close()]),
+  finishWork: () => Promise.all([drain(server), jobs?.finish()]),
   closeResources: async () => {
     await queues.close();
-    await Promise.all([closeRedis(redis), workerRedis && closeRedis(workerRedis), disconnectDb()]);
+    await Promise.all([closeRedis(redis), jobs?.disconnect(), disconnectDb()]);
   },
   logger,
   exit: (code) => process.exit(code),

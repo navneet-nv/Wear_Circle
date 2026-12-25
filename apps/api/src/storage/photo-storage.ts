@@ -9,7 +9,8 @@ export type StoredPhoto = {
   format: string;
 };
 
-export type PhotoSize = 'thumb' | 'full';
+/** `analysis` is what the AI sees: large enough to recognise clothes, small enough to be cheap. */
+export type PhotoSize = 'thumb' | 'full' | 'analysis';
 
 /** What the API needs from an image host. Cloudinary in production, a fake in tests. */
 export interface PhotoStorage {

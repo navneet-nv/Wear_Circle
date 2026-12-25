@@ -202,11 +202,12 @@ All collections have `createdAt`/`updatedAt` (Mongoose timestamps). All user-own
   embeddingModel?: string,
   purchase?: { date?: Date, priceInr?: number, store?: string },
   stats: { wearCount: number, lastWornAt?: Date },
+  requeuedAt?: Date,                       // got stuck once and was queued again (see §7.1)
   deletedAt?: Date,                        // soft delete: hidden at once, purged after 7 days
 }
 ```
 
-Indexes: `{ userId: 1, status: 1, 'attributes.slot': 1 }`, `{ userId: 1, createdAt: -1 }`, `{ 'image.publicId': 1 }` unique. Atlas Vector Search index `items_embedding` on `embedding` with **filter fields** `userId`, `status`, `attributes.slot`.
+Indexes: `{ userId: 1, status: 1, 'attributes.slot': 1 }`, `{ userId: 1, createdAt: -1 }`, `{ 'image.publicId': 1 }` unique, `{ updatedAt: 1 }` only for items being processed. Atlas Vector Search index `items_embedding` on `embedding` with **filter fields** `userId`, `status`, `attributes.slot`, `deletedAt`. `pnpm --filter api db:create-vector-index` creates or updates it; it needs Atlas, a plain MongoDB has no vector search.
 
 ### `recommendations`
 
@@ -280,15 +281,20 @@ Conventions:
 ```text
 POST /items ─▶ item(status=processing) ─▶ queue "item-analysis" {itemId, userId}
 worker:
-  1. load item (scoped by userId); skip if deleted
+  1. load item (scoped by userId); skip unless it is live and processing, so no answer is paid for twice
+     edited by the user and no "force" → straight to step 6
   2. image URL with transform  c_limit,w_1024,f_jpg,q_80  (small + EXIF stripped)
   3. LLM vision call, structured output = ItemAnalysisSchema (JSON schema from Zod)
   4. Zod-parse the response; if invalid → retry once with error message; else fail
-  5. if isClothing=false → status=failed, failureReason=not_clothing
+  5. isClothing=false → failed, not_clothing; confidence < 0.3 → failed, unreadable_image
+     otherwise store the attributes and add an "item-embed" job
   6. build embedding text: "<name>. <category>. Colours: … Pattern: … Formality: …. <description>"
-  7. embed → store embedding + attributes; status=ready
-retries: 3 attempts, growing backoff (5s, then 25s); concurrency 5; job timeout 60s
-on final failure: status=failed, failureReason=ai_error (user can press "Retry")
+  7. embed → store the embedding; status=ready (an archived item stays archived)
+     changed since it was read → not stored, the next attempt embeds the new text
+retries: 3 attempts, growing backoff (5s, then 25s); concurrency 5; time limit 40s for the photo, 10s to embed
+no retry when it cannot help: photo rejected or refused → unreadable_image; no credit, wrong key → ai_error
+on final failure: a processing item becomes failed, ai_error (user can press "Retry"); a ready one stays ready
+"item-sweep", every 5 min: processing for > 10 min and nobody in line → queued once more, the second time failed
 ```
 
 `ItemAnalysisSchema` = `{ isClothing: boolean, confidence: number(0..1), attributes: ItemAttributes | null }` (null only when `isClothing` is false). Prompt lives in `apps/api/src/ai/prompts/item-analysis.v1.ts` with a `PROMPT_VERSION` constant. The prompt must:
@@ -372,7 +378,7 @@ User text and images are **data**. Wrap user text in clear delimiters, tell the 
 - **Stateless API** → any instance can serve any request; Render can run 2+ instances.
 - **Health checks** `/health` (liveness) and `/ready` (readiness) used by Render for zero-downtime deploys.
 - **Graceful shutdown**: on SIGTERM stop accepting, finish in-flight requests (10 s), close Mongo/Redis, worker finishes current job.
-- **Timeouts everywhere**: Mongo `serverSelectionTimeoutMS` 5 s, LLM 8–20 s, HTTP server `requestTimeout` 30 s.
+- **Timeouts everywhere**: Mongo `serverSelectionTimeoutMS` 5 s, LLM 8–20 s in a request and 40 s for a photo in the worker, HTTP server `requestTimeout` 30 s.
 - **Retries with backoff** for jobs and for idempotent external calls only.
 - **Fallbacks**: recommendation works without the reranker LLM; occasion parsing has a keyword fallback.
 - **Idempotency keys** for create operations (double taps on slow mobile networks).
@@ -470,3 +476,7 @@ Differences from the original plan, with the reason for each.
 | If Redis is down, the IP limit lets requests through and daily quotas refuse with 503 | The app stays usable, but paid services cannot be called without a limit. |
 | API tests need a running Redis | The plan prefers a real one over a mock. Locally it is `docker compose up -d`; CI starts its own. |
 | Problem `type` values are `urn:wearwise:problem:<code>` | The domain is not bought yet, so no URL can be promised. |
+| The sweeper looks at all users | It rescues items whose job got lost, which free Redis can cause. It is the only query without a `userId`: no request can reach it, it returns IDs only, and every write after it is scoped to the owner again. |
+| Items the sweeper finds while others wait in line are left alone | They are waiting for their turn, not lost. |
+| `deletedAt` is a filter field of the vector index | Deleted items keep their embedding for 7 days and would take the places of clothes that still exist. |
+| A photo the AI rejects, refuses or can only guess about becomes `unreadable_image` | The user can fix that with a better photo. `ai_error` means it is our problem. |

@@ -77,10 +77,11 @@
 - Processor `jobs/item-analysis.ts` exactly as architecture §7.1, including:
    - skip if item deleted or `attributesSource === 'user_edited'` (unless `force`);
    - Zod validation + one repair retry (done inside the AI adapter since S2.4);
-   - `isClothing=false` or `confidence < 0.3` → `failed` with reason; Cloudinary asset kept so the user can see what failed;
+   - `isClothing=false` → `failed/not_clothing`, `confidence < 0.3` → `failed/unreadable_image`; Cloudinary asset kept so the user can see what failed;
    - success → set attributes + `ai` metadata, enqueue `item-embed`.
 - Processor `jobs/item-embed.ts`: build embedding text (architecture §7.1 step 6), embed (purpose `document`), save `embedding` + `embeddingModel`, set `status = 'ready'`.
-- Create the Atlas Vector Search index via a script `pnpm --filter api db:create-vector-index` using the driver’s `createSearchIndex` (type `vectorSearch`, `numDimensions = EMBEDDING_DIMS`, similarity `cosine`, filter fields `userId`, `status`, `attributes.slot`).
+- Create the Atlas Vector Search index via a script `pnpm --filter api db:create-vector-index` using the driver’s `createSearchIndex` (type `vectorSearch`, `numDimensions = EMBEDDING_DIMS`, similarity `cosine`, filter fields `userId`, `status`, `attributes.slot`, `deletedAt`).
+- Sweeper `jobs/item-sweep.ts`, every 5 minutes: items `processing` for more than 10 minutes are queued once more, then failed.
 
 **Tests:** processors with FakeProvider: success path, not-clothing path, invalid-then-valid JSON path, permanent failure → `failed/ai_error`, user-edited item not overwritten.
 
@@ -115,7 +116,7 @@
 - [ ] 10 real photos upload on mobile data; all reach `ready` or a clear `failed` state
 - [ ] Category correct for ≥ 9 of 10 (if not, improve the prompt and bump `PROMPT_VERSION`)
 - [ ] User A cannot see, edit or delete user B’s items (tests)
-- [ ] Killing the worker mid-job → job retries after restart, no stuck `processing` items (add a sweeper: items `processing` > 10 min are re-enqueued once, then failed)
+- [ ] Killing the worker mid-job → job retries after restart, no stuck `processing` items (the S2.5 sweeper rescues what is left)
 - [ ] Deleting an item hides it at once, and removes the Cloudinary asset and DB row after 7 days
 - [ ] Vector index exists in Atlas and items have embeddings
 

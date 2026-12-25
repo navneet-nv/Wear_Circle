@@ -1,7 +1,7 @@
-import { Queue } from 'bullmq';
+import { Queue, UnrecoverableError } from 'bullmq';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createQueues, retryDelay, type Queues } from '../src/jobs/queues.ts';
-import { startWorkers, type Processors, type Workers } from '../src/jobs/workers.ts';
+import { startWorkers, type JobRun, type Processors, type Workers } from '../src/jobs/workers.ts';
 import { createLogger } from '../src/lib/logger.ts';
 import { useTestRedis } from './helpers/test-redis.ts';
 
@@ -56,7 +56,7 @@ describe('jobs', () => {
     const { queues, lines } = start({ 'item-analysis': processor });
     await queues.add('item-analysis', job);
     await eventually(() => expect(lines.join('')).toContain('job finished'));
-    expect(processor).toHaveBeenCalledExactlyOnceWith(job);
+    expect(processor).toHaveBeenCalledExactlyOnceWith(job, { isLastAttempt: false });
     expect(lines.join('')).toContain('job started');
     expect(lines.join('')).toContain(job.itemId);
   });
@@ -72,14 +72,37 @@ describe('jobs', () => {
 
   it('gives up after 3 attempts and keeps URLs out of the logs', async () => {
     const url = 'https://images.test/private.jpg?signature=abc';
-    const processor = vi.fn(() => Promise.reject(new Error(`could not load ${url}`)));
+    const processor = vi.fn<(data: object, run: JobRun) => Promise<void>>(() =>
+      Promise.reject(new Error(`could not load ${url}`)),
+    );
     const { queues, inspect, lines } = start({ 'item-analysis': processor });
     await queues.add('item-analysis', job);
     await eventually(async () => expect(await inspect.getFailedCount()).toBe(1));
     expect(processor).toHaveBeenCalledTimes(3);
+    const isLastAttempt = processor.mock.calls.map(([, run]) => run.isLastAttempt);
+    expect(isLastAttempt).toEqual([false, false, true]);
     await eventually(() => expect(lines.filter((l) => l.includes('job failed'))).toHaveLength(3));
     expect(lines.join('')).toContain('could not load [url]');
     expect(lines.join('')).not.toContain('images.test');
+  });
+
+  it('does not retry when a processor says it is pointless', async () => {
+    const processor = vi.fn(() => Promise.reject(new UnrecoverableError('no credit')));
+    const { queues, inspect } = start({ 'item-analysis': processor });
+    await queues.add('item-analysis', job);
+    await eventually(async () => expect(await inspect.getFailedCount()).toBe(1));
+    expect(processor).toHaveBeenCalledTimes(1);
+  });
+
+  it('repeats a job on a schedule, once per queue however many processes ask', async () => {
+    const processor = vi.fn(() => Promise.resolve());
+    const { queues } = start({ 'item-sweep': processor });
+    await Promise.all([
+      queues.repeat('item-sweep', {}, 60_000),
+      queues.repeat('item-sweep', {}, 60_000),
+    ]);
+    await eventually(() => expect(processor).toHaveBeenCalled());
+    expect(processor).toHaveBeenCalledTimes(1);
   });
 
   it('never hands malformed data to a processor', async () => {
@@ -94,6 +117,7 @@ describe('jobs', () => {
     const { queues, inspect } = start({});
     await queues.add('item-analysis', job);
     expect(await inspect.getWaitingCount()).toBe(1);
+    expect(await queues.waiting('item-analysis')).toBe(1);
   });
 
   it('finishes the running job before closing', async () => {

@@ -291,13 +291,14 @@ describe('soft delete', () => {
 });
 
 describe('indexes', () => {
-  it('creates the three planned indexes', async () => {
+  it('creates the planned indexes', async () => {
     const keys = (await ItemModel.collection.indexes()).map((index) => index.key as object);
     expect(keys).toEqual(
       expect.arrayContaining([
         { userId: 1, status: 1, 'attributes.slot': 1 },
         { userId: 1, createdAt: -1 },
         { 'image.publicId': 1 },
+        { updatedAt: 1 },
       ]),
     );
   });
