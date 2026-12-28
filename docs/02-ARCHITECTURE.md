@@ -477,6 +477,7 @@ Differences from the original plan, with the reason for each.
 | Retries wait 5 s, then 25 s | Three attempts have only two waits, so the planned 125 s never happened. BullMQ's exponential backoff only doubles, so this is a custom one. |
 | If Redis is down, the IP limit lets requests through and daily quotas refuse with 503 | The app stays usable, but paid services cannot be called without a limit. |
 | API tests need a running Redis | The plan prefers a real one over a mock. Locally it is `docker compose up -d`; CI starts its own. |
+| `TEST_MONGODB_URI` replaces the in-memory MongoDB in tests | Windows Smart App Control can block that unsigned program. The MongoDB from Docker works as well, because every test file uses a database of its own and drops it. |
 | Problem `type` values are `urn:wearwise:problem:<code>` | The domain is not bought yet, so no URL can be promised. |
 | The sweeper looks at all users | It rescues items whose job got lost, which free Redis can cause, and finds deleted items whose 7 days are over. These two are the only queries without a `userId`: no request can reach them, they return IDs only, and every write after it is scoped to the owner again. |
 | Items the sweeper finds while others wait in line are left alone | They are waiting for their turn, not lost. |

@@ -25,6 +25,8 @@ The web app is at http://localhost:5173 and the API at http://localhost:4000.
 | `pnpm format` | Format every file |
 | `pnpm --filter api test` | API tests only. Needs Docker running (the first run downloads MongoDB, about 900 MB) |
 
+If Windows blocks the downloaded MongoDB (`spawn UNKNOWN`), let the tests use the one from Docker. Run this once, then restart VS Code: `setx TEST_MONGODB_URI mongodb://localhost:27017`
+
 Do not keep this folder inside OneDrive or another synced folder: `node_modules` has tens of thousands of files.
 
 ## Where things are
