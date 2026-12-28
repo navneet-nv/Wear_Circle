@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
+import { toast } from 'sonner';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { server } from './helpers/server';
 
@@ -31,6 +32,8 @@ Element.prototype.hasPointerCapture = () => false;
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   cleanup();
+  // Messages live outside React: the next page would show those of the test before it
+  toast.dismiss();
   server.resetHandlers();
 });
 afterAll(() => server.close());
