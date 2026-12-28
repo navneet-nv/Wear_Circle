@@ -11,15 +11,17 @@ const FiltersSchema = z.object({
   color: shape.color.catch(undefined),
   occasion: shape.occasion.catch(undefined),
   q: shape.q.catch(undefined),
+  status: z.literal('archived').optional().catch(undefined),
 });
 
 function parseFilters(params: URLSearchParams): ItemFilters {
-  const { slot, color, occasion, q } = FiltersSchema.parse(Object.fromEntries(params));
+  const { slot, color, occasion, q, status } = FiltersSchema.parse(Object.fromEntries(params));
   return {
     ...(slot && { slot }),
     ...(color && { color }),
     ...(occasion && { occasion }),
     ...(q && { q }),
+    ...(status && { status }),
   };
 }
 
@@ -52,7 +54,11 @@ export function useWardrobeFilters() {
     },
     [show],
   );
-  const clearFilters = useCallback(() => show(new URLSearchParams()), [show]);
+  const clearFilters = useCallback(() => {
+    // The archive is a place, not a filter: clearing the filters does not leave it
+    const status = latest.current.get('status');
+    show(new URLSearchParams(status ? { status } : {}));
+  }, [show]);
 
   return { filters, setFilters, clearFilters };
 }

@@ -15,8 +15,16 @@ export const FAILURE_LABELS: Record<ItemFailureReason, string> = {
   ai_error: 'Something went wrong on our side. Please try again.',
 };
 
+export const WARMTH_LABELS = ['Very light', 'Light', 'Medium', 'Warm', 'Heavy winter wear'];
+
+const SPECIAL_WORDS: Record<string, string> = {
+  tshirt: 'T-shirt',
+  turban_safa: 'Turban or safa',
+  all: 'All year',
+};
+
 /** Turns a value from the taxonomy into words: `family_gathering` becomes "Family gathering". */
 export function toWords(value: string): string {
-  const words = value.replaceAll('_', ' ');
+  const words = SPECIAL_WORDS[value] ?? value.replaceAll('_', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

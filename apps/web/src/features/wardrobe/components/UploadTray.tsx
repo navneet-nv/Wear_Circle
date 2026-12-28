@@ -1,6 +1,7 @@
 import { LoaderCircle, TriangleAlert } from 'lucide-react';
 import { useEffect, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
+import { useLeaveWarning } from '../hooks/use-leave-warning';
 import { countUploads, type UploadQueue } from '../upload-queue';
 import { UploadSheet } from './UploadSheet';
 
@@ -19,13 +20,8 @@ export function UploadTray({ queue, isOpen, onOpen, onClose }: Props) {
   const { total, added, failed, active } = countUploads(uploads);
   const isUploading = active > 0;
 
-  useEffect(() => {
-    if (!isUploading) return;
-    // The browser asks "Leave site?", because closing the tab loses what is still going up
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [isUploading]);
+  // Closing the tab loses what is still going up
+  useLeaveWarning(isUploading);
 
   useEffect(() => {
     if (isOpen || isUploading || added === 0) return;
@@ -46,7 +42,7 @@ export function UploadTray({ queue, isOpen, onOpen, onClose }: Props) {
         <button
           type="button"
           onClick={onOpen}
-          className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex h-12 items-center gap-2.5 rounded-full bg-foreground px-5 font-semibold text-background shadow-lg outline-offset-3 focus-visible:outline-3 focus-visible:outline-ring motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 md:right-6 md:bottom-6"
+          className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex h-12 items-center gap-2.5 rounded-full bg-foreground px-5 font-semibold text-background shadow-lg outline-offset-3 focus-visible:outline-3 focus-visible:outline-ring motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 md:right-6 md:bottom-6 [body:has([data-save-bar])_&]:bottom-[calc(10rem+env(safe-area-inset-bottom))] md:[body:has([data-save-bar])_&]:bottom-28"
         >
           {isUploading ? (
             <>

@@ -11,5 +11,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['tests/**/*.test.{ts,tsx}'],
     setupFiles: './tests/setup.ts',
+    // Typing into a long form takes a while in jsdom, more so on a busy machine
+    testTimeout: 15_000,
   },
 });

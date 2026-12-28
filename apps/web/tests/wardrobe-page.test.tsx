@@ -273,3 +273,37 @@ describe('filters', () => {
     expect(screen.queryByText('Add your first items')).not.toBeInTheDocument();
   });
 });
+
+describe('other places', () => {
+  it('opens an item, and "Wardrobe" goes back to the same filters', async () => {
+    wardrobe = [readyItem(), readyItem(sneakers)];
+    const { path, search } = renderWardrobe('?slot=footwear');
+    await userEvent.click(await screen.findByRole('link', { name: 'White sneakers' }));
+    expect(path()).toBe(`/app/wardrobe/${wardrobe[1]?.id}`);
+    expect(await screen.findByRole('heading', { level: 1, name: 'White sneakers' })).toBeVisible();
+    await userEvent.click(screen.getByRole('link', { name: 'Wardrobe' }));
+    await waitFor(() => expect(path()).toBe('/app/wardrobe'));
+    expect(search()).toBe('?slot=footwear');
+  });
+
+  it('keeps the archive apart, and clearing filters does not leave it', async () => {
+    wardrobe = [{ ...readyItem({ name: 'Old school blazer' }), status: 'archived' }];
+    const { search } = renderWardrobe();
+    await userEvent.click(await screen.findByRole('button', { name: 'More' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Archive' })).toBeInTheDocument();
+    expect(await screen.findByText('Old school blazer')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add clothes' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Footwear' }));
+    expect(search()).toBe('?status=archived&slot=footwear');
+    expect(await screen.findByRole('heading', { name: 'Nothing matches' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(search()).toBe('?status=archived');
+  });
+
+  it('says when the archive is empty', async () => {
+    renderWardrobe('?status=archived');
+    expect(await screen.findByRole('heading', { name: 'The archive is empty' })).toBeVisible();
+  });
+});

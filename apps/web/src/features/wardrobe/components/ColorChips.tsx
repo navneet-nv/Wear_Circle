@@ -1,23 +1,5 @@
 import { Button } from '@/components/ui/button';
-
-/** The names are what the AI calls these colours; the search matches whole words in them. */
-const COLORS = [
-  { name: 'black', hex: '#1b1a1d' },
-  { name: 'white', hex: '#ffffff' },
-  { name: 'grey', hex: '#8f9199' },
-  { name: 'navy', hex: '#1f2a55' },
-  { name: 'blue', hex: '#2f6fd0' },
-  { name: 'green', hex: '#2c8a57' },
-  { name: 'yellow', hex: '#f3c11b' },
-  { name: 'orange', hex: '#ee7b22' },
-  { name: 'red', hex: '#cf2230' },
-  { name: 'maroon', hex: '#6e1428' },
-  { name: 'pink', hex: '#ec5a9c' },
-  { name: 'purple', hex: '#7a43b6' },
-  { name: 'brown', hex: '#7a4a2b' },
-  { name: 'beige', hex: '#dcc7a1' },
-  { name: 'gold', hex: '#cfa03a' },
-];
+import { COLORS } from '../colors';
 
 type Props = { selected: string | undefined; onSelect: (color: string | undefined) => void };
 

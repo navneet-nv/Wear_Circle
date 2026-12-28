@@ -4,6 +4,8 @@ import { createMemoryRouter, Link, Outlet } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { Toaster } from '../../src/components/ui/sonner';
 import { UploadProvider } from '../../src/features/wardrobe/components/UploadProvider';
+import { DeletedItemsPage } from '../../src/features/wardrobe/pages/DeletedItemsPage';
+import { ItemPage } from '../../src/features/wardrobe/pages/ItemPage';
 import { WardrobePage } from '../../src/features/wardrobe/pages/WardrobePage';
 import { createApiClient } from '../../src/lib/api-client';
 import { ApiClientContext } from '../../src/lib/api-client-context';
@@ -18,19 +20,21 @@ const Layout = () => (
 );
 
 /** The wardrobe as it sits in the app: below the upload panel, next to other pages. */
-export function renderWardrobe(search = '') {
+export function renderWardrobe(address = '') {
   const api = createApiClient({ baseUrl: API_URL, getToken: () => Promise.resolve('t') });
   const router = createMemoryRouter(
     [
       {
         Component: Layout,
         children: [
-          { path: '/wardrobe', Component: WardrobePage },
+          { path: '/app/wardrobe', Component: WardrobePage },
+          { path: '/app/wardrobe/deleted', Component: DeletedItemsPage },
+          { path: '/app/wardrobe/:itemId', Component: ItemPage },
           { path: '/other', element: <p>Somewhere else</p> },
         ],
       },
     ],
-    { initialEntries: [`/wardrobe${search}`] },
+    { initialEntries: [`/app/wardrobe${address}`] },
   );
   const view = render(
     <ApiClientContext value={api}>
@@ -40,5 +44,9 @@ export function renderWardrobe(search = '') {
       <Toaster />
     </ApiClientContext>,
   );
-  return { ...view, search: () => router.state.location.search };
+  return {
+    ...view,
+    search: () => router.state.location.search,
+    path: () => router.state.location.pathname,
+  };
 }

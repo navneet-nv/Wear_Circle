@@ -4,7 +4,7 @@ import { useApiClient } from '@/lib/api-client-context';
 import { getItem, itemKeys, listItems } from '../api';
 import { loadedItems, refreshFilteredLists, removeItem, replaceItem } from '../item-cache';
 
-const POLL_MS = 3000;
+export const POLL_MS = 3000;
 const MAX_PAGE_SIZE = 60;
 
 /** Updates the items whose analysis has finished. Returns how many are still being analysed. */

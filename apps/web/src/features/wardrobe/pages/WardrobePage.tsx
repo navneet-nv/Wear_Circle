@@ -2,6 +2,7 @@ import { SLOTS } from '@wearwise/shared';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { BackToWardrobe } from '../components/BackToWardrobe';
 import { EmptyWardrobe } from '../components/EmptyWardrobe';
 import { FilterBar } from '../components/FilterBar';
 import { ItemGrid, ItemGridLoading } from '../components/ItemGrid';
@@ -9,6 +10,7 @@ import { LoadMore } from '../components/LoadMore';
 import { OccasionSelect } from '../components/OccasionSelect';
 import { SearchField } from '../components/SearchField';
 import { ALL_SLOTS } from '../components/SlotTabList';
+import { WardrobeMenu } from '../components/WardrobeMenu';
 import { useAnalysisPolling } from '../hooks/use-analysis-polling';
 import { useItems } from '../hooks/use-items';
 import { useOpenUploads } from '../hooks/use-open-uploads';
@@ -21,7 +23,9 @@ export function WardrobePage() {
   const items = list.data?.pages.flatMap((page) => page.data) ?? [];
   const analysing = useAnalysisPolling(items.some(({ status }) => status === 'processing'));
 
-  const isFiltered = Object.keys(filters).length > 0;
+  const { status, ...choices } = filters;
+  const isArchive = status === 'archived';
+  const isFiltered = Object.keys(choices).length > 0;
   // While a filter changes, "nothing" is still the answer to the previous one
   const isLoading = list.isPending || (list.isPlaceholderData && items.length === 0);
   const isEmpty = !isLoading && !list.isError && items.length === 0;
@@ -33,10 +37,13 @@ export function WardrobePage() {
     openUploads();
   };
 
-  if (isEmpty && !isFiltered) {
+  if (isEmpty && !isFiltered && !isArchive) {
     return (
       <>
         <h1 className="sr-only">Wardrobe</h1>
+        <div className="flex justify-end">
+          <WardrobeMenu className="size-11 rounded-full" />
+        </div>
         <EmptyWardrobe onAdd={addClothes} />
       </>
     );
@@ -44,16 +51,28 @@ export function WardrobePage() {
 
   return (
     <>
+      {isArchive && <BackToWardrobe />}
       {/* Two rows on a phone; on a laptop everything fits on one */}
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-4">
-        <h1 className="display flex-1 text-5xl sm:text-6xl">Wardrobe</h1>
-        <Button
-          size="lg"
-          onClick={addClothes}
-          className="rounded-full px-5 text-base lg:order-last"
-        >
-          <Plus aria-hidden /> Add clothes
-        </Button>
+        <h1 className="display flex-1 text-5xl sm:text-6xl">
+          {isArchive ? 'Archive' : 'Wardrobe'}
+        </h1>
+        {!isArchive && (
+          <div className="flex items-center gap-2 lg:order-last">
+            <WardrobeMenu className="size-11 rounded-full" />
+            <Button
+              size="lg"
+              aria-label="Add clothes"
+              onClick={addClothes}
+              className="rounded-full px-5 text-base"
+            >
+              <Plus aria-hidden />
+              <span>
+                Add<span className="max-sm:hidden"> clothes</span>
+              </span>
+            </Button>
+          </div>
+        )}
         <div className="flex w-full gap-2 lg:w-auto lg:flex-2 lg:justify-end">
           <SearchField value={filters.q ?? ''} onSearch={(q) => setFilters({ q })} />
           <OccasionSelect
@@ -91,8 +110,14 @@ export function WardrobePage() {
             </div>
           ) : isEmpty ? (
             <div className="space-y-2 py-10 text-center">
-              <h2 className="display text-4xl">Nothing matches</h2>
-              <p className="text-muted-foreground">Try fewer filters or another word.</p>
+              <h2 className="display text-4xl">
+                {isFiltered ? 'Nothing matches' : 'The archive is empty'}
+              </h2>
+              <p className="text-muted-foreground">
+                {isFiltered
+                  ? 'Try fewer filters or another word.'
+                  : 'Archive clothes that you want to keep but not wear, such as things you have outgrown.'}
+              </p>
             </div>
           ) : (
             <>

@@ -1,5 +1,5 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
-import type { Item, ItemPage } from '@wearwise/shared';
+import type { DeletedItems, Item, ItemPage } from '@wearwise/shared';
 import { itemKeys } from './api';
 
 type ItemPages = InfiniteData<ItemPage, string | null>;
@@ -19,12 +19,21 @@ export function loadedItems(client: QueryClient): Item[] {
     .flatMap(([, list]) => list?.pages.flatMap((page) => page.data) ?? []);
 }
 
+/** Shows a newer version of the item wherever it is on screen. */
 export function replaceItem(client: QueryClient, item: Item): void {
   changeLists(client, (items) => items.map((current) => (current.id === item.id ? item : current)));
+  client.setQueryData<Item>(itemKeys.detail(item.id), (current) => current && item);
 }
 
 export function removeItem(client: QueryClient, id: string): void {
   changeLists(client, (items) => items.filter((item) => item.id !== id));
+}
+
+export function removeDeletedItem(client: QueryClient, id: string): void {
+  client.setQueryData<DeletedItems>(
+    itemKeys.deleted,
+    (deleted) => deleted && { data: deleted.data.filter((item) => item.id !== id) },
+  );
 }
 
 /** Puts a new item at the front of the wardrobe, without loading the wardrobe again. */
@@ -41,8 +50,14 @@ export function addItem(client: QueryClient, item: Item): void {
   void client.invalidateQueries({ queryKey: itemKeys.analysing });
 }
 
-export function refreshLists(client: QueryClient): void {
+function refreshLists(client: QueryClient): void {
   void client.invalidateQueries({ queryKey: itemKeys.lists });
+}
+
+/** For an item that went to or came from the archive or "Recently deleted". */
+export function refreshAfterMove(client: QueryClient): void {
+  refreshLists(client);
+  void client.invalidateQueries({ queryKey: itemKeys.deleted });
 }
 
 /** After its analysis an item can match a filter that it did not match before. */

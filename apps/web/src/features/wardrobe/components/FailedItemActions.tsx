@@ -2,7 +2,9 @@ import { RotateCcw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useDeleteItem, useReanalyseItem } from '../hooks/use-item-actions';
 
-export function FailedItemActions({ itemId }: { itemId: string }) {
+type Props = { itemId: string; onDeleted?: () => void };
+
+export function FailedItemActions({ itemId, onDeleted }: Props) {
   const reanalyse = useReanalyseItem();
   const remove = useDeleteItem();
   const isBusy = reanalyse.isPending || remove.isPending;
@@ -12,7 +14,7 @@ export function FailedItemActions({ itemId }: { itemId: string }) {
       <Button
         variant="secondary"
         disabled={isBusy}
-        onClick={() => reanalyse.mutate(itemId)}
+        onClick={() => reanalyse.mutate({ id: itemId, replaceEdits: false })}
         className="h-11 flex-1"
       >
         <RotateCcw aria-hidden /> Retry
@@ -20,7 +22,7 @@ export function FailedItemActions({ itemId }: { itemId: string }) {
       <Button
         variant="destructive"
         disabled={isBusy}
-        onClick={() => remove.mutate(itemId)}
+        onClick={() => remove.mutate(itemId, { onSuccess: () => onDeleted?.() })}
         className="h-11 flex-1"
       >
         <Trash2 aria-hidden /> Delete

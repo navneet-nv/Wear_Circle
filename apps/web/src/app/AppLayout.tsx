@@ -1,5 +1,5 @@
 import { UserButton } from '@clerk/react';
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router';
 import { UploadProvider } from '@/features/wardrobe/components/UploadProvider';
 import { cn } from '@/lib/utils';
 import { NAV_ITEMS } from './nav-items';
@@ -55,6 +55,8 @@ export function AppLayout() {
           <Outlet />
         </UploadProvider>
       </main>
+      {/* A new page starts at the top; "Back" returns to the same place in the wardrobe */}
+      <ScrollRestoration />
     </div>
   );
 }

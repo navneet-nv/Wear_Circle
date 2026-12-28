@@ -491,3 +491,6 @@ Differences from the original plan, with the reason for each.
 | Filters replace the address instead of adding to the browser history | "Back" leaves the wardrobe instead of undoing filters one at a time. Reloading and coming back still keep them. |
 | "grey" and "gray" find each other | The AI may use either spelling, and the colour filter matches whole words. |
 | The web security header allows `blob:` images | Previews of photos that are chosen but not uploaded yet. |
+| The item form sends only the fields that changed | Purchase info must not count as an edit of the AI's work, and an edit must not undo what was changed on another device. |
+| People order the colours of an item, and the shares follow that order | Nobody knows that a border covers 15% of a kurta, but the scorer needs a main colour. |
+| The archive is the wardrobe with `status=archived` in the address | Same grid and filters, no second page to maintain. |

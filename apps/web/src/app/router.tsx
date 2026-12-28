@@ -46,6 +46,19 @@ export const routes: RouteObject[] = [
                     }),
                   },
                   {
+                    path: 'wardrobe/deleted',
+                    lazy: async () => ({
+                      Component: (await import('@/features/wardrobe/pages/DeletedItemsPage'))
+                        .DeletedItemsPage,
+                    }),
+                  },
+                  {
+                    path: 'wardrobe/:itemId',
+                    lazy: async () => ({
+                      Component: (await import('@/features/wardrobe/pages/ItemPage')).ItemPage,
+                    }),
+                  },
+                  {
                     path: 'recommend',
                     lazy: async () => ({
                       Component: (await import('@/features/recommend/RecommendPage')).RecommendPage,

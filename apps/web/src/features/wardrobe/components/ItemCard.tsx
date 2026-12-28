@@ -1,15 +1,29 @@
 import type { Item } from '@wearwise/shared';
+import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { FAILURE_LABELS, SLOT_LABELS } from '../labels';
+import { FROM_GRID, itemPath } from '../navigation';
 import { FailedItemActions } from './FailedItemActions';
 
 const MAX_DOTS = 4;
 
-function ReadyText({ attributes }: { attributes: NonNullable<Item['attributes']> }) {
+type ReadyTextProps = { id: string; attributes: NonNullable<Item['attributes']> };
+
+function ReadyText({ id, attributes }: ReadyTextProps) {
   return (
     <div className="mt-2.5 space-y-1.5 motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in">
-      <p className="line-clamp-2 leading-snug font-semibold break-words">{attributes.name}</p>
+      <p className="line-clamp-2 leading-snug font-semibold break-words">
+        {/* The whole card is the link, but only the name is read out */}
+        <Link
+          to={itemPath(id)}
+          state={FROM_GRID}
+          viewTransition
+          className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-3 focus-visible:after:outline-offset-4 focus-visible:after:outline-ring"
+        >
+          {attributes.name}
+        </Link>
+      </p>
       <div className="flex items-center justify-between gap-2">
         <Badge variant="secondary" className="h-6 px-2.5 pt-1">
           {SLOT_LABELS[attributes.slot].one}
@@ -33,9 +47,10 @@ export function ItemCard({ item }: { item: Item }) {
   const { attributes, status, thumbUrl } = item;
   const isAnalysing = status === 'processing';
   const hasFailed = status === 'failed';
+  const isReady = !isAnalysing && !hasFailed;
 
   return (
-    <li className="min-w-0">
+    <li className="group relative min-w-0">
       <div
         className={cn(
           'relative aspect-4/5 overflow-hidden rounded-2xl bg-secondary',
@@ -49,7 +64,11 @@ export function ItemCard({ item }: { item: Item }) {
           height={500}
           loading="lazy"
           decoding="async"
-          className={cn('size-full object-cover', (isAnalysing || hasFailed) && 'opacity-60')}
+          className={cn(
+            'size-full object-cover',
+            (isAnalysing || hasFailed) && 'opacity-60',
+            isReady && 'transition-transform duration-300 motion-safe:group-hover:scale-103',
+          )}
         />
       </div>
       {isAnalysing && <p className="mt-2.5 font-semibold text-muted-foreground">Analysing…</p>}
@@ -61,7 +80,7 @@ export function ItemCard({ item }: { item: Item }) {
           <FailedItemActions itemId={item.id} />
         </>
       )}
-      {!isAnalysing && !hasFailed && attributes && <ReadyText attributes={attributes} />}
+      {isReady && attributes && <ReadyText id={item.id} attributes={attributes} />}
     </li>
   );
 }

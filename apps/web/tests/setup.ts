@@ -22,6 +22,10 @@ vi.stubGlobal('matchMedia', (media: string) => ({
   removeEventListener: () => undefined,
 }));
 HTMLCanvasElement.prototype.getContext = () => null;
+vi.stubGlobal('scrollTo', () => undefined);
+// Menus and dialogs from Radix use these
+Element.prototype.scrollIntoView = () => undefined;
+Element.prototype.hasPointerCapture = () => false;
 
 // An unmocked request is a bug: tests never touch the network
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
