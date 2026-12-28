@@ -2,8 +2,10 @@ import type { Color } from '@wearwise/shared';
 import { describe, expect, it } from 'vitest';
 import {
   hexToOklch,
-  isAvoided,
+  isOneOf,
   isNeutral,
+  isStrong,
+  namesColor,
   outfitColorScore,
   pairScore,
 } from '../../src/modules/recommendations/color.ts';
@@ -85,17 +87,33 @@ describe('isNeutral', () => {
   });
 });
 
-describe('isAvoided', () => {
+describe('isOneOf', () => {
   it.each([
     ['navy blue', ['blue'], true],
     ['Dark Gray', ['grey'], true],
     ['black', ['red', 'black'], true],
-    // Parts of words do not count, and nothing is avoided by default
+    ['ivory', ['cream'], true],
+    ['off-white', ['cream'], true],
+    // Parts of words do not count
     ['coloured', ['red'], false],
     ['blue', ['navy blue'], false],
     ['black', [], false],
-  ])('%s, when avoiding %j: %s', (name, avoidColors, expected) => {
-    expect(isAvoided({ name }, avoidColors)).toBe(expected);
+  ])('%s, one of %j: %s', (name, names, expected) => {
+    expect(isOneOf({ name }, names)).toBe(expected);
+  });
+});
+
+describe('namesColor', () => {
+  it('tells colours from vague wishes', () => {
+    expect(['Navy', 'light blue', 'ivory', 'gray'].every(namesColor)).toBe(true);
+    expect(['light colours', 'bright', 'something nice', ''].some(namesColor)).toBe(false);
+  });
+});
+
+describe('isStrong', () => {
+  it('is true for colours that catch the eye only', () => {
+    const strong = NAMES.filter((name) => isStrong(color(name)));
+    expect(strong.toSorted()).toEqual(['blue', 'orange', 'pink', 'purple', 'red', 'yellow']);
   });
 });
 
@@ -129,6 +147,19 @@ describe('pairScore', () => {
     ['pink', 'purple', 0.3],
   ])('%s with %s is %f', (a, b, expected) => {
     expect(pairScore(color(a), color(b))).toBe(expected);
+  });
+
+  it.each<[Name, Name, number]>([
+    ['red', 'pink', 0.6],
+    ['pink', 'orange', 0.6],
+    ['orange', 'yellow', 0.6],
+    // Not everything goes, even then
+    ['red', 'orange', 0.3],
+    ['pink', 'purple', 0.3],
+    ['blue', 'orange', 0.75],
+  ])('%s with %s is %f at a wedding or festival', (a, b, expected) => {
+    expect(pairScore(color(a), color(b), { isFestive: true })).toBe(expected);
+    expect(pairScore(color(b), color(a), { isFestive: true })).toBe(expected);
   });
 
   it('does not depend on which colour comes first', () => {

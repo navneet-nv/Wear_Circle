@@ -13,10 +13,12 @@ import { connectDb, disconnectDb } from '../lib/db.ts';
 import { createLogger } from '../lib/logger.ts';
 import { createOccasionParser } from '../modules/recommendations/occasion-parser.ts';
 import { parseWithRules } from '../modules/recommendations/occasion-rules.ts';
+import { rankOutfits, type ScoredOutfit } from '../modules/recommendations/outfit-ranking.ts';
+import { mainItems } from '../modules/recommendations/outfit.ts';
 import { createCandidateFinder } from '../modules/recommendations/retrieval.ts';
 
 // Shows what the app understands from an occasion, with the real AI. Uses a little credit. With a
-// user ID it also shows which of their clothes it would try.
+// user ID it also shows which of their clothes it would try, and the best outfits with their points.
 const print = (line: string) => process.stdout.write(`${line}\n`);
 
 const level = ({ occasionType, formalityTarget: { min, max } }: ParsedOccasion) =>
@@ -62,11 +64,26 @@ async function embedOccasion({ summary }: ParsedOccasion): Promise<number[] | nu
   }
 }
 
-async function showCandidates(user: string, occasion: ParsedOccasion): Promise<void> {
+function showOutfit({ score, accessories, ...outfit }: ScoredOutfit): void {
+  const names = [...mainItems({ ...outfit, accessories }), ...accessories].map(
+    ({ attributes }) => attributes.name,
+  );
+  const points = Object.entries(score.breakdown).map(([part, value]) => `${part} ${value}`);
+  print(`    ${score.total}: ${names.join(' + ')}`);
+  print(`        ${points.join(', ')}`);
+}
+
+async function showClothes(user: string, occasion: ParsedOccasion): Promise<void> {
   const embedding = await embedOccasion(occasion);
   const startedAt = performance.now();
-  const { items, coverage } = await getCandidates(user, occasion, embedding);
-  print(`  Clothes to try, found in ${Math.round(performance.now() - startedAt)} ms:`);
+  const candidates = await getCandidates(user, occasion, embedding);
+  const outfits = rankOutfits(candidates, occasion, {
+    now: new Date(),
+    wornToSameOccasion: new Set(),
+    pairRatings: new Map(),
+  });
+  const { items, coverage } = candidates;
+  print(`  Clothes and outfits found in ${Math.round(performance.now() - startedAt)} ms`);
   for (const slot of SLOTS) {
     print(`    ${slot}: ${coverage[slot]}`);
     for (const { attributes, similarity } of items[slot]) {
@@ -74,6 +91,8 @@ async function showCandidates(user: string, occasion: ParsedOccasion): Promise<v
       print(`      ${attributes.name} (formality ${attributes.formality}, match ${match})`);
     }
   }
+  print(`  Best outfits: ${outfits.length || 'none'}`);
+  outfits.forEach(showOutfit);
 }
 
 const times: number[] = [];
@@ -95,7 +114,7 @@ try {
     showOccasion(occasion);
     if (source === 'llm') print(`  Rules alone: ${level(parseWithRules(input.data, new Date()))}`);
     else process.exitCode = 1;
-    if (userId) await showCandidates(userId, occasion);
+    if (userId) await showClothes(userId, occasion);
   }
 } finally {
   if (userId) await disconnectDb();

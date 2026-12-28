@@ -1,6 +1,6 @@
 import { SLOTS, type ParsedOccasion, type Slot } from '@wearwise/shared';
 import type { WearableItem } from '../items/item-candidates.repo.ts';
-import { isAvoided } from './color.ts';
+import { isRuledOut, type RuleContext } from './item-rules.ts';
 
 /**
  * What the wardrobe has for a slot:
@@ -41,16 +41,11 @@ function canDress(pools: Record<Slot, WearableItem[]>): boolean {
 }
 
 /** Sorts out which clothes are worth looking at for an occasion, and what is missing. */
-export function choosePools(
-  items: WearableItem[],
-  { formalityTarget, avoidColors }: Pick<ParsedOccasion, 'formalityTarget' | 'avoidColors'>,
-): CandidatePools {
+export function choosePools(items: WearableItem[], occasion: RuleContext): CandidatePools {
+  const { formalityTarget } = occasion;
   const owned = perSlot((slot) => items.filter(({ attributes }) => attributes.slot === slot));
   const allowed = perSlot((slot) =>
-    owned[slot].filter(({ attributes: { colors } }) => {
-      const [main] = colors;
-      return !main || !isAvoided(main, avoidColors);
-    }),
+    owned[slot].filter(({ attributes }) => !isRuledOut(attributes, occasion)),
   );
   const pools = perSlot((slot) =>
     allowed[slot].filter((item) => levelsOff(item, formalityTarget) === 0),

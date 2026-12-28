@@ -109,8 +109,9 @@ wearwise/
 │       │   │   │   ├── occasion-parser.ts   # LLM first, then occasion-rules.ts
 │       │   │   │   ├── occasion-rules.ts    # keywords; season.ts = calendar + hill towns
 │       │   │   │   ├── retrieval.ts         # ranks what candidate-pools.ts lets through
-│       │   │   │   ├── assembler.ts
-│       │   │   │   ├── scorer.ts
+│       │   │   │   ├── assembler.ts         # combinations, layers, accessories
+│       │   │   │   ├── scorer.ts            # points; item-rules.ts = never allowed
+│       │   │   │   ├── outfit-ranking.ts    # assemble → score → keep the best that differ
 │       │   │   │   ├── color.ts
 │       │   │   │   ├── reranker.ts
 │       │   │   │   └── engine.ts     # orchestrates the pipeline + fallbacks
@@ -321,7 +322,7 @@ POST /recommendations {text, date?, timeOfDay?, city?, setting?}
                time limit 6 s; what the user picked in the form always wins
                fallback: keyword rules (wedding→4–5, college→2–3, party→3–4 …)
  2. RETRIEVE   the user's items that are ready and not deleted, sorted out per slot:
-                 formality within target±1 (not for accessories), main colour not in avoidColors
+                 formality within target±1 (not for accessories), nothing that a hard rule forbids
                no complete outfit possible → the closest items instead: footwear first, then the rest
                ranked by similarity to the occasion embedding; no embedding (AI down) → tags, formality
                  ≤ 50 items in a slot: compared in our code
@@ -329,13 +330,21 @@ POST /recommendations {text, date?, timeOfDay?, city?, setting?}
                        it fails or finds nothing → compared in our code
                → top K per slot (top 8, bottom 6, one_piece 6, footwear 5, outerwear 4, accessory 6)
                + coverage per slot: suitable | closest | unsuitable | missing → for missingAdvice
- 3. ASSEMBLE   build all valid combinations from templates (cap 500)
+ 3. ASSEMBLE   all combinations from the templates (cap 500), no AI from here to step 5
+               layer: in winter when the clothes are not warm (≥ 3), or for formality ≥ 4; never at home;
+                      over traditional clothes only a nehru_jacket, waistcoat, shawl or shrug;
+                      only if it adds ≥ 3 points
+               accessories, after scoring: up to 2 of different kinds, tagged for the occasion,
+                      that go with the clothes (no tie without a shirt); they do not change the score
  4. SCORE      deterministic score 0..100 per outfit:
-                 formality fit 30 | colour harmony 20 | occasion tag match 15 | semantic similarity 15
+                 formality fit 30 | colour 20 (harmony, or 14 + 6 for a preferred colour on the clothes)
+                 occasion tag match 15 | semantic similarity 15 (cosine 0.2–0.45 → 0–15)
                  season/weather 10 | freshness (not worn recently, esp. same occasionType) 5 | user feedback 5
-               hard rules (score = 0): shorts/slippers/track pants when formality ≥4; missing required slot;
-               avoidColors violated by the dominant colour; funeral + bright/loud colours
-               keep top 12 diverse outfits (no two outfits share more than 1 core item)
+                 unknown (AI down, no ratings yet) → half of the points
+               hard rules (never picked, and score = 0): shorts/slippers/track pants/sports shoes when
+               formality ≥4; missing required slot; main colour in avoidColors; funeral + strong colours
+               keep the top 12 that differ: no two within 10 points of the best share more than 1 core item
+               fewer than 3 left → good ones that share 2, then weaker ones, up to 3
  5. RERANK     LLM gets: ParsedOccasion + 12 candidate outfits as compact JSON (ids + attributes, no images)
                → returns { picks: [{candidateId, title, reason}] x3, missingAdvice? }
                VALIDATE: every candidateId must be in the 12; titles ≤ 40 chars; reasons ≤280 chars
@@ -358,6 +367,7 @@ Convert hex → OKLCH (lightness, chroma, hue). Score of a pair:
 | Everything else | 0.6 |
 | Two strong colours 25–60° apart | 0.3 |
 
+- Weddings, receptions, engagements and festivals: red + pink, pink + orange and orange + yellow score 0.6.
 - Neutral = by name (black, white, grey, navy, beige, cream, khaki, denim, olive, brown, tan, gold, silver), else by shade (hardly any colour, or nearly black).
 - An outfit gets the average of its pairs, by the main colour of each item, weighted by the share of that colour. −0.2 for each strong colour beyond 2; +0.1 for one “hero” colour + neutrals. Shades of one family count as one colour.
 
@@ -523,4 +533,9 @@ Differences from the original plan, with the reason for each.
 | Vector search is exact (`exact: true`), and our own code takes over when it fails or finds nothing | One user has at most 500 items, so nothing needs to be approximated. Atlas gives no error for a missing index, only an empty result, and a local MongoDB has no vector search at all. |
 | When no complete outfit is possible, the closest items are used and marked as `closest` | The product promises "you don't have formal footwear, your best option is…" instead of no answer. |
 | Items in an avoided colour are left out before the best are picked | Otherwise "I hate black" could pick eight black tops, and the scorer would reject them all. |
+| Small wardrobes may get outfits that share two items | With two tops and two bottoms, "at most one shared item" skipped T-shirt + jeans + sneakers and suggested T-shirt + jeans + mojaris. |
+| Layers have to suit the clothes and be needed for warmth or formality | On a real wardrobe, a puffer jacket was suggested for a day at home, and a blazer would have gone over a kurta set. |
+| Three festive colour pairs score 0.6 instead of 0.3 at weddings and festivals | They clash elsewhere, but are at home at a haldi or on Diwali. |
+| `wardrobeSection` is not part of the score | People own what they wear. Guessing from categories would only bring in clichés. |
+| Hard rules work before the best items are picked, and again in the scorer | Forbidden items would take the places of good ones otherwise. The second check catches mistakes. |
 | Gold and silver are neutral colours | They go with everything in Indian festive wear; maroon with gold would score 0.6 otherwise. |

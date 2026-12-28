@@ -203,6 +203,17 @@ describe('colours the user does not want', () => {
   });
 });
 
+it('leaves out what is never allowed, even when there is nothing else', async () => {
+  await seedWardrobe(me, [
+    ...basics.slice(0, 2),
+    { slot: 'footwear', category: 'slippers', name: 'Slippers', formality: 3 },
+  ]);
+  const occasion = { ...wedding, formalityTarget: { min: 4, max: 5 } as const };
+  const { items, coverage } = await getCandidates(me, occasion, OCCASION);
+  expect(items.footwear).toEqual([]);
+  expect(coverage.footwear).toBe('unsuitable');
+});
+
 describe('the order', () => {
   it('puts the best match first and keeps only the best few of each slot', async () => {
     const twelve = Array.from({ length: 12 }, (_, index) => index);

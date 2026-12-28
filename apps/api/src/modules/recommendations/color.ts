@@ -80,13 +80,45 @@ export function isNeutral({ name, hex }: NamedColor): boolean {
   return chroma < NEUTRAL_CHROMA || lightness < NEARLY_BLACK;
 }
 
-/** Whether a colour is one that the user does not want. "Blue" also covers "navy blue". */
-export function isAvoided({ name }: Pick<Color, 'name'>, avoidColors: string[]): boolean {
-  const words = (text: string) => normalise(text).replaceAll('gray', 'grey');
+/** Names that people use for the same colour. */
+const SAME_NAME: Record<string, string> = { gray: 'grey', ivory: 'white', cream: 'white' };
+
+const colorWords = (text: string) =>
+  normalise(text).replace(/gray|ivory|cream/g, (word) => SAME_NAME[word] ?? word);
+
+/** Whether a colour goes by one of these names. "Blue" also covers "navy blue". */
+export function isOneOf({ name }: Pick<Color, 'name'>, names: string[]): boolean {
   return mentions(
-    words(name),
-    avoidColors.map((avoided) => words(avoided).trim()),
+    colorWords(name),
+    names.map((wanted) => colorWords(wanted).trim()),
   );
+}
+
+const COLOR_NAMES = [
+  ...NEUTRAL_NAMES,
+  'red',
+  'maroon',
+  'pink',
+  'peach',
+  'orange',
+  'rust',
+  'yellow',
+  'mustard',
+  'green',
+  'mint',
+  'teal',
+  'turquoise',
+  'blue',
+  'purple',
+  'lavender',
+];
+
+/** Whether a text names a colour. The AI sometimes writes "light colours", which matches nothing. */
+export const namesColor = (text: string): boolean => mentions(colorWords(text), COLOR_NAMES);
+
+/** Whether a colour catches the eye: red does, maroon does not. */
+export function isStrong(color: NamedColor): boolean {
+  return !isNeutral(color) && hexToOklch(color.hex).chroma >= STRONG_CHROMA;
 }
 
 /** How far apart two hues are on the colour wheel: 0 to 180 degrees. */
@@ -95,15 +127,34 @@ function hueDistance(a: number, b: number): number {
   return Math.min(distance, 360 - distance);
 }
 
+type Family = 'pink' | 'red' | 'orange' | 'yellow' | 'other';
+
+function familyOf(hue: number): Family {
+  if (hue >= 340 || hue < 15) return 'pink';
+  if (hue < 40) return 'red';
+  if (hue < 75) return 'orange';
+  return hue < 110 ? 'yellow' : 'other';
+}
+
+/** Combinations that are at home at a haldi, a mehndi or on Diwali, though they clash elsewhere. */
+function isFestivePair(a: number, b: number): boolean {
+  const families = [familyOf(a), familyOf(b)];
+  const has = (family: Family) => families.includes(family);
+  return (has('pink') && (has('red') || has('orange'))) || (has('orange') && has('yellow'));
+}
+
+type Mood = { isFestive?: boolean };
+
 /** How well two colours go together, from 0 to 1. */
-export function pairScore(a: NamedColor, b: NamedColor): number {
+export function pairScore(a: NamedColor, b: NamedColor, { isFestive = false }: Mood = {}): number {
   if (isNeutral(a) || isNeutral(b)) return WITH_NEUTRAL;
   const [first, second] = [hexToOklch(a.hex), hexToOklch(b.hex)];
   const distance = hueDistance(first.hue, second.hue);
   if (distance < SAME_FAMILY) return WITHIN_FAMILY;
   if (distance >= OPPOSITE) return OPPOSITES;
   const areStrong = Math.min(first.chroma, second.chroma) >= STRONG_CHROMA;
-  return distance < NEIGHBOURS && areStrong ? CLASH : FAR_APART;
+  if (distance >= NEIGHBOURS || !areStrong) return FAR_APART;
+  return isFestive && isFestivePair(first.hue, second.hue) ? FAR_APART : CLASH;
 }
 
 /** Shades of one colour count once, so a red kurta with red juttis has a single colour. */
@@ -121,7 +172,7 @@ function countFamilies(colors: Oklch[]): number {
  * How well the colours of an outfit go together, from 0 to 1. Each item counts by its main colour,
  * and counts less when that colour covers only a part of it.
  */
-export function outfitColorScore(items: Pick<ItemAttributes, 'colors'>[]): number {
+export function outfitColorScore(items: Pick<ItemAttributes, 'colors'>[], mood: Mood = {}): number {
   const mainColors = items.flatMap(({ colors }) => colors.slice(0, 1));
 
   let total = 0;
@@ -129,7 +180,7 @@ export function outfitColorScore(items: Pick<ItemAttributes, 'colors'>[]): numbe
   mainColors.forEach((color, index) => {
     for (const other of mainColors.slice(index + 1)) {
       const weight = color.share * other.share;
-      total += weight * pairScore(color, other);
+      total += weight * pairScore(color, other, mood);
       weights += weight;
     }
   });

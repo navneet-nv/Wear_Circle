@@ -40,7 +40,7 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 **Do:** `recommendations/retrieval.ts`
 
 - `getCandidates(userId, occasion, occasionEmbedding | null)` returns per slot the best `CandidateItem`s, a compact projection (id, attributes, stats, similarity, no embedding), and the `coverage`.
-- `candidate-pools.ts` decides what is worth looking at: the user's items that are `ready` and not deleted, formality from min−1 to max+1 (accessories: any), main colour not in `avoidColors`. If that allows no complete outfit, the closest footwear is taken, then the closest top, bottom and one_piece.
+- `candidate-pools.ts` decides what is worth looking at: the user's items that are `ready` and not deleted, formality from min−1 to max+1 (accessories: any), nothing that `item-rules.ts` forbids. If that allows no complete outfit, the closest footwear is taken, then the closest top, bottom and one_piece.
 - Ranking by cosine similarity with the occasion. If a slot has ≤ 50 matching items, compare them in memory (load embeddings for those only). Else → `$vectorSearch` (index `items_embedding`, `exact`, limit 50, `filter` on userId, status, slot, formality and `deletedAt` not existing); if it fails or finds nothing, compare in memory. Without an occasion embedding: matching occasion tag first, then formality.
 - K per slot: top 8, bottom 6, one_piece 6, footwear 5, outerwear 4, accessory 6.
 - `coverage` per slot: `suitable`, `closest`, `unsuitable` (owns some, none fits) or `missing` (owns none) → used for `missingAdvice`.
@@ -53,18 +53,19 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 
 **Do:**
 
-- `assembler.ts`: generate outfits for templates `separates` (top × bottom × footwear [× best outerwear if season winter or formality ≥ 4 and available]) and `one_piece` (one_piece × footwear [× outerwear]); add up to 2 accessories chosen greedily by score afterwards. Cap at 500 combos (take the highest-similarity items first).
-- Respect `profile.wardrobeSection` only as a soft preference — never filter by gender.
-- `scorer.ts` — `scoreOutfit(outfit, occasion, ctx) → { total 0..100, breakdown }`:
-   - formality fit (30): each core item: 1 − |item.formality − target.mid| / 4; average; × 30. Items outside [min, max] lose extra.
-   - colour harmony (20): `outfitColorScore × 20`; prefer/avoid colours ±.
-   - occasion tags (15): fraction of core items whose `occasions` include the occasionType (or a related type map: reception↔wedding, festival↔religious_ceremony).
-   - semantic similarity (15): mean cosine(item, occasion) scaled to 0..15.
-   - season/warmth (10): warmth vs season (summer wants warmth ≤ 2, winter ≥ 3 or an outerwear).
-   - freshness (5): penalise items worn in the last 7 days, extra penalty if worn at the same occasionType within 60 days.
-   - feedback (5): +/− from past ratings of outfits containing the same item pairs.
-   - **hard rules** (total = 0): shorts / track pants / slippers / sports shoes when target.min ≥ 4; missing required slot; dominant colour in `avoidColors`; funeral with high-chroma colours; one_piece combined with top/bottom.
-- `pickDiverse(scored, n=12)`: greedy — skip an outfit if it shares > 1 core item with any already picked.
+- `assembler.ts`: outfits for the templates `separates` (top × bottom × footwear) and `one_piece` (one_piece × footwear), capped at 500 with the best matches first; which layers suit an outfit; up to 2 accessories. The rules are in architecture §7.2 step 3.
+- `item-rules.ts` — items that are never allowed: shorts / track pants / slippers / sports shoes when target.min ≥ 4; main colour in `avoidColors`; strong colours at a funeral. Used before the best are picked and again by the scorer.
+- `scorer.ts` — `scoreOutfit(outfit, occasion, ctx) → { total 0..100, breakdown }`. Core items and layer count, accessories do not:
+   - formality fit (30): each item: 1 − |item.formality − target.mid| / 4, −0.25 outside [min, max]; average; × 30.
+   - colour (20): `outfitColorScore`; if the occasion prefers colours, 30% of the points are for having one on the clothes.
+   - occasion tags (15): share of items whose `occasions` include the occasionType or a related type (`occasion-traits.ts`).
+   - semantic similarity (15): mean cosine(item, occasion), 0.2–0.45 → 0..15 (measured with real items). Unknown → 7.5.
+   - season/warmth (10): summer and monsoon: the warmest piece should have warmth ≤ 2; winter: warm on top (a layer adds one level) and no shorts.
+   - freshness (5): less for items worn in the last 7 days, and for items worn to the same occasionType within 60 days (`ctx`, filled in S3.7).
+   - feedback (5): +/− from past ratings of outfits containing the same item pairs (`ctx`, filled in S3.7). None → 2.5.
+   - total = 0: an item that is never allowed; a missing or extra slot.
+- `outfit-ranking.ts` — `rankOutfits` puts it together; `pickDiverse(scored, n=12)`: greedy, skips an outfit that shares > 1 core item with one already picked. Looks only at outfits within 10 points of the best; if that leaves fewer than 3, the next best fill up.
+- `profile.wardrobeSection` is not used: people own what they wear.
 
 **Tests:** this is the heart — test hard. Hand-built fixtures: a wedding must never get shorts; summer prefers low warmth; diversity rule works; score is deterministic; 500-cap respected; performance: 500 combos scored in < 50 ms.
 
