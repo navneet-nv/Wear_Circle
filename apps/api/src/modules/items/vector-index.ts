@@ -5,8 +5,9 @@ export const ITEM_VECTOR_INDEX = 'items_embedding';
 /**
  * A search can only filter on fields listed here. `deletedAt` is one of them because deleted items
  * keep their embedding for 7 days, and would otherwise take the places of clothes that still exist.
+ * The same goes for `attributes.formality`: filtering after the search could leave nothing.
  */
-const FILTER_PATHS = ['userId', 'status', 'attributes.slot', 'deletedAt'];
+const FILTER_PATHS = ['userId', 'status', 'attributes.slot', 'attributes.formality', 'deletedAt'];
 
 export function itemVectorIndex(dimensions: number) {
   return {

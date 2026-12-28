@@ -1,4 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import {
+  ItemAttributesSchema,
+  type Category,
+  type ItemAttributes,
+  type Slot,
+} from '@wearwise/shared';
 import { FAKE_ANALYSES } from '../../src/ai/fake-fixtures.ts';
 import { ItemModel, type ItemDoc } from '../../src/modules/items/item.model.ts';
 import * as itemRepo from '../../src/modules/items/item.repo.ts';
@@ -46,4 +52,58 @@ export async function lastChanged(itemId: string, msAgo: number): Promise<void> 
     { _id },
     { $set: { updatedAt: new Date(Date.now() - msAgo) } },
   );
+}
+
+export type SeedItem = Partial<ItemAttributes> & {
+  embedding?: number[];
+  stats?: ItemDoc['stats'];
+  status?: ItemDoc['status'];
+  deletedAt?: Date;
+};
+
+const CATEGORY = {
+  top: 'shirt',
+  bottom: 'trousers',
+  one_piece: 'dress',
+  outerwear: 'blazer',
+  footwear: 'loafers',
+  accessory: 'watch',
+} as const satisfies Record<Slot, Category>;
+
+/** Fills a wardrobe in one step, for tests that need many different items. Returns their IDs. */
+export async function seedWardrobe(userId: string, items: SeedItem[]): Promise<string[]> {
+  const docs = items.map(({ embedding, stats, status = 'ready', deletedAt, ...attributes }) => {
+    const slot = attributes.slot ?? 'top';
+    const complete = ItemAttributesSchema.parse({
+      name: `Test ${slot}`,
+      slot,
+      category: CATEGORY[slot],
+      colors: [{ name: 'white', hex: '#ffffff', share: 1 }],
+      pattern: 'solid',
+      formality: 3,
+      warmth: 2,
+      seasons: ['all'],
+      occasions: [],
+      styleTags: [],
+      description: `A test ${slot}.`,
+      ...attributes,
+    });
+    return {
+      userId,
+      status,
+      image: {
+        publicId: `wearwise/test/users/${userId}/${randomUUID()}`,
+        secureUrl: 'https://images.test/original.jpg',
+        width: 800,
+        height: 1000,
+        bytes: 1000,
+        format: 'jpg',
+      },
+      attributes: complete,
+      ...(embedding && { embedding }),
+      ...(stats && { stats }),
+      ...(deletedAt && { deletedAt }),
+    };
+  });
+  return (await ItemModel.insertMany(docs)).map(({ _id }) => _id.toString());
 }

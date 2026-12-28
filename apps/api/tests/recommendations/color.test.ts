@@ -2,6 +2,7 @@ import type { Color } from '@wearwise/shared';
 import { describe, expect, it } from 'vitest';
 import {
   hexToOklch,
+  isAvoided,
   isNeutral,
   outfitColorScore,
   pairScore,
@@ -81,6 +82,20 @@ describe('isNeutral', () => {
     ['marigold', '#eaa221'],
   ])('%s is not', (name, hex) => {
     expect(isNeutral({ name, hex })).toBe(false);
+  });
+});
+
+describe('isAvoided', () => {
+  it.each([
+    ['navy blue', ['blue'], true],
+    ['Dark Gray', ['grey'], true],
+    ['black', ['red', 'black'], true],
+    // Parts of words do not count, and nothing is avoided by default
+    ['coloured', ['red'], false],
+    ['blue', ['navy blue'], false],
+    ['black', [], false],
+  ])('%s, when avoiding %j: %s', (name, avoidColors, expected) => {
+    expect(isAvoided({ name }, avoidColors)).toBe(expected);
   });
 });
 
@@ -177,17 +192,23 @@ describe('outfitColorScore', () => {
   });
 
   it('gives the same score in any order, always from 0 to 1', () => {
-    for (const a of NAMES) {
-      for (const b of NAMES) {
-        for (const c of NAMES) {
+    const problems: string[] = [];
+    // Collected and checked once: a separate expect for each outfit takes seconds
+    NAMES.forEach((a, i) => {
+      NAMES.slice(i).forEach((b, j) => {
+        for (const c of NAMES.slice(i + j)) {
           const result = score(a, b, c, 'orange');
-          expect(result).toBeGreaterThanOrEqual(0);
-          expect(result).toBeLessThanOrEqual(1);
-          expect(score('orange', c, a, b)).toBeCloseTo(result, 10);
-          expect(score(b, 'orange', a, c)).toBeCloseTo(result, 10);
+          const reordered = [
+            score('orange', c, a, b),
+            score(b, 'orange', a, c),
+            score(c, b, a, 'orange'),
+          ];
+          const isSame = reordered.every((other) => Math.abs(other - result) < 1e-10);
+          if (!isSame || result < 0 || result > 1) problems.push(`${a}, ${b}, ${c}: ${result}`);
         }
-      }
-    }
+      });
+    });
+    expect(problems).toEqual([]);
   });
 
   it('has an answer for outfits with nothing to compare', () => {

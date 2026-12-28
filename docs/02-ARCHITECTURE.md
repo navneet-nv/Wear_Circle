@@ -108,7 +108,7 @@ wearwise/
 │       │   │   ├── recommendations/
 │       │   │   │   ├── occasion-parser.ts   # LLM first, then occasion-rules.ts
 │       │   │   │   ├── occasion-rules.ts    # keywords; season.ts = calendar + hill towns
-│       │   │   │   ├── retrieval.ts
+│       │   │   │   ├── retrieval.ts         # ranks what candidate-pools.ts lets through
 │       │   │   │   ├── assembler.ts
 │       │   │   │   ├── scorer.ts
 │       │   │   │   ├── color.ts
@@ -208,7 +208,7 @@ All collections have `createdAt`/`updatedAt` (Mongoose timestamps). All user-own
 }
 ```
 
-Indexes: `{ userId: 1, status: 1, 'attributes.slot': 1 }`, `{ userId: 1, createdAt: -1 }`, `{ 'image.publicId': 1 }` unique, `{ updatedAt: 1 }` only for items being processed, `{ deletedAt: 1 }` sparse. Atlas Vector Search index `items_embedding` on `embedding` with **filter fields** `userId`, `status`, `attributes.slot`, `deletedAt`. `pnpm --filter api db:create-vector-index` creates or updates it; it needs Atlas, a plain MongoDB has no vector search.
+Indexes: `{ userId: 1, status: 1, 'attributes.slot': 1 }`, `{ userId: 1, createdAt: -1 }`, `{ 'image.publicId': 1 }` unique, `{ updatedAt: 1 }` only for items being processed, `{ deletedAt: 1 }` sparse. Atlas Vector Search index `items_embedding` on `embedding` with **filter fields** `userId`, `status`, `attributes.slot`, `attributes.formality`, `deletedAt`. `pnpm --filter api db:create-vector-index` creates or updates it; it needs Atlas, a plain MongoDB has no vector search.
 
 ### `recommendations`
 
@@ -320,10 +320,15 @@ POST /recommendations {text, date?, timeOfDay?, city?, setting?}
                  comfortPriority: 'low'|'medium'|'high', summary: string }
                time limit 6 s; what the user picked in the form always wins
                fallback: keyword rules (wedding→4–5, college→2–3, party→3–4 …)
- 2. RETRIEVE   per slot: Mongo filter {userId, status:'ready', slot, formality within target±1}
-               + Atlas $vectorSearch with the occasion embedding (pre-filtered by userId+slot)
+ 2. RETRIEVE   the user's items that are ready and not deleted, sorted out per slot:
+                 formality within target±1 (not for accessories), main colour not in avoidColors
+               no complete outfit possible → the closest items instead: footwear first, then the rest
+               ranked by similarity to the occasion embedding; no embedding (AI down) → tags, formality
+                 ≤ 50 items in a slot: compared in our code
+                 > 50: Atlas $vectorSearch, exact, with the same filters inside the search;
+                       it fails or finds nothing → compared in our code
                → top K per slot (top 8, bottom 6, one_piece 6, footwear 5, outerwear 4, accessory 6)
-               if a slot has < 50 items, skip vector search and take all filtered items (cheaper, exact)
+               + coverage per slot: suitable | closest | unsuitable | missing → for missingAdvice
  3. ASSEMBLE   build all valid combinations from templates (cap 500)
  4. SCORE      deterministic score 0..100 per outfit:
                  formality fit 30 | colour harmony 20 | occasion tag match 15 | semantic similarity 15
@@ -514,4 +519,8 @@ Differences from the original plan, with the reason for each.
 | Our code knows the season and the hill towns; the AI changes the season only for a date in the text or a place abroad | In the live test the AI called Shimla in June summer, although the prompt named that very case. The keyword rules need it too. |
 | `avoidColors` stays empty unless a colour is a real mistake or the user dislikes it | The scorer never suggests clothes in these colours, so a cautious guess would hide half a wardrobe. |
 | Colours are compared in OKLCH, with 25° for one family and 140° for opposites | The plan had LCH with 30° and 150°. Red and orange are only 28° apart, so they would have counted as one family instead of a clash, and blue with orange not as opposites. |
+| Formality is a filter field of the vector index | Filtering after the search could throw away every item it found. |
+| Vector search is exact (`exact: true`), and our own code takes over when it fails or finds nothing | One user has at most 500 items, so nothing needs to be approximated. Atlas gives no error for a missing index, only an empty result, and a local MongoDB has no vector search at all. |
+| When no complete outfit is possible, the closest items are used and marked as `closest` | The product promises "you don't have formal footwear, your best option is…" instead of no answer. |
+| Items in an avoided colour are left out before the best are picked | Otherwise "I hate black" could pick eight black tops, and the scorer would reject them all. |
 | Gold and silver are neutral colours | They go with everything in Indian festive wear; maroon with gold would score 0.6 otherwise. |

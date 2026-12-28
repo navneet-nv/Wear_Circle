@@ -11,6 +11,7 @@ describe('item vector index', () => {
       { type: 'filter', path: 'userId' },
       { type: 'filter', path: 'status' },
       { type: 'filter', path: 'attributes.slot' },
+      { type: 'filter', path: 'attributes.formality' },
       { type: 'filter', path: 'deletedAt' },
     ]);
   });
@@ -27,7 +28,7 @@ describe('item vector index', () => {
 
   it('notices other dimensions and missing filters', () => {
     expect(isUpToDate({ latestDefinition: definition }, 1536)).toBe(false);
-    const fewer = { latestDefinition: { fields: definition.fields.slice(0, 4) } };
+    const fewer = { latestDefinition: { fields: definition.fields.slice(0, 5) } };
     expect(isUpToDate(fewer, 768)).toBe(false);
     expect(isUpToDate({}, 768)).toBe(false);
   });

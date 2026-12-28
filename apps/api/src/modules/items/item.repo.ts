@@ -13,7 +13,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const NEWEST_FIRST = { createdAt: -1, _id: -1 } as const;
 
 /** Every query on live items starts here, so none can forget the owner or the soft delete. */
-const live = (userId: string) => ({ userId, deletedAt: null });
+export const live = (userId: string) => ({ userId, deletedAt: null });
 
 const recoveryLimit = (now: Date) => new Date(now.getTime() - ITEM_RECOVERY_DAYS * DAY_MS);
 

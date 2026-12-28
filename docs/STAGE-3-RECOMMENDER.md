@@ -39,11 +39,11 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 
 **Do:** `recommendations/retrieval.ts`
 
-- `getCandidates(userId, occasion, occasionEmbedding)` returns `Record<Slot, CandidateItem[]>` where `CandidateItem` is a compact projection (id, attributes, stats, no embedding).
-- Mongo filter per slot: `{ userId, status: 'ready', 'attributes.slot': slot, 'attributes.formality': { $gte: min-1, $lte: max+1 } }` (accessories: ignore formality filter).
-- If slot count ≤ 50 → take all, compute cosine similarity in memory (load embeddings for those only). Else → `$vectorSearch` (index `items_embedding`, `filter` on userId/status/slot and on `deletedAt` not existing (check on real Atlas that `$exists: false` matches a missing field), `numCandidates` 100, `limit` K) then the formality filter.
+- `getCandidates(userId, occasion, occasionEmbedding | null)` returns per slot the best `CandidateItem`s, a compact projection (id, attributes, stats, similarity, no embedding), and the `coverage`.
+- `candidate-pools.ts` decides what is worth looking at: the user's items that are `ready` and not deleted, formality from min−1 to max+1 (accessories: any), main colour not in `avoidColors`. If that allows no complete outfit, the closest footwear is taken, then the closest top, bottom and one_piece.
+- Ranking by cosine similarity with the occasion. If a slot has ≤ 50 matching items, compare them in memory (load embeddings for those only). Else → `$vectorSearch` (index `items_embedding`, `exact`, limit 50, `filter` on userId, status, slot, formality and `deletedAt` not existing); if it fails or finds nothing, compare in memory. Without an occasion embedding: matching occasion tag first, then formality.
 - K per slot: top 8, bottom 6, one_piece 6, footwear 5, outerwear 4, accessory 6.
-- Also returns `coverage`: which slots are empty → used for `missingAdvice`.
+- `coverage` per slot: `suitable`, `closest`, `unsuitable` (owns some, none fits) or `missing` (owns none) → used for `missingAdvice`.
 
 **Tests:** with seeded items (in-memory path): formality window respected, other users’ items never returned, empty-slot coverage. Vector path: test the pipeline builder output (pipeline JSON) — memory server does not support `$vectorSearch`; verify manually against Atlas by extending the script from S3.1: `pnpm --filter api reco:debug "<occasion>" --user <id>`.
 

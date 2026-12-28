@@ -1,42 +1,45 @@
-import { RecommendRequestSchema, type ParsedOccasion } from '@wearwise/shared';
+import { parseArgs } from 'node:util';
+import {
+  ItemParamsSchema,
+  RecommendRequestSchema,
+  SLOTS,
+  type ParsedOccasion,
+} from '@wearwise/shared';
+import { AiError } from '../ai/ai-error.ts';
 import { createOpenAiProvider } from '../ai/openai.ts';
-import { parseAiEnv } from '../config/env.ts';
+import { parseAiEnv, parseEnv } from '../config/env.ts';
 import { loadEnvOrExit } from '../config/load-env.ts';
+import { connectDb, disconnectDb } from '../lib/db.ts';
 import { createLogger } from '../lib/logger.ts';
 import { createOccasionParser } from '../modules/recommendations/occasion-parser.ts';
 import { parseWithRules } from '../modules/recommendations/occasion-rules.ts';
+import { createCandidateFinder } from '../modules/recommendations/retrieval.ts';
 
-// Shows what the app understands from an occasion, with the real AI. Uses a little credit.
+// Shows what the app understands from an occasion, with the real AI. Uses a little credit. With a
+// user ID it also shows which of their clothes it would try.
 const print = (line: string) => process.stdout.write(`${line}\n`);
 
 const level = ({ occasionType, formalityTarget: { min, max } }: ParsedOccasion) =>
   `${occasionType}, formality ${min} to ${max}`;
 
-const texts = process.argv.slice(2);
-if (texts.length === 0) {
-  print('Usage: pnpm --filter api reco:debug "dost ki shaadi hai, evening"   (one or more)');
+const { values, positionals: texts } = parseArgs({
+  allowPositionals: true,
+  options: { user: { type: 'string' } },
+});
+const userId = values.user;
+if (texts.length === 0 || (userId && !ItemParamsSchema.safeParse({ id: userId }).success)) {
+  print('Usage: pnpm --filter api reco:debug "dost ki shaadi hai, evening" [--user <user ID>]');
   process.exit(1);
 }
 
-const env = loadEnvOrExit(parseAiEnv);
-// Warnings only: they say why the AI did not answer
+const aiEnv = loadEnvOrExit(parseAiEnv);
+// Warnings only: they say why the AI or the search did not answer
 const logger = createLogger({ NODE_ENV: 'production', LOG_LEVEL: 'warn' });
-const parseOccasion = createOccasionParser({ ai: createOpenAiProvider({ env, logger }), logger });
-const times: number[] = [];
+const ai = createOpenAiProvider({ env: aiEnv, logger });
+const parseOccasion = createOccasionParser({ ai, logger });
+const getCandidates = createCandidateFinder({ logger });
 
-for (const text of texts) {
-  const input = RecommendRequestSchema.safeParse({ text });
-  if (!input.success) {
-    print(`\n${text}\n  Use 3 to 500 characters.`);
-    process.exitCode = 1;
-    continue;
-  }
-  const startedAt = performance.now();
-  const { occasion, source } = await parseOccasion('reco-debug', input.data);
-  const seconds = (performance.now() - startedAt) / 1000;
-  times.push(seconds);
-
-  print(`\n${text}  (${source}, ${seconds.toFixed(1)} s)`);
+function showOccasion(occasion: ParsedOccasion): void {
   print(`  ${level(occasion)}`);
   print(`  ${occasion.timeOfDay} time, ${occasion.setting} setting, season ${occasion.season}`);
   print(`  With: ${occasion.audience}. Comfort: ${occasion.comfortPriority}`);
@@ -45,7 +48,56 @@ for (const text of texts) {
   if (occasion.culturalContext) print(`  Context: ${occasion.culturalContext}`);
   if (occasion.dressCodeNotes) print(`  Dress code: ${occasion.dressCodeNotes}`);
   print(`  ${occasion.summary}`);
-  if (source === 'llm') print(`  Rules alone: ${level(parseWithRules(input.data, new Date()))}`);
-  else process.exitCode = 1;
+}
+
+/** Null when the AI does not answer: the clothes are then found without it. */
+async function embedOccasion({ summary }: ParsedOccasion): Promise<number[] | null> {
+  try {
+    const [embedding] = await ai.embed([summary], 'query');
+    return embedding ?? null;
+  } catch (error) {
+    if (!(error instanceof AiError)) throw error;
+    print(`  No embedding: ${error.message}`);
+    return null;
+  }
+}
+
+async function showCandidates(user: string, occasion: ParsedOccasion): Promise<void> {
+  const embedding = await embedOccasion(occasion);
+  const startedAt = performance.now();
+  const { items, coverage } = await getCandidates(user, occasion, embedding);
+  print(`  Clothes to try, found in ${Math.round(performance.now() - startedAt)} ms:`);
+  for (const slot of SLOTS) {
+    print(`    ${slot}: ${coverage[slot]}`);
+    for (const { attributes, similarity } of items[slot]) {
+      const match = similarity === null ? 'unknown' : similarity.toFixed(2);
+      print(`      ${attributes.name} (formality ${attributes.formality}, match ${match})`);
+    }
+  }
+}
+
+const times: number[] = [];
+if (userId) await connectDb(loadEnvOrExit(parseEnv).MONGODB_URI, { autoIndex: false });
+try {
+  for (const text of texts) {
+    const input = RecommendRequestSchema.safeParse({ text });
+    if (!input.success) {
+      print(`\n${text}\n  Use 3 to 500 characters.`);
+      process.exitCode = 1;
+      continue;
+    }
+    const startedAt = performance.now();
+    const { occasion, source } = await parseOccasion('reco-debug', input.data);
+    const seconds = (performance.now() - startedAt) / 1000;
+    times.push(seconds);
+
+    print(`\n${text}  (${source}, ${seconds.toFixed(1)} s)`);
+    showOccasion(occasion);
+    if (source === 'llm') print(`  Rules alone: ${level(parseWithRules(input.data, new Date()))}`);
+    else process.exitCode = 1;
+    if (userId) await showCandidates(userId, occasion);
+  }
+} finally {
+  if (userId) await disconnectDb();
 }
 if (times.length > 1) print(`\nSlowest answer: ${Math.max(...times).toFixed(1)} s`);

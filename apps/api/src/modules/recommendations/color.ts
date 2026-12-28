@@ -80,6 +80,15 @@ export function isNeutral({ name, hex }: NamedColor): boolean {
   return chroma < NEUTRAL_CHROMA || lightness < NEARLY_BLACK;
 }
 
+/** Whether a colour is one that the user does not want. "Blue" also covers "navy blue". */
+export function isAvoided({ name }: Pick<Color, 'name'>, avoidColors: string[]): boolean {
+  const words = (text: string) => normalise(text).replaceAll('gray', 'grey');
+  return mentions(
+    words(name),
+    avoidColors.map((avoided) => words(avoided).trim()),
+  );
+}
+
 /** How far apart two hues are on the colour wheel: 0 to 180 degrees. */
 function hueDistance(a: number, b: number): number {
   const distance = Math.abs(a - b);
