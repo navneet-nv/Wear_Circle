@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { WARDROBE_SECTIONS } from '../taxonomy.ts';
 
 const NameSchema = z.string().trim().min(1).max(80);
-const CitySchema = z.string().trim().min(1).max(80);
+export const CitySchema = z.string().trim().min(1).max(80);
 const ShortTagsSchema = z.array(z.string().trim().min(1).max(30)).max(20);
 
 export const UserProfileSchema = z.strictObject({

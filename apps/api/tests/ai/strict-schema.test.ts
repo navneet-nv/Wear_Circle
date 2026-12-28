@@ -1,4 +1,4 @@
-import { ItemAnalysisSchema } from '@wearwise/shared';
+import { ItemAnalysisSchema, ParsedOccasionSchema } from '@wearwise/shared';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { FAKE_ANALYSES } from '../../src/ai/fake-fixtures.ts';
@@ -16,10 +16,13 @@ function objectsIn(value: unknown): Node[] {
 }
 
 describe('toStrictJsonSchema', () => {
-  it("follows OpenAI's strict rules everywhere in the item schema", () => {
-    const schema = toStrictJsonSchema(ItemAnalysisSchema);
+  it.each([
+    ['item', ItemAnalysisSchema, 3],
+    ['occasion', ParsedOccasionSchema, 2],
+  ])("follows OpenAI's strict rules everywhere in the %s schema", (_label, source, count) => {
+    const schema = toStrictJsonSchema(source);
     const objects = objectsIn(schema);
-    expect(objects).toHaveLength(3);
+    expect(objects).toHaveLength(count);
     for (const object of objects) {
       expect(object['additionalProperties']).toBe(false);
       expect(object['required']).toEqual(Object.keys(object['properties'] as Node));

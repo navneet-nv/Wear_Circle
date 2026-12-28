@@ -29,7 +29,7 @@ export function isCategoryInSlot(category: Category, slot: Slot): boolean {
   return categories.includes(category);
 }
 
-const FivePointScaleSchema = z.literal([1, 2, 3, 4, 5]);
+export const FivePointScaleSchema = z.literal([1, 2, 3, 4, 5]);
 
 export const ColorSchema = z.strictObject({
   name: z.string().trim().min(1).max(30),

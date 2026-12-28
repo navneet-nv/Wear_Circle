@@ -16,6 +16,8 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
    - `parseWithRules(input)`: keyword fallback table (English + common Hinglish words: shaadi, vivah, puja, party, college, office, interview, trip, ghar, funeral/antim) → occasionType + default formality range. Always returns a valid `ParsedOccasion`.
    - `parseOccasion(input)` = LLM with 6 s timeout → on any error, rules. Returns `{ occasion, source: 'llm' | 'rules' }`.
 
+- Script `pnpm --filter api reco:debug "<occasion>"` shows what is understood, with the real AI. S3.3 extends it.
+
 **Tests:** rules parser table test (≥ 20 phrases incl. Hinglish); LLM path with FakeProvider; LLM failure → rules.
 
 **Commit:** `feat(reco): occasion schemas and parser with rules fallback`
@@ -43,7 +45,7 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 - K per slot: top 8, bottom 6, one_piece 6, footwear 5, outerwear 4, accessory 6.
 - Also returns `coverage`: which slots are empty → used for `missingAdvice`.
 
-**Tests:** with seeded items (in-memory path): formality window respected, other users’ items never returned, empty-slot coverage. Vector path: test the pipeline builder output (pipeline JSON) — memory server does not support `$vectorSearch`; verify manually against Atlas with a script `pnpm --filter api reco:debug "<occasion>" --user <id>`.
+**Tests:** with seeded items (in-memory path): formality window respected, other users’ items never returned, empty-slot coverage. Vector path: test the pipeline builder output (pipeline JSON) — memory server does not support `$vectorSearch`; verify manually against Atlas by extending the script from S3.1: `pnpm --filter api reco:debug "<occasion>" --user <id>`.
 
 **Commit:** `feat(reco): candidate retrieval with in-memory and vector search paths`
 

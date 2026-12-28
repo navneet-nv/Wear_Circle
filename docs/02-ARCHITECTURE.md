@@ -106,7 +106,8 @@ wearwise/
 │       │   │   ├── items/
 │       │   │   ├── uploads/
 │       │   │   ├── recommendations/
-│       │   │   │   ├── occasion-parser.ts
+│       │   │   │   ├── occasion-parser.ts   # LLM first, then occasion-rules.ts
+│       │   │   │   ├── occasion-rules.ts    # keywords; season.ts = calendar + hill towns
 │       │   │   │   ├── retrieval.ts
 │       │   │   │   ├── assembler.ts
 │       │   │   │   ├── scorer.ts
@@ -310,11 +311,14 @@ on final failure: a new item becomes failed, ai_error (user can press "Retry")
 ```text
 POST /recommendations {text, date?, timeOfDay?, city?, setting?}
  1. PARSE      LLM (text only, small + fast) → ParsedOccasion (Zod-validated)
-               { occasionType, formalityTarget:{min,max}, setting, timeOfDay, season,
+               { occasionType, formalityTarget:{min,max}, season,
+                 setting: 'indoor'|'outdoor'|'mixed'|'unknown',
+                 timeOfDay: 'morning'|'afternoon'|'evening'|'night'|'unknown',
                  audience: 'family_elders'|'friends'|'colleagues'|'mixed'|'unknown',
                  culturalContext?: string, dressCodeNotes?: string,
                  preferColors: string[], avoidColors: string[],
                  comfortPriority: 'low'|'medium'|'high', summary: string }
+               time limit 6 s; what the user picked in the form always wins
                fallback: keyword rules (wedding→4–5, college→2–3, party→3–4 …)
  2. RETRIEVE   per slot: Mongo filter {userId, status:'ready', slot, formality within target±1}
                + Atlas $vectorSearch with the occasion embedding (pre-filtered by userId+slot)
@@ -494,3 +498,7 @@ Differences from the original plan, with the reason for each.
 | The item form sends only the fields that changed | Purchase info must not count as an edit of the AI's work, and an edit must not undo what was changed on another device. |
 | People order the colours of an item, and the shares follow that order | Nobody knows that a border covers 15% of a kurta, but the scorer needs a main colour. |
 | The archive is the wardrobe with `status=archived` in the address | Same grid and filters, no second page to maintain. |
+| Haldi, mehndi and sangeet are the occasion type `wedding` | Each has its own formality and colours. New types would match none of the tags on clothes that were already analysed. |
+| Time of day and setting of an occasion can be `unknown` | Otherwise the AI has to invent them, and the page would show a guess as a fact. |
+| Our code knows the season and the hill towns; the AI changes the season only for a date in the text or a place abroad | In the live test the AI called Shimla in June summer, although the prompt named that very case. The keyword rules need it too. |
+| `avoidColors` stays empty unless a colour is a real mistake or the user dislikes it | The scorer never suggests clothes in these colours, so a cautious guess would hide half a wardrobe. |
