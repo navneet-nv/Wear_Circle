@@ -185,7 +185,7 @@ All collections have `createdAt`/`updatedAt` (Mongoose timestamps). All user-own
 {
   _id, userId,
   status: 'processing' | 'ready' | 'failed' | 'archived',
-  failureReason?: 'not_clothing' | 'unreadable_image' | 'ai_error',
+  failureReason?: 'not_clothing' | 'unreadable_image' | 'ai_error',   // on a ready item: why the last re-analysis failed
   image: { publicId: string, secureUrl: string, width: number, height: number, bytes: number, format: string },
   attributes: {
     name: string,                          // "Navy blue embroidered kurta"
@@ -207,7 +207,7 @@ All collections have `createdAt`/`updatedAt` (Mongoose timestamps). All user-own
 }
 ```
 
-Indexes: `{ userId: 1, status: 1, 'attributes.slot': 1 }`, `{ userId: 1, createdAt: -1 }`, `{ 'image.publicId': 1 }` unique, `{ updatedAt: 1 }` only for items being processed. Atlas Vector Search index `items_embedding` on `embedding` with **filter fields** `userId`, `status`, `attributes.slot`, `deletedAt`. `pnpm --filter api db:create-vector-index` creates or updates it; it needs Atlas, a plain MongoDB has no vector search.
+Indexes: `{ userId: 1, status: 1, 'attributes.slot': 1 }`, `{ userId: 1, createdAt: -1 }`, `{ 'image.publicId': 1 }` unique, `{ updatedAt: 1 }` only for items being processed, `{ deletedAt: 1 }` sparse. Atlas Vector Search index `items_embedding` on `embedding` with **filter fields** `userId`, `status`, `attributes.slot`, `deletedAt`. `pnpm --filter api db:create-vector-index` creates or updates it; it needs Atlas, a plain MongoDB has no vector search.
 
 ### `recommendations`
 
@@ -262,10 +262,10 @@ Conventions:
 | GET | `/items` | List items | filters `slot, category, color, occasion, status, q`; cursor pagination; archived items only with `status=archived` |
 | GET | `/items/deleted` | "Recently deleted" list | items deleted in the last 7 days, latest first |
 | GET | `/items/:id` | Item detail | 404 if not the user’s |
-| PATCH | `/items/:id` | Edit attributes / purchase info, archive | body `{ attributes?, purchase?, archived? }`; `slot` and `category` change together; editing attributes sets `attributesSource = 'user_edited'` and re-embeds (job) |
-| POST | `/items/:id/reanalyse` | Re-run AI tagging | only if not user-edited, or with `?force=true` |
-| DELETE | `/items/:id` | Delete item | soft delete: sets `deletedAt` and hides the item everywhere; a job removes the Cloudinary asset + DB row 7 days later |
-| POST | `/items/:id/restore` | Bring back a deleted item | within 7 days of deleting; 404 after that |
+| PATCH | `/items/:id` | Edit attributes / purchase info, archive | body `{ attributes?, purchase?, archived? }`; `slot` and `category` change together; editing attributes sets `attributesSource = 'user_edited'` and re-embeds (job); 409 while the item is being analysed or was never analysed |
+| POST | `/items/:id/reanalyse` | Re-run AI tagging | 202; 20/day; an item the user edited needs `?force=true` (409 otherwise); 409 for archived items |
+| DELETE | `/items/:id` | Delete item | soft delete: sets `deletedAt` and hides the item everywhere; 204, also when repeated. After 7 days the sweep starts a job that removes the Cloudinary asset, then the DB row |
+| POST | `/items/:id/restore` | Bring back a deleted item | within 7 days of deleting; 404 after that; 409 when the wardrobe is full |
 | POST | `/recommendations` | Get outfits for an occasion | 20/day/user on free plan; timeout 25 s |
 | GET | `/recommendations` | History | cursor pagination |
 | GET | `/recommendations/:id` | One result (items populated) |  |
@@ -293,8 +293,10 @@ worker:
      changed since it was read → not stored, the next attempt embeds the new text
 retries: 3 attempts, growing backoff (5s, then 25s); concurrency 5; time limit 40s for the photo, 10s to embed
 no retry when it cannot help: photo rejected or refused → unreadable_image; no credit, wrong key → ai_error
-on final failure: a processing item becomes failed, ai_error (user can press "Retry"); a ready one stays ready
+on final failure: a new item becomes failed, ai_error (user can press "Retry")
+                  an item that was ready before is ready again, with its old tags and the reason as a note
 "item-sweep", every 5 min: processing for > 10 min and nobody in line → queued once more, the second time failed
+                          deleted > 7 days ago → "asset-cleanup" job: photo first, then the row
 ```
 
 `ItemAnalysisSchema` = `{ isClothing: boolean, confidence: number(0..1), attributes: ItemAttributes | null }` (null only when `isClothing` is false). Prompt lives in `apps/api/src/ai/prompts/item-analysis.v1.ts` with a `PROMPT_VERSION` constant. The prompt must:
@@ -476,7 +478,10 @@ Differences from the original plan, with the reason for each.
 | If Redis is down, the IP limit lets requests through and daily quotas refuse with 503 | The app stays usable, but paid services cannot be called without a limit. |
 | API tests need a running Redis | The plan prefers a real one over a mock. Locally it is `docker compose up -d`; CI starts its own. |
 | Problem `type` values are `urn:wearwise:problem:<code>` | The domain is not bought yet, so no URL can be promised. |
-| The sweeper looks at all users | It rescues items whose job got lost, which free Redis can cause. It is the only query without a `userId`: no request can reach it, it returns IDs only, and every write after it is scoped to the owner again. |
+| The sweeper looks at all users | It rescues items whose job got lost, which free Redis can cause, and finds deleted items whose 7 days are over. These two are the only queries without a `userId`: no request can reach them, they return IDs only, and every write after it is scoped to the owner again. |
 | Items the sweeper finds while others wait in line are left alone | They are waiting for their turn, not lost. |
 | `deletedAt` is a filter field of the vector index | Deleted items keep their embedding for 7 days and would take the places of clothes that still exist. |
 | A photo the AI rejects, refuses or can only guess about becomes `unreadable_image` | The user can fix that with a better photo. `ai_error` means it is our problem. |
+| Final removal starts from the database, not from a job that waits 7 days | Free Redis can lose waiting jobs, and the photo of a deleted item would then stay for ever. |
+| Attributes cannot be edited while the item is being analysed | A forced re-analysis would otherwise overwrite an edit made a moment ago. |
+| A failed re-analysis returns a good item to `ready` | A short OpenAI outage must not take clothes out of the outfit suggestions. |

@@ -32,6 +32,7 @@ export type ItemDoc = {
   _id: Types.ObjectId;
   userId: Types.ObjectId;
   status: ItemStatus;
+  /** On a ready item: why the last re-analysis failed. */
   failureReason?: ItemFailureReason;
   image: ItemImage;
   /** Missing until the photo has been analysed. */
@@ -108,7 +109,8 @@ const itemSchema = new Schema<ItemDoc>(
 itemSchema.index({ userId: 1, status: 1, 'attributes.slot': 1 });
 itemSchema.index({ userId: 1, createdAt: -1 });
 itemSchema.index({ 'image.publicId': 1 }, { unique: true });
-// For the sweep over all users. Few items are being processed at any moment, so it stays tiny.
+// Both are for the sweep over all users. Few items are being processed or deleted, so they stay tiny.
 itemSchema.index({ updatedAt: 1 }, { partialFilterExpression: { status: 'processing' } });
+itemSchema.index({ deletedAt: 1 }, { sparse: true });
 
 export const ItemModel = model<ItemDoc>('Item', itemSchema, 'items');

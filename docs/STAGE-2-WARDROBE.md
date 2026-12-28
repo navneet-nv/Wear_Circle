@@ -89,9 +89,9 @@
 
 ## S2.6 — Item endpoints
 
-**Do:** `GET /items`, `GET /items/:id`, `PATCH /items/:id` (sets `attributesSource='user_edited'`, enqueues `item-embed`), `POST /items/:id/reanalyse` (quota 20/day), `DELETE /items/:id` (soft delete; `asset-cleanup` destroys the Cloudinary asset and the DB row after 7 days; idempotent), `GET /items/deleted`, `POST /items/:id/restore`. Responses include a `thumbUrl` (`c_fill,g_auto,w_400,h_500,f_auto,q_auto`) and `imageUrl` (`c_limit,w_1200,f_auto,q_auto`) built by a helper — never the raw upload URL.
+**Do:** `GET /items`, `GET /items/:id`, `PATCH /items/:id` (sets `attributesSource='user_edited'`, enqueues `item-embed`), `POST /items/:id/reanalyse` (quota 20/day), `DELETE /items/:id` (soft delete; after 7 days the sweep queues `asset-cleanup`, which destroys the Cloudinary asset and then the DB row; idempotent), `GET /items/deleted`, `POST /items/:id/restore`. Responses include a `thumbUrl` (`c_fill,g_auto,w_400,h_500,f_auto,q_auto`) and `imageUrl` (`c_limit,w_1200,f_auto,q_auto`) built by a helper — never the raw upload URL.
 
-**Tests:** full route matrix (happy, 401, 400, other-user 404), filters, pagination, patch validation (slot/category consistency), delete enqueues cleanup.
+**Tests:** full route matrix (happy, 401, 400, other-user 404), filters, pagination, patch validation (slot/category consistency), the sweep enqueues cleanup only after 7 days.
 
 **Commit:** `feat(items): list, detail, edit, reanalyse and delete endpoints`
 

@@ -8,6 +8,7 @@ import {
   type Category,
   type Slot,
 } from '../taxonomy.ts';
+import { PaginatedSchema } from './api.ts';
 
 export const ITEM_STATUSES = ['processing', 'ready', 'failed', 'archived'] as const;
 export type ItemStatus = (typeof ITEM_STATUSES)[number];
@@ -91,6 +92,14 @@ export type Purchase = z.infer<typeof PurchaseSchema>;
 export const CreateItemSchema = z.strictObject({ publicId: z.string().min(1).max(255) });
 export type CreateItem = z.infer<typeof CreateItemSchema>;
 
+/** Path of every route about one item. */
+export const ItemParamsSchema = z.strictObject({
+  id: z.string().regex(/^[0-9a-f]{24}$/, 'This is not an item ID'),
+});
+
+/** Query of POST /items/:id/reanalyse. `force` replaces what the user has edited. */
+export const ReanalyseQuerySchema = z.strictObject({ force: z.stringbool().default(false) });
+
 const hasFields = (value: object) => Object.keys(value).length > 0;
 
 const UpdateItemAttributesSchema = z
@@ -166,6 +175,7 @@ export type ItemAnalysis = z.infer<typeof ItemAnalysisSchema>;
 export const ItemSchema = z.object({
   id: z.string(),
   status: z.enum(ITEM_STATUSES),
+  // On a ready item: why the last re-analysis failed. Its earlier attributes are still there.
   failureReason: z.enum(ITEM_FAILURE_REASONS).nullable(),
   thumbUrl: z.url(),
   imageUrl: z.url(),
@@ -182,3 +192,11 @@ export const ItemSchema = z.object({
   deletedAt: z.iso.datetime().nullable(),
 });
 export type Item = z.infer<typeof ItemSchema>;
+
+/** Answer of GET /items. */
+export const ItemPageSchema = PaginatedSchema(ItemSchema);
+export type ItemPage = z.infer<typeof ItemPageSchema>;
+
+/** Answer of GET /items/deleted: everything that can still be restored, latest first. */
+export const DeletedItemsSchema = z.strictObject({ data: z.array(ItemSchema) });
+export type DeletedItems = z.infer<typeof DeletedItemsSchema>;

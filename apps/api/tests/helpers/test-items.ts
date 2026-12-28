@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { FAKE_ANALYSES } from '../../src/ai/fake-fixtures.ts';
+import { FAKE_ANALYSES } from '../../src/ai/fake-fixtures.ts';
 import { ItemModel, type ItemDoc } from '../../src/modules/items/item.model.ts';
 import * as itemRepo from '../../src/modules/items/item.repo.ts';
 
@@ -17,6 +17,21 @@ export async function newItem(
     format: 'jpg',
   };
   return (await itemRepo.create(userId, { image }))._id.toString();
+}
+
+/** An item as the worker leaves it. */
+export async function readyItem(
+  userId: string,
+  hint: 'kurta' | 'sneakers' | 'trousers' | 'saree' = 'kurta',
+): Promise<string> {
+  const id = await newItem(userId, hint);
+  const { attributes } = FAKE_ANALYSES[hint];
+  if (!attributes) throw new Error('this fixture has no attributes');
+  const ai = { model: 'fake', promptVersion: 'v1', confidence: 0.9, analysedAt: new Date() };
+  const item = await itemRepo.setAnalysis(userId, id, { attributes, ai });
+  if (!item) throw new Error('the item was not analysed');
+  await itemRepo.setEmbedding(userId, item, { embedding: [1, 0], embeddingModel: 'fake' });
+  return id;
 }
 
 /** Everything stored about an item, whoever owns it, including the embedding and deleted ones. */

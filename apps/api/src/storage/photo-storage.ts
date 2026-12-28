@@ -18,6 +18,8 @@ export interface PhotoStorage {
   signUpload(publicId: string): UploadSignature;
   /** Null when no photo with this ID exists. */
   findPhoto(publicId: string): Promise<StoredPhoto | null>;
+  /** Removes the photo and its cached copies. Fine to repeat: a photo that is gone stays gone. */
+  deletePhoto(publicId: string): Promise<void>;
   /** A resized, re-encoded copy. The stored original is never linked. */
   photoUrl(publicId: string, size: PhotoSize): string;
 }

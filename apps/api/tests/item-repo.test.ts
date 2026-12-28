@@ -299,6 +299,7 @@ describe('indexes', () => {
         { userId: 1, createdAt: -1 },
         { 'image.publicId': 1 },
         { updatedAt: 1 },
+        { deletedAt: 1 },
       ]),
     );
   });

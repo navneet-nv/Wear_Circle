@@ -11,12 +11,14 @@ import { createUserRouter } from './modules/users/user.routes.ts';
  * anonymous callers cannot make us parse their request bodies.
  */
 export function createApiRouter(dependencies: AppDependencies): Router {
-  const { auth, idempotency } = dependencies;
+  const { auth, idempotency, rateLimiter } = dependencies;
   const router = Router();
   router.use(auth.middleware, createRequireUser(auth));
   router.use(express.json({ limit: '100kb' }));
   router.use(createUserRouter());
   router.use(createUploadRouter(dependencies));
-  router.use(createItemRouter({ items: createItemService(dependencies), idempotency }));
+  router.use(
+    createItemRouter({ items: createItemService(dependencies), idempotency, rateLimiter }),
+  );
   return router;
 }

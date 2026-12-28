@@ -15,11 +15,16 @@ const NEWEST_FIRST = { createdAt: -1, _id: -1 } as const;
 /** Every query on live items starts here, so none can forget the owner or the soft delete. */
 const live = (userId: string) => ({ userId, deletedAt: null });
 
-/** Deleted items that can still be restored. Older ones are only waiting to be purged. */
+const recoveryLimit = (now: Date) => new Date(now.getTime() - ITEM_RECOVERY_DAYS * DAY_MS);
+
+/** Deleted items that can still be restored. */
 const recoverable = (userId: string, now: Date) => ({
   userId,
-  deletedAt: mongoose.trusted({ $gt: new Date(now.getTime() - ITEM_RECOVERY_DAYS * DAY_MS) }),
+  deletedAt: mongoose.trusted({ $gt: recoveryLimit(now) }),
 });
+
+/** Deleted items that nobody can restore any more: exactly those that are not recoverable. */
+const expired = (now: Date) => ({ deletedAt: mongoose.trusted({ $lte: recoveryLimit(now) }) });
 
 const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -125,7 +130,8 @@ function toUpdate(patch: UpdateItem) {
 
 /**
  * Returns null when nothing matched: the item is not this user's, is deleted, or is not in a
- * state that allows the change (attributes need an analysed item; archiving needs a ready one).
+ * state that allows the change. Attributes need an item that has some and is not being analysed right
+ * now; archiving needs a ready one.
  */
 export async function update(
   userId: string,
@@ -133,7 +139,10 @@ export async function update(
   patch: UpdateItem,
 ): Promise<ItemDoc | null> {
   const filter: QueryFilter<ItemDoc> = { ...live(userId), _id: itemId };
-  if (patch.attributes) filter['attributes.slot'] = mongoose.trusted({ $exists: true });
+  if (patch.attributes) {
+    filter['attributes.slot'] = mongoose.trusted({ $exists: true });
+    filter.status = mongoose.trusted({ $ne: 'processing' });
+  }
   if (patch.archived !== undefined) {
     filter.status = mongoose.trusted({ $in: ['ready', 'archived'] });
   }
@@ -141,6 +150,28 @@ export async function update(
     returnDocument: 'after',
     runValidators: true,
   }).lean<ItemDoc>();
+}
+
+/**
+ * Sends an analysed or failed item back to the AI. Null when nothing matched: not this user's,
+ * deleted, archived, already being analysed, or edited by the user and not forced.
+ */
+export async function startAnalysis(
+  userId: string,
+  itemId: string,
+  { force }: { force: boolean },
+): Promise<ItemDoc | null> {
+  const filter: QueryFilter<ItemDoc> = {
+    ...live(userId),
+    _id: itemId,
+    status: mongoose.trusted({ $in: ['ready', 'failed'] }),
+  };
+  if (!force) filter.attributesSource = 'ai';
+  return ItemModel.findOneAndUpdate(
+    filter,
+    { $set: { status: 'processing' }, $unset: { failureReason: 1, requeuedAt: 1 } },
+    { returnDocument: 'after' },
+  ).lean<ItemDoc>();
 }
 
 /**
@@ -179,23 +210,31 @@ export async function setEmbedding(
   ).lean<ItemDoc>();
 }
 
-/** Worker only. Items that are not being processed stay as they are: a ready one is still good. */
+/**
+ * Worker only: ends an analysis without a result. An item that was usable before is usable again,
+ * with its earlier attributes and the reason as a note; only a new one becomes failed. Items that
+ * are not being processed stay as they are.
+ */
 export async function markFailed(
   userId: string,
   itemId: string,
   failureReason: ItemFailureReason,
 ): Promise<void> {
-  await ItemModel.updateOne(
-    { ...live(userId), _id: itemId, status: 'processing' },
-    { $set: { status: 'failed', failureReason }, $unset: { requeuedAt: 1 } },
-  );
+  const processing = { ...live(userId), _id: itemId, status: 'processing' as const };
+  const wasReady = { ...processing, embedding: mongoose.trusted({ $exists: true }) };
+  const end = (status: 'ready' | 'failed') => ({
+    $set: { status, failureReason },
+    $unset: { requeuedAt: 1 },
+  });
+  const { matchedCount } = await ItemModel.updateOne(wasReady, end('ready'));
+  if (matchedCount === 0) await ItemModel.updateOne(processing, end('failed'));
 }
 
 export type StuckItem = { userId: string; itemId: string; since: Date; requeued: boolean };
 
 /**
- * Worker only, and the one query that looks at all users: nobody asks for it, the clock does. It
- * returns IDs and nothing a user wrote. Never call it from a request.
+ * Worker only. This and findExpired are the only queries that look at all users: nobody asks for
+ * them, the clock does. They return IDs and nothing a user wrote. Never call them from a request.
  */
 export async function findStuck(before: Date, limit: number): Promise<StuckItem[]> {
   const items = await ItemModel.find({
@@ -236,6 +275,12 @@ export async function softDelete(
   return result.modifiedCount === 1;
 }
 
+/** True for an item this user has deleted, whether or not it can still be restored. */
+export async function isDeleted(userId: string, itemId: string): Promise<boolean> {
+  const filter = { userId, _id: itemId, deletedAt: mongoose.trusted({ $ne: null }) };
+  return (await ItemModel.exists(filter)) !== null;
+}
+
 /** "Recently deleted", most recently deleted first. */
 export async function listDeleted(userId: string, now = new Date()): Promise<ItemDoc[]> {
   return ItemModel.find(recoverable(userId, now))
@@ -254,4 +299,32 @@ export async function restore(
     { $unset: { deletedAt: 1 } },
     { returnDocument: 'after' },
   ).lean<ItemDoc>();
+}
+
+/** Worker only, for all users: see findStuck. Items whose recovery time is over, oldest first. */
+export async function findExpired(
+  limit: number,
+  now = new Date(),
+): Promise<{ userId: string; itemId: string }[]> {
+  const items = await ItemModel.find(expired(now))
+    .sort({ deletedAt: 1 })
+    .limit(limit)
+    .select({ userId: 1 })
+    .lean<Pick<ItemDoc, '_id' | 'userId'>[]>();
+  return items.map((item) => ({ userId: item.userId.toString(), itemId: item._id.toString() }));
+}
+
+/** Worker only: the photo of an item that may be removed for good. Null while it may not. */
+export async function findExpiredPhoto(
+  userId: string,
+  itemId: string,
+  now = new Date(),
+): Promise<string | null> {
+  const item = await ItemModel.findOne({ ...expired(now), userId, _id: itemId }).lean<ItemDoc>();
+  return item?.image.publicId ?? null;
+}
+
+/** Worker only: removes the item for good. Checks the date again, because this cannot be undone. */
+export async function purge(userId: string, itemId: string, now = new Date()): Promise<void> {
+  await ItemModel.deleteOne({ ...expired(now), userId, _id: itemId });
 }

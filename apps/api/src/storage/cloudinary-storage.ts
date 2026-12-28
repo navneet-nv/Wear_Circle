@@ -26,17 +26,29 @@ const ResourceSchema = z.object({
 });
 
 const NotFoundSchema = z.object({ error: z.object({ http_code: z.literal(404) }) });
+const DestroySchema = z.object({ result: z.enum(['ok', 'not found']) });
 
 type CloudinaryEnv = Pick<
   Env,
   'CLOUDINARY_CLOUD_NAME' | 'CLOUDINARY_API_KEY' | 'CLOUDINARY_API_SECRET'
 >;
 
+/** The SDK rejects with a plain object, which would reach the log as "[object Object]". */
+function asError(error: unknown): Error {
+  return error instanceof Error ? error : new Error('Cloudinary request failed', { cause: error });
+}
+
 export function createCloudinaryStorage(
   env: CloudinaryEnv,
   now: () => Date = () => new Date(),
 ): PhotoStorage {
   const cloudName = env.CLOUDINARY_CLOUD_NAME;
+  const requestOptions = {
+    cloud_name: cloudName,
+    api_key: env.CLOUDINARY_API_KEY,
+    api_secret: env.CLOUDINARY_API_SECRET,
+    timeout: REQUEST_TIMEOUT_MS,
+  };
 
   return {
     signUpload(publicId) {
@@ -58,12 +70,7 @@ export function createCloudinaryStorage(
 
     async findPhoto(publicId) {
       try {
-        const response: unknown = await cloudinary.api.resource(publicId, {
-          cloud_name: cloudName,
-          api_key: env.CLOUDINARY_API_KEY,
-          api_secret: env.CLOUDINARY_API_SECRET,
-          timeout: REQUEST_TIMEOUT_MS,
-        });
+        const response: unknown = await cloudinary.api.resource(publicId, { ...requestOptions });
         const photo = ResourceSchema.parse(response);
         return {
           publicId: photo.public_id,
@@ -75,9 +82,18 @@ export function createCloudinaryStorage(
         };
       } catch (error) {
         if (NotFoundSchema.safeParse(error).success) return null;
-        if (error instanceof Error) throw error;
-        // The SDK rejects with a plain object, which would reach the log as "[object Object]"
-        throw new Error('Cloudinary request failed', { cause: error });
+        throw asError(error);
+      }
+    },
+
+    async deletePhoto(publicId) {
+      try {
+        // Without `invalidate`, copies stay on the delivery network for weeks
+        const options = { ...requestOptions, invalidate: true };
+        const response: unknown = await cloudinary.uploader.destroy(publicId, options);
+        DestroySchema.parse(response);
+      } catch (error) {
+        throw asError(error);
       }
     },
 

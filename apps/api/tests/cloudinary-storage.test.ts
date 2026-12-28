@@ -86,3 +86,25 @@ describe('photoUrl', () => {
     );
   });
 });
+
+describe('deletePhoto', () => {
+  const mockDestroy = () => vi.spyOn(cloudinary.uploader, 'destroy');
+
+  it('removes the photo together with its cached copies', async () => {
+    const destroy = mockDestroy().mockResolvedValue({ result: 'ok' });
+    await storage.deletePhoto(publicId);
+    expect(destroy.mock.calls[0]).toMatchObject([publicId, { invalidate: true }]);
+  });
+
+  it('is content when the photo is already gone', async () => {
+    mockDestroy().mockResolvedValue({ result: 'not found' });
+    await expect(storage.deletePhoto(publicId)).resolves.toBeUndefined();
+  });
+
+  it('fails when Cloudinary did not confirm it', async () => {
+    mockDestroy().mockResolvedValueOnce({ result: 'error' });
+    await expect(storage.deletePhoto(publicId)).rejects.toThrow();
+    mockDestroy().mockRejectedValueOnce({ error: { http_code: 500 } });
+    await expect(storage.deletePhoto(publicId)).rejects.toThrow('Cloudinary request failed');
+  });
+});
