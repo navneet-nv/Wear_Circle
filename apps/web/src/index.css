@@ -122,6 +122,68 @@
   text-wrap: balance;
 }
 
+/* A row that swipes sideways to the edges of a small screen and wraps on a laptop. The padding
+   leaves room for focus rings, which scrolling would cut off. A mouse cannot swipe, so it keeps a
+   thin scrollbar. */
+@utility filter-row {
+  @apply -mx-4 overflow-x-auto px-4 py-1 md:-mx-6 md:px-6 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0;
+  scrollbar-width: thin;
+  @media (pointer: coarse) {
+    @apply no-scrollbar;
+  }
+}
+
+/* A photo that is being analysed: light passes over it. Without motion it is only dimmed. */
+@utility photo-sweep {
+  &::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 30%,
+      rgb(255 255 255 / 55%) 50%,
+      transparent 70%
+    );
+    content: '';
+    transform: translateX(-100%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      animation: photo-sweep 1.8s ease-in-out infinite;
+    }
+  }
+}
+@keyframes photo-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Camera corners around the example photo */
+@utility viewfinder-frame {
+  --corner: var(--primary);
+  background-image:
+    linear-gradient(var(--corner) 0 0), linear-gradient(var(--corner) 0 0),
+    linear-gradient(var(--corner) 0 0), linear-gradient(var(--corner) 0 0),
+    linear-gradient(var(--corner) 0 0), linear-gradient(var(--corner) 0 0),
+    linear-gradient(var(--corner) 0 0), linear-gradient(var(--corner) 0 0);
+  background-position:
+    left top,
+    left top,
+    right top,
+    right top,
+    left bottom,
+    left bottom,
+    right bottom,
+    right bottom;
+  background-repeat: no-repeat;
+  background-size:
+    2.25rem 4px,
+    4px 2.25rem;
+  background-origin: content-box;
+  padding: 1.5rem;
+}
+
 /* Pages cross-fade when moving around the app */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),

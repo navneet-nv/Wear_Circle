@@ -118,6 +118,16 @@ describe('GET /items', () => {
     expect(await ids('?status=archived')).toEqual([archived]);
   });
 
+  it('finds grey clothes in both spellings', async () => {
+    const id = await readyItem(me);
+    const colors = [{ name: 'light gray', hex: '#c0c0c0', share: 1 }];
+    await itemRepo.update(me, id, { attributes: { name: 'Gray kurta', colors } });
+    for (const query of ['color=grey', 'color=gray', 'q=grey+kurta']) {
+      expect(await ids(`?${query}`), query).toEqual([id]);
+    }
+    expect(await ids('?color=green')).toEqual([]);
+  });
+
   it('shows resized photos, never the original or the embedding', async () => {
     await readyItem(me);
     const res = await call('user_a', 'get', '/items');

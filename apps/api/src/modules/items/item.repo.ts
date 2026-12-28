@@ -28,9 +28,13 @@ const expired = (now: Date) => ({ deletedAt: mongoose.trusted({ $lte: recoveryLi
 
 const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Matches words the user typed. "nehru jacket" also finds the category `nehru_jacket`. */
+/**
+ * Matches words the user typed. "nehru jacket" also finds the category `nehru_jacket`, and "grey"
+ * finds "gray": the AI may use either spelling.
+ */
 function textPattern(text: string): string {
-  return text.split(/\s+/).map(escapeRegex).join('[\\s_]+');
+  const pattern = text.split(/\s+/).map(escapeRegex).join('[\\s_]+');
+  return pattern.replace(/gr[ae]y/gi, 'gr[ae]y');
 }
 
 function toFilter(userId: string, query: Omit<ListItemsQuery, 'limit'>): QueryFilter<ItemDoc> {

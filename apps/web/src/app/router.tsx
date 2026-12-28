@@ -41,7 +41,8 @@ export const routes: RouteObject[] = [
                   {
                     path: 'wardrobe',
                     lazy: async () => ({
-                      Component: (await import('@/features/wardrobe/WardrobePage')).WardrobePage,
+                      Component: (await import('@/features/wardrobe/pages/WardrobePage'))
+                        .WardrobePage,
                     }),
                   },
                   {

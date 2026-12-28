@@ -41,7 +41,8 @@ export function AccountRoot() {
       <SessionProviders apiUrl={config.env.VITE_API_URL}>
         <Outlet />
       </SessionProviders>
-      <Toaster />
+      {/* Above the navigation bar that phones have at the bottom */}
+      <Toaster mobileOffset={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }} />
     </ClerkProvider>
   );
 }

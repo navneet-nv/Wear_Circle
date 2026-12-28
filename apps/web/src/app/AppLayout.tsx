@@ -1,11 +1,12 @@
 import { UserButton } from '@clerk/react';
 import { Link, NavLink, Outlet } from 'react-router';
+import { UploadProvider } from '@/features/wardrobe/components/UploadProvider';
 import { cn } from '@/lib/utils';
 import { NAV_ITEMS } from './nav-items';
 
 export function AppLayout() {
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr] md:grid-rows-[auto_1fr]">
+    <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)] md:grid-rows-[auto_1fr]">
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-background focus:p-3"
@@ -50,7 +51,9 @@ export function AppLayout() {
       </nav>
 
       <main id="content" tabIndex={-1} className="px-4 pt-2 pb-28 outline-none md:px-6 md:pb-8">
-        <Outlet />
+        <UploadProvider>
+          <Outlet />
+        </UploadProvider>
       </main>
     </div>
   );

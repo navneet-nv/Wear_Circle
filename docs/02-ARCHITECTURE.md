@@ -486,3 +486,8 @@ Differences from the original plan, with the reason for each.
 | Final removal starts from the database, not from a job that waits 7 days | Free Redis can lose waiting jobs, and the photo of a deleted item would then stay for ever. |
 | Attributes cannot be edited while the item is being analysed | A forced re-analysis would otherwise overwrite an edit made a moment ago. |
 | A failed re-analysis returns a good item to `ready` | A short OpenAI outage must not take clothes out of the outfit suggestions. |
+| While photos are analysed, the wardrobe asks only about unfinished items (every 3 s) | Loading every open page of a large wardrobe again each time could hit our own limit of 300 requests a minute. |
+| Uploads run in a queue above the pages (`UploadProvider`) | Closing the panel or opening another page must not cancel them. Closing the tab asks first; signing out stops them. |
+| Filters replace the address instead of adding to the browser history | "Back" leaves the wardrobe instead of undoing filters one at a time. Reloading and coming back still keep them. |
+| "grey" and "gray" find each other | The AI may use either spelling, and the colour filter matches whole words. |
+| The web security header allows `blob:` images | Previews of photos that are chosen but not uploaded yet. |

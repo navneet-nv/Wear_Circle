@@ -25,11 +25,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
           '--normal-text': 'var(--popover-foreground)',
           '--normal-border': 'var(--border)',
           '--border-radius': 'var(--radius)',
+          fontFamily: 'inherit',
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
           toast: 'cn-toast',
+          // Its own size is too small to tap
+          actionButton: 'h-11! px-4! text-sm!',
         },
       }}
       {...props}

@@ -1,12 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { http, HttpResponse } from 'msw';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary } from '../src/app/ErrorBoundary';
 import { routes } from '../src/app/router';
 import { SessionProviders } from '../src/app/SessionProviders';
+import { server } from './helpers/server';
 
 const auth = vi.hoisted(() => ({
   current: { isLoaded: true, isSignedIn: false, userId: null as string | null },
@@ -56,6 +58,9 @@ describe('protected routes', () => {
 
   it('shows the page and marks it in the navigation when signed in', async () => {
     signIn('user_a');
+    server.use(
+      http.get('http://api.test/items', () => HttpResponse.json({ data: [], nextCursor: null })),
+    );
     visit('/app/wardrobe');
     expect(await screen.findByRole('heading', { name: 'Wardrobe' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
