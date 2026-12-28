@@ -343,7 +343,18 @@ POST /recommendations {text, date?, timeOfDay?, city?, setting?}
 
 ### 7.3 Colour harmony (`color.ts`)
 
-Convert hex → HSL/LCH. Rules: neutrals (black, white, grey, navy, beige, denim blue, olive, brown) pair with everything; complementary and analogous hues score high; more than 2 saturated non-neutral colours in one outfit scores low; one strong “hero” colour + neutrals scores highest. Unit-test with ≥ 15 known pairs.
+Convert hex → OKLCH (lightness, chroma, hue). Score of a pair:
+
+| Pair | Score |
+| --- | --- |
+| Neutral with anything | 0.9 |
+| Same family (hues < 25° apart) | 0.8 |
+| Opposite (≥ 140°) | 0.75 |
+| Everything else | 0.6 |
+| Two strong colours 25–60° apart | 0.3 |
+
+- Neutral = by name (black, white, grey, navy, beige, cream, khaki, denim, olive, brown, tan, gold, silver), else by shade (hardly any colour, or nearly black).
+- An outfit gets the average of its pairs, by the main colour of each item, weighted by the share of that colour. −0.2 for each strong colour beyond 2; +0.1 for one “hero” colour + neutrals. Shades of one family count as one colour.
 
 ### 7.4 LLM provider interface (`apps/api/src/ai/provider.ts`)
 
@@ -502,3 +513,5 @@ Differences from the original plan, with the reason for each.
 | Time of day and setting of an occasion can be `unknown` | Otherwise the AI has to invent them, and the page would show a guess as a fact. |
 | Our code knows the season and the hill towns; the AI changes the season only for a date in the text or a place abroad | In the live test the AI called Shimla in June summer, although the prompt named that very case. The keyword rules need it too. |
 | `avoidColors` stays empty unless a colour is a real mistake or the user dislikes it | The scorer never suggests clothes in these colours, so a cautious guess would hide half a wardrobe. |
+| Colours are compared in OKLCH, with 25° for one family and 140° for opposites | The plan had LCH with 30° and 150°. Red and orange are only 28° apart, so they would have counted as one family instead of a clash, and blue with orange not as opposites. |
+| Gold and silver are neutral colours | They go with everything in Indian festive wear; maroon with gold would score 0.6 otherwise. |

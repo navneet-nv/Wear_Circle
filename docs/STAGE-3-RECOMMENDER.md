@@ -26,9 +26,9 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 
 **Do:** `recommendations/color.ts`
 
-- `hexToLch(hex)` (use `culori` or a small own implementation — tested).
-- `isNeutral(color)`: low chroma, or in the named neutral list (black, white, grey, navy, beige, cream, khaki, denim, olive, brown, tan).
-- `pairScore(a, b)` 0..1: neutral+anything 0.9; same hue family (∆h < 30°) 0.8; complementary (∆h 150–210°) 0.75; triadic-ish 0.6; clashing high-chroma pairs (e.g. red + orange high chroma, ∆h 30–60°) 0.3.
+- `hexToOklch(hex)` (small own implementation — tested).
+- `isNeutral(color)`: low chroma, or in the named neutral list (black, white, grey, navy, beige, cream, khaki, denim, olive, brown, tan, gold, silver).
+- `pairScore(a, b)` 0..1: neutral+anything 0.9; same hue family (∆h < 25°) 0.8; complementary (∆h ≥ 140°) 0.75; clashing high-chroma pairs (e.g. red + orange, ∆h 25–60°) 0.3; everything else 0.6.
 - `outfitColorScore(items)`: use each item’s dominant colour (share-weighted); average pairwise score; penalty −0.2 per saturated non-neutral colour beyond 2; bonus +0.1 for “one hero colour + neutrals”.
 
 **Tests:** ≥ 15 known pairs (navy+white high, black+anything high, red+green festive acceptable ≥ 0.6, red+orange low, 3 loud colours low).
