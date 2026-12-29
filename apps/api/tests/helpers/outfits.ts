@@ -14,7 +14,7 @@ import type { ScoreContext } from '../../src/modules/recommendations/scorer.ts';
 
 export const NOW = new Date('2026-12-29T06:00:00Z');
 export const noHistory: ScoreContext = {
-  now: NOW,
+  wornRecently: new Set(),
   wornToSameOccasion: new Set(),
   pairRatings: new Map(),
 };
@@ -56,16 +56,15 @@ type Change = Partial<Omit<ItemAttributes, 'category' | 'slot' | 'colors'>> & {
   id?: string;
   color?: ColorName;
   similarity?: number | null;
-  lastWornAt?: Date;
 };
 
 /** A piece of clothing that fits a party. White, solid and light unless told otherwise. */
 export function piece(category: Category, change: Change = {}): CandidateItem {
-  const { id = category, color = 'white', similarity = null, lastWornAt, ...attributes } = change;
+  const { id = category, color = 'white', similarity = null, ...attributes } = change;
   return {
     id,
     similarity,
-    stats: { wearCount: lastWornAt ? 1 : 0, ...(lastWornAt && { lastWornAt }) },
+    stats: { wearCount: 0 },
     attributes: ItemAttributesSchema.parse({
       name: id,
       slot: slotOf(category),

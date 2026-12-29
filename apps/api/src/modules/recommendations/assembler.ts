@@ -1,15 +1,13 @@
 import type { Category, ParsedOccasion } from '@wearwise/shared';
 import { outfitColorScore } from './color.ts';
 import { isFestive, isTaggedFor } from './occasion-traits.ts';
-import { categoryIn, isTraditional, mainItems, type Outfit } from './outfit.ts';
+import { categoryIn, isTraditional, layerSuits, mainItems, type Outfit } from './outfit.ts';
 import type { CandidateItem, Candidates } from './retrieval.ts';
 
 export const MAX_OUTFITS = 500;
 const MAX_ACCESSORIES = 2;
 const FORMAL = 4;
 const WARM = 3;
-
-const LAYERS_FOR_TRADITIONAL: Category[] = ['nehru_jacket', 'waistcoat', 'shawl', 'shrug'];
 
 /**
  * Every top with every bottom and every pair of shoes, and every one-piece with every pair of
@@ -53,10 +51,9 @@ export function withLayers(
   );
   const needsWarmth = season === 'winter' && !isWarmAlready;
   if (!needsWarmth && formalityTarget.min < FORMAL) return [];
-  const fitting = isTraditional(outfit)
-    ? layers.filter(({ attributes }) => LAYERS_FOR_TRADITIONAL.includes(attributes.category))
-    : layers;
-  return fitting.map((layer) => ({ ...outfit, layer }));
+  return layers
+    .filter(({ attributes }) => layerSuits(attributes.category, outfit))
+    .map((layer) => ({ ...outfit, layer }));
 }
 
 /** Accessories that need something to go with. All others go with anything. */
@@ -71,6 +68,17 @@ const NEEDS: Partial<Record<Category, (outfit: Outfit) => boolean>> = {
   cap: (outfit) => !isTraditional(outfit),
 };
 
+/** Whether an accessory can be worn with these clothes in this season. */
+export function accessoryFits(
+  { attributes: { category, warmth } }: CandidateItem,
+  outfit: Outfit,
+  season: ParsedOccasion['season'],
+): boolean {
+  const isHot = season === 'summer' || season === 'monsoon';
+  if (isHot && warmth >= WARM) return false;
+  return NEEDS[category]?.(outfit) ?? true;
+}
+
 /**
  * Adds up to two accessories of different kinds. Each has to be made for the occasion and go with
  * the clothes; colour decides between them. No accessory is better than a wrong one.
@@ -80,12 +88,9 @@ export function addAccessories(
   accessories: CandidateItem[],
   { occasionType, season }: Pick<ParsedOccasion, 'occasionType' | 'season'>,
 ): Outfit {
-  const isHot = season === 'summer' || season === 'monsoon';
-  const fitting = accessories.filter(({ attributes }) => {
-    const { category, warmth } = attributes;
-    if (isHot && warmth >= WARM) return false;
-    return isTaggedFor(attributes, occasionType) && (NEEDS[category]?.(outfit) ?? true);
-  });
+  const fitting = accessories.filter(
+    (item) => isTaggedFor(item.attributes, occasionType) && accessoryFits(item, outfit, season),
+  );
 
   const clothes = mainItems(outfit).map(({ attributes }) => attributes);
   const mood = { isFestive: isFestive(occasionType) };

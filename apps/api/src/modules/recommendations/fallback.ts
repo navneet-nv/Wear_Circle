@@ -52,6 +52,16 @@ function reasonFor(outfit: ScoredOutfit, occasion: ParsedOccasion): string {
   return sentences.slice(0, REASONS).join(' ');
 }
 
+/** A title and a reason made from the points. The title is none of those already used. */
+export function describeOutfit(
+  outfit: ScoredOutfit,
+  occasion: ParsedOccasion,
+  usedTitles: ReadonlySet<string>,
+): ExplainedOutfit {
+  const title = titlesFor(outfit, occasion).find((name) => !usedTitles.has(name));
+  return { ...outfit, title: title ?? 'Outfit idea', reason: reasonFor(outfit, occasion) };
+}
+
 /** The answer without the AI: the outfits with the most points, explained by their points. */
 export function explainWithoutAi(
   finalists: ScoredOutfit[],
@@ -59,8 +69,8 @@ export function explainWithoutAi(
 ): ExplainedOutfit[] {
   const used = new Set<string>();
   return finalists.slice(0, OUTFITS_PER_ANSWER).map((outfit) => {
-    const title = titlesFor(outfit, occasion).find((name) => !used.has(name)) ?? 'Outfit idea';
-    used.add(title);
-    return { ...outfit, title, reason: reasonFor(outfit, occasion) };
+    const described = describeOutfit(outfit, occasion, used);
+    used.add(described.title);
+    return described;
   });
 }

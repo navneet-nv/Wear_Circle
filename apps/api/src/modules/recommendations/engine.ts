@@ -4,11 +4,13 @@ import { PROMPT_VERSION } from '../../ai/prompts/outfit-rerank.v1.ts';
 import type { LLMProvider } from '../../ai/provider.ts';
 import type { Logger } from '../../lib/logger.ts';
 import { explainWithoutAi } from './fallback.ts';
+import { loadHistory } from './history.ts';
 import { missingAdvice } from './missing-advice.ts';
 import { createOccasionParser, type OccasionResult } from './occasion-parser.ts';
 import { rankOutfits, type ScoredOutfit } from './outfit-ranking.ts';
 import { rerank, type ExplainedOutfit } from './reranker.ts';
 import { createCandidateFinder } from './retrieval.ts';
+import { dateInIndia } from './season.ts';
 
 // With 6 s for the occasion and 8 s for the choice, the AI can take 17 s at most
 const EMBED_TIMEOUT_MS = 3000;
@@ -39,6 +41,15 @@ type Preferences = Pick<UserProfile, 'avoidColors' | 'stylePrefs'>;
 type Choice = Pick<EngineInfo, 'mode' | 'model' | 'tokensIn' | 'tokensOut'> & {
   outfits: ExplainedOutfit[];
 };
+
+/** The occasion as the rules see it: with the colours that the user never wears. */
+export const withAvoidedColors = (
+  occasion: ParsedOccasion,
+  avoidColors: string[],
+): ParsedOccasion => ({
+  ...occasion,
+  avoidColors: [...new Set([...occasion.avoidColors, ...avoidColors])],
+});
 
 /** From a sentence to finished outfits. Works without the AI, only with less taste. */
 export function createEngine({ ai, logger, now = () => new Date() }: Dependencies) {
@@ -106,20 +117,16 @@ export function createEngine({ ai, logger, now = () => new Date() }: Dependencie
     const startedAt = performance.now();
     const { occasion, source } = await timed('parse', () => parseOccasion(userId, input));
     // What the user never wears counts as much as what they typed. It is not part of the occasion.
-    const wanted = {
-      ...occasion,
-      avoidColors: [...new Set([...occasion.avoidColors, ...avoidColors])],
-    };
+    const wanted = withAvoidedColors(occasion, avoidColors);
     const embedding = await timed('embed', () => embed(occasion));
-    const candidates = await timed('retrieve', () => getCandidates(userId, wanted, embedding));
-    const finalists = await timed('score', () =>
-      rankOutfits(candidates, wanted, {
-        now: now(),
-        // Both come with the wear log and the ratings (S3.7)
-        wornToSameOccasion: new Set(),
-        pairRatings: new Map(),
-      }),
+    const day = new Date(input.date ?? dateInIndia(now()));
+    const [candidates, history] = await timed('retrieve', () =>
+      Promise.all([
+        getCandidates(userId, wanted, embedding),
+        loadHistory(userId, { day, occasionType: occasion.occasionType }),
+      ]),
     );
+    const finalists = await timed('score', () => rankOutfits(candidates, wanted, history));
     const { outfits, ...choice } = await timed('rerank', () =>
       choose(userId, finalists, wanted, stylePrefs),
     );

@@ -6,6 +6,7 @@ import { createLogger } from '../lib/logger.ts';
 import '../modules/items/item.model.ts';
 import '../modules/recommendations/recommendation.model.ts';
 import '../modules/users/user.model.ts';
+import '../modules/wearlogs/wear-log.model.ts';
 
 // Production never builds indexes on boot; run this after a deploy that changes them.
 const env = loadEnvOrExit();

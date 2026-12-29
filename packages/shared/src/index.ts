@@ -6,3 +6,4 @@ export * from './schemas/occasion.ts';
 export * from './schemas/recommendation.ts';
 export * from './schemas/upload.ts';
 export * from './schemas/user.ts';
+export * from './schemas/wear-log.ts';

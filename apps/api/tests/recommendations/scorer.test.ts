@@ -6,10 +6,7 @@ import {
   scoreOutfit,
   type ScoreContext,
 } from '../../src/modules/recommendations/scorer.ts';
-import { noHistory, NOW, occasion, outfit, piece } from '../helpers/outfits.ts';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY_MS);
+import { noHistory, occasion, outfit, piece } from '../helpers/outfits.ts';
 
 const shirt = piece('shirt');
 const trousers = piece('trousers', { color: 'navy' });
@@ -54,6 +51,11 @@ describe('outfits that are never allowed get 0', () => {
     ['a saree with trousers', { ...plain, core: [piece('saree'), trousers, loafers] }, {}],
     ['a saree and a shirt', { ...plain, core: [piece('saree'), shirt, trousers, loafers] }, {}],
     ['mojaris with a shirt', outfit(shirt, trousers, piece('mojaris')), {}],
+    [
+      'a blazer over a kurta set',
+      outfit(piece('kurta_pajama_set'), piece('mojaris'), piece('blazer')),
+      {},
+    ],
     ['two tops', { ...plain, core: [shirt, piece('polo'), trousers, loafers] }, {}],
     [
       'red at a funeral',
@@ -218,19 +220,22 @@ describe('season', () => {
 });
 
 describe('freshness', () => {
-  const wornOn = (lastWornAt: Date) => outfit(piece('shirt', { lastWornAt }), trousers, loafers);
+  const worn = (change: Partial<ScoreContext>) =>
+    part('freshness', plain, {}, { ...noHistory, ...change });
 
-  it('prefers clothes that were not worn in the last 7 days', () => {
+  it('is full for clothes that were not worn lately', () => {
     expect(part('freshness', plain)).toBe(5);
-    expect(part('freshness', wornOn(daysAgo(8)))).toBe(5);
-    expect(part('freshness', wornOn(daysAgo(6)))).toBeLessThan(5);
+    expect(worn({ wornRecently: new Set(['something else']) })).toBe(5);
   });
 
-  it('takes off more for the same kind of occasion', () => {
-    const context = { ...noHistory, wornToSameOccasion: new Set(['shirt']) };
-    const recent = wornOn(daysAgo(2));
-    expect(part('freshness', recent, {}, context)).toBeLessThan(part('freshness', recent));
-    expect(part('freshness', wornOn(daysAgo(30)), {}, context)).toBeLessThan(5);
+  it('is lower for each piece that was, and lower still after the same kind of occasion', () => {
+    const shirtOnly = new Set(['shirt']);
+    const one = worn({ wornRecently: shirtOnly });
+    expect(one).toBeLessThan(5);
+    expect(worn({ wornRecently: new Set(['shirt', 'trousers']) })).toBeLessThan(one);
+    expect(worn({ wornRecently: shirtOnly, wornToSameOccasion: shirtOnly })).toBeLessThan(one);
+    const everything = new Set(['shirt', 'trousers', 'loafers']);
+    expect(worn({ wornRecently: everything, wornToSameOccasion: everything })).toBe(0);
   });
 });
 

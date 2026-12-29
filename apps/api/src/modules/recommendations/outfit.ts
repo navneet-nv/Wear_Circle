@@ -36,3 +36,9 @@ export const categoryIn = (outfit: Outfit, slot: Slot): Category | undefined =>
 
 export const isTraditional = ({ core }: Outfit): boolean =>
   core.some(({ attributes }) => TRADITIONAL.includes(attributes.category));
+
+const LAYERS_FOR_TRADITIONAL: Category[] = ['nehru_jacket', 'waistcoat', 'shawl', 'shrug'];
+
+/** Nobody wears a blazer or a puffer over a kurta set. */
+export const layerSuits = (layer: Category, outfit: Outfit): boolean =>
+  !isTraditional(outfit) || LAYERS_FOR_TRADITIONAL.includes(layer);

@@ -32,5 +32,20 @@ export function createRecommendationRouter(dependencies: RecommendationRouterDep
   );
   router.get('/recommendations', validate(recommendationSchemas.list), controller.list);
   router.get('/recommendations/:id', validate(recommendationSchemas.one), controller.get);
+  router.post(
+    '/recommendations/:id/feedback',
+    validate(recommendationSchemas.feedback),
+    controller.sendFeedback,
+  );
+  router.post(
+    '/recommendations/:id/outfits/:index/swap',
+    validate(recommendationSchemas.findSwaps),
+    controller.findSwaps,
+  );
+  router.patch(
+    '/recommendations/:id/outfits/:index',
+    validate(recommendationSchemas.swap),
+    controller.swap,
+  );
   return router;
 }

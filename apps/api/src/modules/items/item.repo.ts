@@ -91,6 +91,25 @@ export async function findByIds(userId: string, itemIds: string[]): Promise<Item
   >();
 }
 
+export type WearStats = { itemId: string; wearCount: number; lastWornAt?: Date };
+
+/**
+ * Stores how often items were worn, deleted ones included, because they can come back. It is not a
+ * change of the item itself: an embedding that is on its way must still fit.
+ */
+export async function setStats(userId: string, stats: WearStats[]): Promise<void> {
+  if (stats.length === 0) return;
+  await ItemModel.bulkWrite(
+    stats.map(({ itemId, wearCount, lastWornAt }) => ({
+      updateOne: {
+        filter: { userId, _id: itemId },
+        update: { $set: { stats: { wearCount, ...(lastWornAt && { lastWornAt }) } } },
+        timestamps: false,
+      },
+    })),
+  );
+}
+
 /** The live item made from this photo, if there is one. */
 export async function findByPublicId(userId: string, publicId: string): Promise<ItemDoc | null> {
   return ItemModel.findOne({ ...live(userId), 'image.publicId': publicId }).lean<ItemDoc>();

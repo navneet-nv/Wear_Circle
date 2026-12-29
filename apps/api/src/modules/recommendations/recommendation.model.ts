@@ -10,6 +10,7 @@ import {
   TIMES_OF_DAY,
   type OutfitTemplate,
   type ParsedOccasion,
+  type Rating,
   type RecommendRequest,
   type ScorePart,
 } from '@wearwise/shared';
@@ -24,6 +25,8 @@ export type OutfitDoc = {
   reason: string;
   score: number;
   scoreBreakdown: Record<ScorePart, number>;
+  /** Lives on the outfit, so it goes when a swap makes it a different one. */
+  rating?: Rating;
 };
 
 export type RecommendationDoc = {
@@ -34,6 +37,7 @@ export type RecommendationDoc = {
   outfits: OutfitDoc[];
   missingAdvice?: string;
   engine: EngineInfo;
+  comment?: string;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -91,11 +95,13 @@ const recommendationSchema = new Schema<RecommendationDoc>(
           reason: text,
           score: { type: Number, required: true },
           scoreBreakdown: { type: new Schema(points, noId), required: true },
+          rating: { type: Number, enum: [1, -1] },
         },
         noId,
       ),
     ],
     missingAdvice: String,
+    comment: String,
     engine: {
       type: new Schema(
         {

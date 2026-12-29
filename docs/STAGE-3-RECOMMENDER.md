@@ -106,9 +106,9 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 
 **Do:**
 
-- `POST /recommendations/:id/feedback` (ratings upsert per outfit index, chosenIndex, comment ≤ 500).
-- `POST /recommendations/:id/outfits/:index/swap { slot }`: re-run scorer for that slot with the other items fixed; return top 5 alternatives (no LLM).
-- `POST /wearlogs` (itemIds must all belong to user; idempotent per user+day+same set) → increments item stats; `GET /wearlogs`.
+- `POST /recommendations/:id/feedback` (one rating per outfit, null takes it back; comment ≤ 500).
+- `POST /recommendations/:id/outfits/:index/swap { replace }`: re-run scorer for that piece with the other items fixed; return top 5 alternatives (no LLM). `PATCH /recommendations/:id/outfits/:index { replace, with }` saves the swap.
+- `POST /wearlogs { recommendationId, outfitIndex }` (idempotent per user+day+same set) → counts the item stats again; `DELETE /wearlogs/:id` undoes it; `GET /wearlogs`.
 - Web: the actions on the outfit cards (thumbs up / down, “I’ll wear this”, “Swap” per item); swap sheet; “I’ll wear this” → wear log + toast “Saved. We won’t suggest it again too soon.”; `/app/history` page (recommendations list with occasion summary + chosen outfit thumbnails; wear log tab).
 - Feedback feeds the scorer’s feedback component (S3.4).
 

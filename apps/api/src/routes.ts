@@ -7,6 +7,8 @@ import { createRecommendationRouter } from './modules/recommendations/recommenda
 import { createRecommendationService } from './modules/recommendations/recommendation.service.ts';
 import { createUploadRouter } from './modules/uploads/upload.routes.ts';
 import { createUserRouter } from './modules/users/user.routes.ts';
+import { createWearLogRouter } from './modules/wearlogs/wear-log.routes.ts';
+import { createWearLogService } from './modules/wearlogs/wear-log.service.ts';
 
 /**
  * Everything under /api/v1. requireUser comes first, so a new route cannot forget it and
@@ -29,5 +31,6 @@ export function createApiRouter(dependencies: AppDependencies): Router {
       rateLimiter,
     }),
   );
+  router.use(createWearLogRouter(createWearLogService(dependencies)));
   return router;
 }

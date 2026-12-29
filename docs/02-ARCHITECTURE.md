@@ -223,11 +223,12 @@ Indexes: `{ userId: 1, status: 1, 'attributes.slot': 1 }`, `{ userId: 1, created
     itemIds: ObjectId[], template: 'separates'|'one_piece',
     title: string, reason: string,
     score: number, scoreBreakdown: Record<string, number>,
+    rating?: 1 | -1,                       // on the outfit, so a swap removes it with the old outfit
   }[],
   missingAdvice?: string,                  // "You don't own formal footwear…"
   // mode = who chose the outfits, occasionSource = who understood the text; tokens of the choice only
   engine: { mode: 'llm' | 'fallback', occasionSource: 'llm' | 'rules', model?: string, promptVersion: string, latencyMs: number, tokensIn?: number, tokensOut?: number },
-  feedback?: { chosenIndex?: number, ratings: { index: number, value: 1 | -1 }[], comment?: string },
+  comment?: string,
 }
 ```
 
@@ -236,10 +237,17 @@ Index: `{ userId: 1, createdAt: -1 }`.
 ### `wearlogs`
 
 ```ts
-{ _id, userId, itemIds: ObjectId[], wornOn: Date, occasionType?: OccasionType, recommendationId?: ObjectId, note?: string }
+{
+  _id, userId,
+  itemIds: ObjectId[],
+  itemsKey: string,                        // the sorted item IDs: the same clothes give the same key
+  wornOn: Date,                            // midnight UTC of the calendar day in India
+  occasionType: OccasionType,
+  recommendationId: ObjectId, outfitIndex: number,   // where it came from; the last answer counts
+}
 ```
 
-Index: `{ userId: 1, wornOn: -1 }`. Creating a wear log increments `stats.wearCount` and sets `stats.lastWornAt` on each item (in one transaction or with idempotent updates).
+Index: `{ userId: 1, wornOn: -1, itemsKey: 1 }` unique, so the same clothes on the same day are one entry. After every change, `stats.wearCount` and `stats.lastWornAt` of the items are counted again from the entries. That needs no transaction (a local MongoDB has none) and repairs itself.
 
 ## 6. API contract (REST, base path `/api/v1`)
 
@@ -274,10 +282,12 @@ Conventions:
 | POST | `/recommendations` | Get outfits for an occasion | 201; 20/day/user on free plan; 422 if the wardrobe cannot make any outfit (does not use up the quota); 0–3 outfits; the AI takes 17 s at most |
 | GET | `/recommendations` | History | cursor pagination |
 | GET | `/recommendations/:id` | One result (items populated) | items deleted since then are left out, `isComplete: false` |
-| POST | `/recommendations/:id/feedback` | thumbs up/down, chosen index, comment |  |
-| POST | `/recommendations/:id/outfits/:index/swap` | Alternatives for one slot | body `{ slot }`; no LLM call (scorer only) |
-| POST | `/wearlogs` | Log a worn outfit | updates item stats |
-| GET | `/wearlogs` | Wear history |  |
+| POST | `/recommendations/:id/feedback` | Thumbs up/down, comment | body `{ rating?: { index, value: 1 \| -1 \| null }, comment? }`; null takes a rating back; returns the recommendation |
+| POST | `/recommendations/:id/outfits/:index/swap` | Alternatives for one piece | body `{ replace: itemId }`; the 5 best items; no LLM call (scorer only); 409 while the outfit is worn or a piece is gone |
+| PATCH | `/recommendations/:id/outfits/:index` | Swap a piece | body `{ replace, with }`; saves the outfit with new points, title and reason, without its rating; returns the recommendation |
+| POST | `/wearlogs` | Log a worn outfit | body `{ recommendationId, outfitIndex }`; for the day of the occasion if that is ahead, else today; safe to repeat; updates item stats |
+| GET | `/wearlogs` | Wear history | latest day first; cursor pagination |
+| DELETE | `/wearlogs/:id` | Undo | 204; counts the item stats again |
 
 ## 7. AI pipeline
 
@@ -342,7 +352,9 @@ POST /recommendations {text, date?, timeOfDay?, city?, setting?}
  4. SCORE      deterministic score 0..100 per outfit:
                  formality fit 30 | colour 20 (harmony, or 14 + 6 for a preferred colour on the clothes)
                  occasion tag match 15 | semantic similarity 15 (cosine 0.2–0.45 → 0–15)
-                 season/weather 10 | freshness (not worn recently, esp. same occasionType) 5 | user feedback 5
+                 season/weather 10 | freshness 5 (not worn within a week of the occasion, nor to the
+                 same occasionType within 60 days) | user feedback 5 (average rating of every two items worn together
+                 before; wearing counts as a thumbs up unless rated)
                  unknown (AI down, no ratings yet) → half of the points
                hard rules (never picked, and score = 0): shorts/slippers/track pants/sports shoes when
                formality ≥4; missing required slot; main colour in avoidColors; funeral + strong colours;
@@ -548,6 +560,11 @@ Differences from the original plan, with the reason for each.
 | Thumbs, "I'll wear this" and "Swap" come with S3.7 | Their endpoints are part of S3.7. Buttons that do nothing would not be true. |
 | The city of the profile is only sent when "More details" is open | It would otherwise change the season for a trip somewhere else, without anyone seeing why. |
 | Asking the same question again after a lost connection sends the same `Idempotency-Key` | The first try may have worked. It gives the answer then, and does not use up a second one of the day. |
+| `POST /wearlogs` takes the number of an outfit, not a list of items | The clothes, the day and the occasion come from the saved answer. The client cannot send wrong or foreign ones. |
+| "I'll wear this" can be undone (`DELETE /wearlogs/:id`) | One wrong tap would otherwise change later suggestions. |
+| "Worn recently" is judged around the day of the occasion, before and after it | People plan ahead: what they wear on Friday should not come up for Saturday either. |
+| A swap names the piece, not the slot, and is saved with a second request | An outfit can have two accessories. The new title and reason come from our code, because the old ones may be about the piece that is gone. |
+| Ratings live on the outfit, and there is no `chosenIndex` | A swap makes it a different outfit, so the rating must go. What was chosen is in the wear history. |
 | Our code writes `missingAdvice`, not the AI | Code knows for certain what somebody owns. |
 | An answer can have no outfits | With nothing but slippers for a wedding, an honest sentence is better than an error or a bad outfit. |
 | Every AI step has its own time limit; there is no shared 20 s timer | Together they cannot take longer than 17 s, and there is nothing to cancel across steps. |

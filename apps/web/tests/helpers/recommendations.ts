@@ -12,6 +12,8 @@ export const outfit = (changes: Partial<Outfit> = {}): Outfit => ({
   title: 'Classic festive',
   reason: 'The white shirt and black trousers are dressy enough for a hall.',
   score: 80,
+  rating: null,
+  worn: null,
   scoreBreakdown: {
     formality: 30,
     color: 12,

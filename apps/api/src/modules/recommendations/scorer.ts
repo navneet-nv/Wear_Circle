@@ -2,21 +2,20 @@ import { SCORE_POINTS, type ParsedOccasion, type ScorePart, type Slot } from '@w
 import { isOneOf, namesColor, outfitColorScore } from './color.ts';
 import { isRuledOut } from './item-rules.ts';
 import { isFestive, isTaggedFor } from './occasion-traits.ts';
-import { categoryIn, mainItems, shoesSuit, type Outfit } from './outfit.ts';
+import { categoryIn, layerSuits, mainItems, shoesSuit, type Outfit } from './outfit.ts';
 import type { CandidateItem } from './retrieval.ts';
 
 export type Score = { total: number; breakdown: Record<ScorePart, number> };
 
 export type ScoreContext = {
-  now: Date;
-  /** IDs of items worn to the same type of occasion in the last 60 days. */
+  /** IDs of items worn within a week of the occasion, before or after it. */
+  wornRecently: ReadonlySet<string>;
+  /** IDs of items worn to the same type of occasion within 60 days of it. */
   wornToSameOccasion: ReadonlySet<string>;
   /** Average rating, -1 to 1, of earlier outfits with both items. Keys come from `pairKey`. */
   pairRatings: ReadonlyMap<string, number>;
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const RECENT_DAYS = 7;
 const OUTSIDE_TARGET = 0.25;
 const PREFERRED_COLOR_SHARE = 0.3;
 const CLOTHES: Slot[] = ['top', 'bottom', 'one_piece'];
@@ -81,10 +80,9 @@ function seasonFit({ core, layer }: Outfit, season: ParsedOccasion['season']) {
   return 1 - clamp((warmest - 2) / 2);
 }
 
-function freshnessFit(items: CandidateItem[], { now, wornToSameOccasion }: ScoreContext) {
-  const isRecent = ({ stats: { lastWornAt } }: CandidateItem) =>
-    lastWornAt !== undefined && now.getTime() - lastWornAt.getTime() < RECENT_DAYS * DAY_MS;
-  return 1 - (share(items, isRecent) + share(items, ({ id }) => wornToSameOccasion.has(id))) / 2;
+function freshnessFit(items: CandidateItem[], { wornRecently, wornToSameOccasion }: ScoreContext) {
+  const shareIn = (ids: ReadonlySet<string>) => share(items, ({ id }) => ids.has(id));
+  return 1 - (shareIn(wornRecently) + shareIn(wornToSameOccasion)) / 2;
 }
 
 function feedbackFit(items: CandidateItem[], { pairRatings }: ScoreContext) {
@@ -107,6 +105,7 @@ function breaksRules(outfit: Outfit, occasion: ParsedOccasion) {
   const shoes = categoryIn(outfit, 'footwear');
   const garment = categoryIn(outfit, 'top') ?? categoryIn(outfit, 'one_piece');
   if (shoes && garment && !shoesSuit(shoes, garment)) return true;
+  if (layer && !layerSuits(layer.attributes.category, outfit)) return true;
   return [...core, ...(layer ? [layer] : []), ...accessories].some(({ attributes }) =>
     isRuledOut(attributes, occasion),
   );
