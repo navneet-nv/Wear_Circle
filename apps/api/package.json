@@ -13,6 +13,7 @@
     "test": "vitest run",
     "eval": "vitest run tests/evals",
     "eval:live": "node --env-file-if-exists=.env tests/evals/live.ts",
+    "load:server": "node tests/load/server.ts",
     "ai:smoke": "node --env-file-if-exists=.env src/scripts/ai-smoke.ts",
     "reco:debug": "node --env-file-if-exists=.env src/scripts/reco-debug.ts",
     "stats": "node --env-file-if-exists=.env src/scripts/stats.ts",
