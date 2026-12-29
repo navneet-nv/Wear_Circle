@@ -1,4 +1,4 @@
-import { UpdateMeSchema, type Me, type UpdateMe, type WardrobeSection } from '@wearwise/shared';
+import { UpdateMeSchema, type Me, type UpdateMe, type WardrobeSection } from '@wearcircle/shared';
 import { z } from 'zod';
 
 export type ProfileFormValues = {

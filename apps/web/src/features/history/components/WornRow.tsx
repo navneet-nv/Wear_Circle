@@ -1,4 +1,4 @@
-import type { WearLog } from '@wearwise/shared';
+import type { WearLog } from '@wearcircle/shared';
 import { Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';

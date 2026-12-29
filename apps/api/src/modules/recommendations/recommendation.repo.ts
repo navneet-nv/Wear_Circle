@@ -1,4 +1,4 @@
-import type { ListRecommendationsQuery, Rating, RecommendRequest } from '@wearwise/shared';
+import type { ListRecommendationsQuery, Rating, RecommendRequest } from '@wearcircle/shared';
 import mongoose, { type QueryFilter } from 'mongoose';
 import { decodeCursor, encodeCursor } from '../../lib/cursor.ts';
 import type { Suggestion } from './engine.ts';

@@ -1,4 +1,4 @@
-import { listWords, OUTFITS_PER_ANSWER, type ParsedOccasion, type Slot } from '@wearwise/shared';
+import { listWords, OUTFITS_PER_ANSWER, type ParsedOccasion, type Slot } from '@wearcircle/shared';
 import type { Coverage } from './candidate-pools.ts';
 import { styleWord } from './style-words.ts';
 

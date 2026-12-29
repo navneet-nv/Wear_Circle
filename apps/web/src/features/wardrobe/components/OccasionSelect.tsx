@@ -1,4 +1,4 @@
-import { OCCASION_TYPES, type OccasionType } from '@wearwise/shared';
+import { OCCASION_TYPES, type OccasionType } from '@wearcircle/shared';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { toWords } from '../labels';
 

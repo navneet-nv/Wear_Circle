@@ -1,4 +1,4 @@
-import { SLOTS, type ParsedOccasion, type Slot } from '@wearwise/shared';
+import { SLOTS, type ParsedOccasion, type Slot } from '@wearcircle/shared';
 import { Types } from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLogger } from '../../src/lib/logger.ts';

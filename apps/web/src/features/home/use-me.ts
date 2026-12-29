@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { MeSchema } from '@wearwise/shared';
+import { MeSchema } from '@wearcircle/shared';
 import { useApiClient } from '@/lib/api-client-context';
 
 export const ME_KEY = ['me'] as const;

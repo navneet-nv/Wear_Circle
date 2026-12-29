@@ -1,4 +1,4 @@
-import { CURRENT_POLICY, type Me, type ProblemDetails } from '@wearwise/shared';
+import { CURRENT_POLICY, type Me, type ProblemDetails } from '@wearcircle/shared';
 
 export const API_URL = 'http://api.test/api/v1';
 
@@ -13,7 +13,7 @@ export const me: Me = {
 };
 
 export const problem = (status: number, detail: string): ProblemDetails => ({
-  type: 'urn:wearwise:problem:test',
+  type: 'urn:wearcircle:problem:test',
   title: 'Test problem',
   status,
   detail,

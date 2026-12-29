@@ -1,4 +1,4 @@
-import { ITEM_RECOVERY_DAYS } from '@wearwise/shared';
+import { ITEM_RECOVERY_DAYS } from '@wearcircle/shared';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { DataExportSchema, dateInIndia } from '@wearwise/shared';
+import { DataExportSchema, dateInIndia } from '@wearcircle/shared';
 import { toast } from 'sonner';
 import { useApiClient } from '@/lib/api-client-context';
 import { saveFile } from '@/lib/save-file';
@@ -13,7 +13,7 @@ export function useExportData() {
       api.request('/me/export', { schema: DataExportSchema, timeoutMs: TIMEOUT_MS }),
     onSuccess: (data) => {
       const text = JSON.stringify(data, null, 2);
-      saveFile(`wearwise-${dateInIndia(new Date())}.json`, text, 'application/json');
+      saveFile(`wearcircle-${dateInIndia(new Date())}.json`, text, 'application/json');
       toast.success('Your data is in your downloads');
     },
     onError: (error) => toast.error(error.message),

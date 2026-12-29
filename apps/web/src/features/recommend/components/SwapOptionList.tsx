@@ -1,4 +1,4 @@
-import type { Item } from '@wearwise/shared';
+import type { Item } from '@wearcircle/shared';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ClothesPhoto } from '@/features/wardrobe/components/ClothesPhoto';

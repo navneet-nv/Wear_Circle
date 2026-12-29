@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Me, UpdateMe } from '@wearwise/shared';
+import type { Me, UpdateMe } from '@wearcircle/shared';
 import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';

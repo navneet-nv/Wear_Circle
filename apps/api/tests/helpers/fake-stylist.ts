@@ -1,4 +1,4 @@
-import type { ParsedOccasion } from '@wearwise/shared';
+import type { ParsedOccasion } from '@wearcircle/shared';
 import { createFakeProvider } from '../../src/ai/fake.ts';
 import {
   OUTFIT_RERANK_PROMPT,

@@ -1,4 +1,4 @@
-import type { ListWearLogsQuery, OccasionType } from '@wearwise/shared';
+import type { ListWearLogsQuery, OccasionType } from '@wearcircle/shared';
 import mongoose, { type QueryFilter, type Types } from 'mongoose';
 import { decodeCursor, encodeCursor } from '../../lib/cursor.ts';
 import type { WearStats } from '../items/item.repo.ts';

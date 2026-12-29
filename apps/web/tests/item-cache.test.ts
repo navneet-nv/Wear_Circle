@@ -1,5 +1,5 @@
 import { QueryClient, QueryObserver, type InfiniteData } from '@tanstack/react-query';
-import type { ItemPage } from '@wearwise/shared';
+import type { ItemPage } from '@wearcircle/shared';
 import { expect, it } from 'vitest';
 import { itemKeys } from '../src/features/wardrobe/api';
 import { addItem } from '../src/features/wardrobe/item-cache';

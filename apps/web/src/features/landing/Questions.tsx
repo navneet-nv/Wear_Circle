@@ -16,7 +16,7 @@ const QUESTIONS = [
   {
     question: 'Who can see my photos?',
     answer:
-      'Only you see them in WearWise. They are stored with Cloudinary, and OpenAI reads each one to describe the clothes. It does not train its models on them.',
+      'Only you see them in WearCircle. They are stored with Cloudinary, and OpenAI reads each one to describe the clothes. It does not train its models on them.',
   },
   {
     question: 'What if it gets something wrong?',

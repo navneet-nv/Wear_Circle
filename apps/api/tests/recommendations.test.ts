@@ -3,7 +3,7 @@ import {
   ProblemDetailsSchema,
   RecommendationPageSchema,
   RecommendationSchema,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { Types } from 'mongoose';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -117,7 +117,7 @@ describe('POST /recommendations', () => {
     await seedWardrobe(me, items);
     const res = await ask();
     expect(res.status).toBe(422);
-    expect(problem(res)).toMatchObject({ type: 'urn:wearwise:problem:wardrobe-incomplete' });
+    expect(problem(res)).toMatchObject({ type: 'urn:wearcircle:problem:wardrobe-incomplete' });
     expect(problem(res).detail).toContain(detail);
     expect(generateJson).not.toHaveBeenCalled();
   });

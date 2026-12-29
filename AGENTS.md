@@ -1,6 +1,6 @@
-# CLAUDE.md — Rules for the coding agent (WearWise)
+# CLAUDE.md — Rules for the coding agent (WearCircle)
 
-You are building **WearWise**, an AI wardrobe + outfit recommendation web app. Production quality matters: real users will upload private photos. Read this file at the start of every task.
+You are building **WearCircle**, an AI wardrobe + outfit recommendation web app. Production quality matters: real users will upload private photos. Read this file at the start of every task.
 
 ## Source of truth
 

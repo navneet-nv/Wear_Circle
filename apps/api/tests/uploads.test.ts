@@ -5,7 +5,7 @@ import {
   MeSchema,
   UploadSignatureSchema,
   type UploadSignature,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLogger } from '../src/lib/logger.ts';

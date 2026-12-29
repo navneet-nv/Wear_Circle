@@ -1,6 +1,6 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { ItemAnalysisSchema } from '@wearwise/shared';
+import { ItemAnalysisSchema } from '@wearcircle/shared';
 import { createOpenAiProvider } from '../ai/openai.ts';
 import { ITEM_ANALYSIS_PROMPT } from '../ai/prompts/item-analysis.v1.ts';
 import { parseAiEnv } from '../config/env.ts';

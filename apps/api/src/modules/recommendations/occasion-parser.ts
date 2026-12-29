@@ -3,7 +3,7 @@ import {
   ParsedOccasionSchema,
   type ParsedOccasion,
   type RecommendRequest,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { AiError } from '../../ai/ai-error.ts';
 import { OCCASION_PARSE_PROMPT, occasionMessage } from '../../ai/prompts/occasion-parse.v1.ts';
 import type { LLMProvider } from '../../ai/provider.ts';

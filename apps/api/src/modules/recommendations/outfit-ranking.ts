@@ -1,4 +1,4 @@
-import { OUTFITS_PER_ANSWER, type ParsedOccasion } from '@wearwise/shared';
+import { OUTFITS_PER_ANSWER, type ParsedOccasion } from '@wearcircle/shared';
 import { addAccessories, assembleOutfits, withLayers } from './assembler.ts';
 import type { Outfit } from './outfit.ts';
 import type { Candidates } from './retrieval.ts';

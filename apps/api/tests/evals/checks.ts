@@ -1,4 +1,4 @@
-import { SLOTS, type Category, type ItemAttributes, type Slot } from '@wearwise/shared';
+import { SLOTS, type Category, type ItemAttributes, type Slot } from '@wearcircle/shared';
 import type { Suggestion } from '../../src/modules/recommendations/engine.ts';
 import type { CandidateItem } from '../../src/modules/recommendations/retrieval.ts';
 import type { Scenario } from './scenarios.ts';

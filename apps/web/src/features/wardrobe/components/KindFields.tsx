@@ -1,4 +1,4 @@
-import { CATEGORIES, SLOTS } from '@wearwise/shared';
+import { CATEGORIES, SLOTS } from '@wearcircle/shared';
 import { useFormContext, useWatch } from 'react-hook-form';
 import type { ItemFormValues } from '../item-form';
 import { SLOT_LABELS, toWords } from '../labels';

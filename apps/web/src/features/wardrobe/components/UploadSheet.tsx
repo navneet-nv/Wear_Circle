@@ -131,7 +131,7 @@ export function UploadSheet({ isOpen, onClose, uploads, queue }: Props) {
             <div className="border-t p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
               {active > 0 && (
                 <p className="mb-3 text-muted-foreground">
-                  Keep WearWise open until everything is added.
+                  Keep WearCircle open until everything is added.
                 </p>
               )}
               <SheetClose asChild>

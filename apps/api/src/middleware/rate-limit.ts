@@ -38,7 +38,7 @@ export function istDay(now: Date): { day: string; endsAt: Date } {
 type RateLimiterOptions = { redis: Redis; logger: Logger; prefix?: string; now?: () => Date };
 
 export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
-  const { redis, logger, prefix = 'wearwise', now = () => new Date() } = options;
+  const { redis, logger, prefix = 'wearcircle', now = () => new Date() } = options;
 
   async function countUse(key: string, expiresAt: Date): Promise<number> {
     // One transaction, so a crash can never leave a counter that does not expire

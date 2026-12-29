@@ -1,4 +1,4 @@
-import { dateInIndia, ItemAttributesSchema } from '@wearwise/shared';
+import { dateInIndia, ItemAttributesSchema } from '@wearcircle/shared';
 import { Types } from 'mongoose';
 import { ItemModel } from '../../src/modules/items/item.model.ts';
 import { RecommendationModel } from '../../src/modules/recommendations/recommendation.model.ts';
@@ -101,4 +101,4 @@ async function seed(): Promise<void> {
   }
 }
 
-await startFullStack({ name: 'wearwise-load', port: 4200, withoutAddressLimit: true, seed });
+await startFullStack({ name: 'wearcircle-load', port: 4200, withoutAddressLimit: true, seed });

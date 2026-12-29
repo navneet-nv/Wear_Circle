@@ -1,4 +1,4 @@
-import type { ParsedOccasion } from '@wearwise/shared';
+import type { ParsedOccasion } from '@wearcircle/shared';
 import { isFestive } from './occasion-traits.ts';
 
 /** One word for how people dress for an occasion: "festive", "formal", "smart" or "casual". */

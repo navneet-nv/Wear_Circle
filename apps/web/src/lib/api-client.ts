@@ -1,4 +1,4 @@
-import { ProblemDetailsSchema, type ProblemDetails } from '@wearwise/shared';
+import { ProblemDetailsSchema, type ProblemDetails } from '@wearcircle/shared';
 import type { z } from 'zod';
 
 const TIMEOUT_MS = 15_000;
@@ -70,7 +70,10 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         // The caller cancelled on purpose (e.g. left the page): not a failure to report
         if (signal?.aborted) throw error;
         if (timeout.aborted) throw new ApiError('This is taking too long. Please try again.', 0);
-        throw new ApiError('We could not reach WearWise. Check your connection and try again.', 0);
+        throw new ApiError(
+          'We could not reach WearCircle. Check your connection and try again.',
+          0,
+        );
       }
 
       if (!response.ok) throw await toApiError(response);

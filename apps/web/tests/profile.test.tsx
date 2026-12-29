@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import type { Me, UpdateMe } from '@wearwise/shared';
+import type { Me, UpdateMe } from '@wearcircle/shared';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -78,7 +78,7 @@ const title = (name: string) => screen.findByRole('heading', { level: 1, name })
 describe('the welcome steps', () => {
   it('save each step and end in the wardrobe', async () => {
     const { address } = visit('/app/welcome');
-    await title('Welcome to WearWise');
+    await title('Welcome to WearCircle');
     expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
     await userEvent.clear(screen.getByLabelText('Your name'));
     await userEvent.type(screen.getByLabelText('Your name'), ' Asha R ');
@@ -111,7 +111,7 @@ describe('the welcome steps', () => {
 
   it('can be skipped, and saves nothing but that', async () => {
     visit('/app/welcome');
-    await title('Welcome to WearWise');
+    await title('Welcome to WearCircle');
     await press('Skip for now');
     expect(await screen.findByText('Home')).toBeInTheDocument();
     expect(sent).toEqual([{ onboardingCompleted: true }]);
@@ -119,18 +119,18 @@ describe('the welcome steps', () => {
 
   it('go back without losing anything', async () => {
     visit('/app/welcome');
-    await title('Welcome to WearWise');
+    await title('Welcome to WearCircle');
     await pick('radio', 'Menswear');
     await press('Continue');
     await title('What is your style?');
     await press('Back');
-    await title('Welcome to WearWise');
+    await title('Welcome to WearCircle');
     expect(screen.getByRole('radio', { name: 'Menswear' })).toBeChecked();
   });
 
   it('need a name', async () => {
     visit('/app/welcome');
-    await title('Welcome to WearWise');
+    await title('Welcome to WearCircle');
     await userEvent.clear(screen.getByLabelText('Your name'));
     await press('Continue');
     expect(await screen.findByText('Please tell us what to call you.')).toBeInTheDocument();
@@ -154,10 +154,10 @@ describe('the welcome steps', () => {
       ),
     );
     visit('/app/welcome');
-    await title('Welcome to WearWise');
+    await title('Welcome to WearCircle');
     await press('Continue');
     expect(await screen.findByText('Could not save.')).toBeInTheDocument();
-    expect(await title('Welcome to WearWise')).toBeInTheDocument();
+    expect(await title('Welcome to WearCircle')).toBeInTheDocument();
   });
 
   it.each(['0', '9', 'abc'])('understand the address step=%s', async (step) => {

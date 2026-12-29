@@ -1,4 +1,4 @@
-import { CURRENT_POLICY, type DataExport, type Me, type UpdateMe } from '@wearwise/shared';
+import { CURRENT_POLICY, type DataExport, type Me, type UpdateMe } from '@wearcircle/shared';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -110,7 +110,7 @@ describe('agreeing to the privacy policy', () => {
   it('is part of the first welcome step, which cannot be jumped over', async () => {
     current = { ...me, onboardingCompletedAt: null, consent: null };
     visit('/app/welcome?step=3');
-    await title('Welcome to WearWise');
+    await title('Welcome to WearCircle');
     await press('Skip for now');
     expect(screen.getByText(/Please agree first/)).toBeInTheDocument();
     await press('Continue');
@@ -121,7 +121,7 @@ describe('agreeing to the privacy policy', () => {
     await title('What is your style?');
     expect(sent).toEqual([expect.objectContaining({ name: 'Asha', ...agreement })]);
     await press('Back');
-    await title('Welcome to WearWise');
+    await title('Welcome to WearCircle');
     expect(screen.queryByRole('checkbox', { name: /18 or older/ })).not.toBeInTheDocument();
   });
 
@@ -129,7 +129,7 @@ describe('agreeing to the privacy policy', () => {
     current = { ...me, onboardingCompletedAt: null, consent: null };
     // The home page sends new users there, without asking twice
     const { address } = visit('/app');
-    await title('Welcome to WearWise');
+    await title('Welcome to WearCircle');
     await userEvent.click(box());
     await press('Skip for now');
     await title('Hello, Asha');
@@ -177,7 +177,7 @@ describe('downloading the data', () => {
     await press('Download my data');
     expect(await screen.findByText('Your data is in your downloads')).toBeInTheDocument();
     expect(saved).toHaveLength(1);
-    expect(saved[0]?.name).toMatch(/^wearwise-\d{4}-\d\d-\d\d\.json$/);
+    expect(saved[0]?.name).toMatch(/^wearcircle-\d{4}-\d\d-\d\d\.json$/);
     expect(JSON.parse((await saved[0]?.content) ?? '')).toEqual(data);
   });
 
@@ -264,7 +264,7 @@ describe('deleting the account', () => {
   });
 
   it('goes on when an earlier try had worked after all', async () => {
-    const closed = { ...problem(403, 'Closed.'), type: 'urn:wearwise:problem:account-deleted' };
+    const closed = { ...problem(403, 'Closed.'), type: 'urn:wearcircle:problem:account-deleted' };
     answerWith(() => HttpResponse.json(closed, { status: 403 }));
     await userEvent.type(await open(), 'DELETE');
     await userEvent.click(confirm());
@@ -279,7 +279,7 @@ describe('the public pages', () => {
   it.each([
     ['/privacy', 'Privacy'],
     ['/terms', 'Terms'],
-    ['/delete-account', 'Delete your WearWise account'],
+    ['/delete-account', 'Delete your WearCircle account'],
     ['/delete-account?done', 'Your account is closed'],
   ])('%s opens without an account and links to the others', async (address, name) => {
     visit(address);

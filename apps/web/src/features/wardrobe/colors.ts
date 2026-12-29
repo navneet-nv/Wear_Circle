@@ -1,4 +1,4 @@
-import type { Color } from '@wearwise/shared';
+import type { Color } from '@wearcircle/shared';
 
 /** The names are what the AI calls these colours; the filter matches whole words in them. */
 export const COLORS = [

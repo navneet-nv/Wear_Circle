@@ -9,7 +9,7 @@ import {
   type ItemAttributes,
   type ItemFailureReason,
   type ItemStatus,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { model, Schema, type Types } from 'mongoose';
 
 export type ItemImage = {

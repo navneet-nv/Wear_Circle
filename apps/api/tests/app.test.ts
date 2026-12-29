@@ -3,7 +3,7 @@ import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { ProblemDetailsSchema } from '@wearwise/shared';
+import { ProblemDetailsSchema } from '@wearcircle/shared';
 import { createLogger } from '../src/lib/logger.ts';
 import { createErrorHandler } from '../src/middleware/error-handler.ts';
 import { requestId } from '../src/middleware/request-id.ts';
@@ -96,10 +96,10 @@ describe('request ID', () => {
 
 describe('browser security', () => {
   const app = testApp({
-    WEB_PREVIEW_ORIGIN_PATTERN: String.raw`^https://wearwise-[a-z0-9-]+\.vercel\.app$`,
+    WEB_PREVIEW_ORIGIN_PATTERN: String.raw`^https://wearcircle-[a-z0-9-]+\.vercel\.app$`,
   });
 
-  it.each(['http://localhost:5173', 'https://wearwise-git-main.vercel.app'])(
+  it.each(['http://localhost:5173', 'https://wearcircle-git-main.vercel.app'])(
     'allows %s',
     async (origin) => {
       const res = await request(app).get('/health').set('Origin', origin);
@@ -107,7 +107,7 @@ describe('browser security', () => {
     },
   );
 
-  it.each(['https://evil.example', 'https://wearwise-x.vercel.app.evil.example'])(
+  it.each(['https://evil.example', 'https://wearcircle-x.vercel.app.evil.example'])(
     'does not allow %s',
     async (origin) => {
       const res = await request(app).get('/health').set('Origin', origin);

@@ -79,7 +79,7 @@ export function AnswerPage() {
       {missingAdvice && <AdviceNote advice={missingAdvice} />}
       {engine.mode === 'fallback' && outfits.length > 0 && (
         <p className="max-w-2xl text-muted-foreground">
-          Our AI stylist was not available, so WearWise chose these by dress code, colours and
+          Our AI stylist was not available, so WearCircle chose these by dress code, colours and
           season.
         </p>
       )}

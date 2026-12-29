@@ -1,4 +1,4 @@
-import type { UploadSignature } from '@wearwise/shared';
+import type { UploadSignature } from '@wearcircle/shared';
 
 export type StoredPhoto = {
   publicId: string;

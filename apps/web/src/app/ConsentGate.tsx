@@ -1,4 +1,4 @@
-import { hasAgreed } from '@wearwise/shared';
+import { hasAgreed } from '@wearcircle/shared';
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { useMe } from '@/features/home/use-me';
@@ -7,7 +7,7 @@ import { ConsentPage } from '@/features/legal/pages/ConsentPage';
 /** The welcome steps ask themselves, and nobody has to agree to get or delete their data. */
 const OPEN = ['/app/welcome', '/app/profile'];
 
-/** Nobody uses WearWise without having agreed to the current text. Links work again afterwards. */
+/** Nobody uses WearCircle without having agreed to the current text. Links work again afterwards. */
 export function ConsentGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   // The page loads at the same time, because nearly everybody has agreed

@@ -1,5 +1,5 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
-import type { DeletedItems, Item, ItemPage } from '@wearwise/shared';
+import type { DeletedItems, Item, ItemPage } from '@wearcircle/shared';
 import { itemKeys } from './api';
 
 type ItemPages = InfiniteData<ItemPage, string | null>;

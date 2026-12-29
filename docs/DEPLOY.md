@@ -1,4 +1,4 @@
-# Deploying WearWise
+# Deploying WearCircle
 
 The API runs on Render and the web app on Vercel. Secrets live only in those dashboards and in local `.env` files.
 
@@ -43,7 +43,7 @@ The texts on `/privacy` and `/terms` are drafts written by the coding agent. The
 
 Whenever a new company gets data (Sentry, PostHog, an email service), add it to the list in `PrivacyPage.tsx` and do step 5 again.
 
-## API variables (Render → wearwise-api → Environment)
+## API variables (Render → wearcircle-api → Environment)
 
 | Variable | Value | Secret |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ Whenever a new company gets data (Sentry, PostHog, an email service), add it to 
 | `APP_ENV` | `prod` (from `render.yaml`) | |
 | `LOG_LEVEL` | `info` (from `render.yaml`) | |
 | `PORT` | Set by Render | |
-| `WEB_ORIGIN` | The Vercel URL, for example `https://wearwise.vercel.app` | |
+| `WEB_ORIGIN` | The Vercel URL, for example `https://wearcircle.vercel.app` | |
 | `WEB_PREVIEW_ORIGIN_PATTERN` | Optional. A regex for this project's preview URLs, starting with `^` and ending with `$` | |
 | `MONGODB_URI` | Atlas connection string ending in `/wearwise_prod` | Yes |
 | `CLERK_PUBLISHABLE_KEY` | Clerk → API keys | |
@@ -62,7 +62,7 @@ Whenever a new company gets data (Sentry, PostHog, an email service), add it to 
 | `OPENAI_API_KEY` | OpenAI platform → API keys | Yes |
 | `AI_VISION_MODEL`, `AI_TEXT_MODEL`, `AI_EMBEDDING_MODEL` | From `render.yaml` | |
 | `EMBEDDING_DIMS`, `AI_REASONING_EFFORT` | Optional, 768 and `none` by default | |
-| `REDIS_URL` | Filled in by Render from `wearwise-redis` | Yes |
+| `REDIS_URL` | Filled in by Render from `wearcircle-redis` | Yes |
 | `RUN_WORKER_IN_PROCESS` | `true` (from `render.yaml`) | |
 | `WORKER_CONCURRENCY` | Optional, 5 by default | |
 

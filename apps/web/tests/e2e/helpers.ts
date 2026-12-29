@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { crc32, deflateSync } from 'node:zlib';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
-import { CURRENT_POLICY, MeSchema } from '@wearwise/shared';
+import { CURRENT_POLICY, MeSchema } from '@wearcircle/shared';
 
 export const API = 'http://localhost:4100';
 

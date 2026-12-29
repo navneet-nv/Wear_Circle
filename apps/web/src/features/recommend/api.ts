@@ -8,7 +8,7 @@ import {
   type RecommendRequest,
   type Swap,
   type SwapOptions,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import type { ApiClient } from '@/lib/api-client';
 
 // The API answers within 17 seconds, even when the AI is at its slowest

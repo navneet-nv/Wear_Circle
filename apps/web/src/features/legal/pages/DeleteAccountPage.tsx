@@ -1,4 +1,4 @@
-import { ITEM_RECOVERY_DAYS } from '@wearwise/shared';
+import { ITEM_RECOVERY_DAYS } from '@wearcircle/shared';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { ContactAddress } from '../components/ContactAddress';
@@ -17,16 +17,16 @@ export function DeleteAccountPage() {
             not have to do anything. Temporary copies on our server are gone after 24 hours at the
             latest.
           </p>
-          <p>Thank you for trying WearWise. You are welcome back at any time.</p>
+          <p>Thank you for trying WearCircle. You are welcome back at any time.</p>
         </LegalSection>
       </LegalPage>
     );
   }
   return (
-    <LegalPage title="Delete your WearWise account">
+    <LegalPage title="Delete your WearCircle account">
       <LegalSection title="How to do it">
         <ol className="list-decimal space-y-1.5 pl-5">
-          <li>Open your profile in WearWise and sign in if it asks you to.</li>
+          <li>Open your profile in WearCircle and sign in if it asks you to.</li>
           <li>Choose “Delete my account” at the bottom.</li>
           <li>Type DELETE to confirm.</li>
         </ol>

@@ -1,4 +1,4 @@
-import type { Recommendation } from '@wearwise/shared';
+import type { Recommendation } from '@wearcircle/shared';
 import { useLayoutEffect, useRef } from 'react';
 import { ClothPanel } from '@/cloth/ClothPanel';
 import { clothFor, occasionFacts, occasionTitle } from '../occasion-view';

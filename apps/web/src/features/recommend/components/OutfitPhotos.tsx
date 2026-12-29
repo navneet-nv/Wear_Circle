@@ -1,4 +1,4 @@
-import type { Item } from '@wearwise/shared';
+import type { Item } from '@wearcircle/shared';
 import { Link } from 'react-router';
 import { ClothesPhoto } from '@/features/wardrobe/components/ClothesPhoto';
 import { itemPath } from '@/features/wardrobe/navigation';

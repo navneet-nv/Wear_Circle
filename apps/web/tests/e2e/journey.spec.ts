@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { DataExportSchema } from '@wearwise/shared';
+import { DataExportSchema } from '@wearcircle/shared';
 import { API, choosePhotos, expectNoAccessibilityProblems, newEmail, OUTFIT } from './helpers';
 
 test('from the first visit to a deleted account', async ({ page, request }) => {
@@ -14,7 +14,7 @@ test('from the first visit to a deleted account', async ({ page, request }) => {
   });
 
   await test.step('welcome steps, with consent', async () => {
-    await expect(page.getByRole('heading', { name: 'Welcome to WearWise' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome to WearCircle' })).toBeVisible();
     await expectNoAccessibilityProblems(page);
     await page.getByLabel('Your name').fill('Asha');
     await page.getByRole('button', { name: 'Continue' }).click();
@@ -70,7 +70,7 @@ test('from the first visit to a deleted account', async ({ page, request }) => {
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download my data' }).click();
     const file = await download;
-    expect(file.suggestedFilename()).toMatch(/^wearwise-.*\.json$/);
+    expect(file.suggestedFilename()).toMatch(/^wearcircle-.*\.json$/);
     const data = DataExportSchema.parse(JSON.parse(await readFile(await file.path(), 'utf8')));
     expect(data.account.name).toBe('Asha');
     expect(data.items).toHaveLength(3);

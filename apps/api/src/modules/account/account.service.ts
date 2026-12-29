@@ -1,4 +1,4 @@
-import type { DataExport } from '@wearwise/shared';
+import type { DataExport } from '@wearcircle/shared';
 import { purgeJob, PURGE_AFTER_MS, PURGE_AGAIN_AFTER_MS } from '../../jobs/account-purge.ts';
 import type { Queues } from '../../jobs/queues.ts';
 import type { Logger } from '../../lib/logger.ts';

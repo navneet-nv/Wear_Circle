@@ -1,4 +1,4 @@
-import { CURRENT_POLICY } from '@wearwise/shared';
+import { CURRENT_POLICY } from '@wearcircle/shared';
 import type { ReactNode } from 'react';
 import { Link, ScrollRestoration } from 'react-router';
 import { LegalLinks } from './LegalLinks';
@@ -18,7 +18,7 @@ export function LegalPage({ title, isAgreement = false, children }: Props) {
     <div className="mx-auto max-w-2xl px-4 pb-10 text-lg leading-relaxed">
       <header className="flex h-16 items-center">
         <Link to="/" className="display py-2 text-3xl text-primary">
-          WearWise
+          WearCircle
         </Link>
       </header>
       <main className="space-y-10 pt-6 pb-14">

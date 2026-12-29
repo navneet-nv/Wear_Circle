@@ -1,4 +1,4 @@
-import type { Color, ItemAttributes } from '@wearwise/shared';
+import type { Color, ItemAttributes } from '@wearcircle/shared';
 import { mentions, normalise } from './keywords.ts';
 
 type NamedColor = Pick<Color, 'name' | 'hex'>;

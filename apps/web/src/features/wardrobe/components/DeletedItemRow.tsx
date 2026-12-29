@@ -1,4 +1,4 @@
-import type { Item } from '@wearwise/shared';
+import type { Item } from '@wearcircle/shared';
 import { Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useRestoreItem } from '../hooks/use-item-actions';

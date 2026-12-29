@@ -4,7 +4,7 @@ import { PHOTO_CACHE } from './src/lib/photo-cache.ts';
 const DAY = 24 * 60 * 60;
 
 /**
- * What makes WearWise installable, and what the service worker may keep on the device.
+ * What makes WearCircle installable, and what the service worker may keep on the device.
  *
  * It keeps two things: the files of the app itself, and small photos of clothes. Answers of the API
  * are personal and change all the time, so no rule here may ever match them.
@@ -16,8 +16,8 @@ export const pwaOptions = {
   injectRegister: false,
   manifest: {
     id: '/app',
-    name: 'WearWise',
-    short_name: 'WearWise',
+    name: 'WearCircle',
+    short_name: 'WearCircle',
     description: 'Outfits for any occasion, made from clothes you already own.',
     lang: 'en',
     start_url: '/app',

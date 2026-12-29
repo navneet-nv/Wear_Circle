@@ -1,4 +1,4 @@
-import { SLOTS } from '@wearwise/shared';
+import { SLOTS } from '@wearcircle/shared';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent } from '@/components/ui/tabs';

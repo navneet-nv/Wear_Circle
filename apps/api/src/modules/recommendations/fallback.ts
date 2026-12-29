@@ -4,7 +4,7 @@ import {
   SCORE_POINTS,
   type ParsedOccasion,
   type ScorePart,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { isNeutral, isStrong } from './color.ts';
 import type { ScoredOutfit } from './outfit-ranking.ts';
 import { isTraditional } from './outfit.ts';

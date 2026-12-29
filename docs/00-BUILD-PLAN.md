@@ -1,10 +1,10 @@
-# WearWise — Build Pack (working name)
+# WearCircle — Build Pack
 
 An AI wardrobe assistant. You photograph the clothes, shoes and accessories you buy. Later you describe where you are going (“my friend’s brother’s wedding, evening, outdoor”), and the app picks complete outfits **only from clothes you actually own**, and explains why.
 
 This folder is the complete plan to design, build, test and launch the website in **13 days**, in **5 stages**. It is written so that a coding agent (Claude Code in VS Code, or Codex) can build it **one small task at a time**, and so that you (the owner) understand every decision.
 
-“WearWise” is a working name. Check domain + trademark availability before launch and rename freely (search-and-replace `WearWise` / `wearwise`).
+The app was called WearWise until 30 December 2026. Check that the domain and the trademark “WearCircle” are free before launch. The databases and the photo folder keep the first name, see section 13 of `02-ARCHITECTURE.md`.
 
 ## 1. What is in this pack
 
@@ -63,14 +63,14 @@ Finish with: summary of changes, how I can test it by hand, and a commit message
 ## 4. Day-0 checklist (accounts and tools — do this yourself)
 
 - [ ] Node.js **26 LTS** (use `nvm` / `fnm`), `pnpm` (via `corepack enable`), Git, VS Code, Docker Desktop (optional, for local MongoDB/Redis)
-- [ ] GitHub account + new **private** repo `wearwise`
+- [ ] GitHub account + new **private** repo `wearcircle`
 - [ ] **MongoDB Atlas** — free cluster in the **same region as the API** (Singapore `ap-southeast-1`, because Render’s nearest region to India is Singapore — DB and API must sit together or every query pays cross-region latency), database user, IP access list
 - [ ] **Clerk** — new application, enable Email + Google sign-in
 - [ ] **Cloudinary** — free account; note cloud name, API key, API secret
 - [ ] **OpenAI platform** — API key with prepaid credit (separate from a ChatGPT plan). Set a monthly spending limit. API data is not used for training by default.
 - [ ] **Render** — account (API, worker, Redis/Key Value)
 - [ ] **Vercel** — account (frontend)
-- [ ] **Sentry** — account, two projects: `wearwise-web` (React) and `wearwise-api` (Node)
+- [ ] **Sentry** — account, two projects: `wearcircle-web` (React) and `wearcircle-api` (Node)
 - [ ] **Better Stack** or **UptimeRobot** — uptime monitor (free)
 - [ ] Domain name (Cloudflare Registrar, Namecheap, or GoDaddy) — buy on Day 12 at the latest
 

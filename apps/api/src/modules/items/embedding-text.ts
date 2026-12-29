@@ -1,4 +1,4 @@
-import { FORMALITY, type ItemAttributes } from '@wearwise/shared';
+import { FORMALITY, type ItemAttributes } from '@wearcircle/shared';
 
 /** What an item means, in words. Its embedding is compared with that of an occasion. */
 export function embeddingText(attributes: ItemAttributes): string {

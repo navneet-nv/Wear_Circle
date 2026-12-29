@@ -40,4 +40,4 @@ pnpm --filter api load:server
 docker run --rm -v "${PWD}/load/k6:/k6" -e API=http://host.docker.internal:4200 -e DURATION=1m grafana/k6 run /k6/browse.js
 ```
 
-The server fills a database of its own, `wearwise-load`, and empties it at every start. Your own data is not touched.
+The server fills a database of its own, `wearcircle-load`, and empties it at every start. Your own data is not touched.

@@ -1,4 +1,4 @@
-import type { ItemAnalysis, ItemAttributes } from '@wearwise/shared';
+import type { ItemAnalysis, ItemAttributes } from '@wearcircle/shared';
 
 const clothing = (attributes: ItemAttributes): ItemAnalysis => ({
   isClothing: true,

@@ -1,4 +1,4 @@
-import { TIMES_OF_DAY } from '@wearwise/shared';
+import { TIMES_OF_DAY } from '@wearcircle/shared';
 import { useFormContext } from 'react-hook-form';
 import { PillOptions } from '@/components/form/PillOptions';
 import { Input } from '@/components/ui/input';

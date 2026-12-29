@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { RecommendRequest } from '@wearwise/shared';
+import type { RecommendRequest } from '@wearcircle/shared';
 import { useRef } from 'react';
 import { ApiError } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-context';
@@ -10,7 +10,7 @@ const MAX_CHECKS = 10;
 
 /** The API is still working on this very question: our connection broke, not the request. */
 const isStillWorking = (error: Error) =>
-  error instanceof ApiError && error.problem?.type === 'urn:wearwise:problem:request-in-progress';
+  error instanceof ApiError && error.problem?.type === 'urn:wearcircle:problem:request-in-progress';
 
 /**
  * Asks for outfits. Trying the same question again after a failure continues the first try, so a

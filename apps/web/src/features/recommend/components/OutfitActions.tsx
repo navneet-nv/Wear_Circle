@@ -1,4 +1,4 @@
-import type { Outfit, Rating } from '@wearwise/shared';
+import type { Outfit, Rating } from '@wearcircle/shared';
 import { Check, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';

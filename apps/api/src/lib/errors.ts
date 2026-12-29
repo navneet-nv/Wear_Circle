@@ -1,4 +1,4 @@
-import type { ProblemFieldError } from '@wearwise/shared';
+import type { ProblemFieldError } from '@wearcircle/shared';
 
 type AppErrorOptions = {
   status: number;

@@ -279,7 +279,7 @@ importers:
       '@types/supertest':
         specifier: ^7.2.1
         version: 7.2.1
-      '@wearwise/shared':
+      '@wearcircle/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       mongodb-memory-server:
@@ -315,7 +315,7 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
-      '@wearwise/shared':
+      '@wearcircle/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       browser-image-compression:

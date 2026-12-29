@@ -1,4 +1,4 @@
-import type { Item } from '@wearwise/shared';
+import type { Item } from '@wearcircle/shared';
 import { useId } from 'react';
 import { ClothesPhoto } from '@/features/wardrobe/components/ClothesPhoto';
 

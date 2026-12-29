@@ -1,4 +1,4 @@
-import type { Item } from '@wearwise/shared';
+import type { Item } from '@wearcircle/shared';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { ItemCard } from './ItemCard';

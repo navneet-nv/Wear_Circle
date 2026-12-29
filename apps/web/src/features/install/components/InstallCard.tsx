@@ -4,7 +4,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { acceptInstallOffer, useHasInstallOffer } from '../install-offer';
 import { countVisit, hasDeclined, rememberDeclined } from '../visits';
 
-/** Offers to put WearWise on the home screen: on phones, from the second visit, and only once. */
+/** Offers to put WearCircle on the home screen: on phones, from the second visit, and only once. */
 export function InstallCard() {
   const hasOffer = useHasInstallOffer();
   const isPhone = useMediaQuery('(pointer: coarse)');
@@ -26,7 +26,7 @@ export function InstallCard() {
     <section aria-labelledby="install-title" className="space-y-4 rounded-3xl border p-6">
       <div className="space-y-1">
         <h2 id="install-title" className="display text-3xl">
-          Keep WearWise on your phone
+          Keep WearCircle on your phone
         </h2>
         <p className="text-muted-foreground">It opens from your home screen, like any other app.</p>
       </div>

@@ -15,7 +15,7 @@ import { useDeleteAccount } from '../hooks/use-delete-account';
 
 const WORD = 'DELETE';
 
-/** The only thing in WearWise that cannot be undone, so it takes more than one tap. */
+/** The only thing in WearCircle that cannot be undone, so it takes more than one tap. */
 export function DeleteAccountDialog() {
   const [typed, setTyped] = useState('');
   const deletion = useDeleteAccount();

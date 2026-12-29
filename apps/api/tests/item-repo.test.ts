@@ -3,7 +3,7 @@ import {
   ListItemsQuerySchema,
   type ItemAttributes,
   type UpdateItem,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { Types } from 'mongoose';
 import { describe, expect, it } from 'vitest';
 import { ItemModel } from '../src/modules/items/item.model.ts';

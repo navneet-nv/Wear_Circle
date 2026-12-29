@@ -1,4 +1,4 @@
-import { dateInIndia, type Recommendation } from '@wearwise/shared';
+import { dateInIndia, type Recommendation } from '@wearcircle/shared';
 import { Check } from 'lucide-react';
 import { Link } from 'react-router';
 import { answerPath } from '@/features/recommend/navigation';

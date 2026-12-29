@@ -3,7 +3,7 @@ import { loadEnvOrExit } from '../config/load-env.ts';
 import { connectDb, disconnectDb } from '../lib/db.ts';
 import { collectStats } from '../modules/stats/stats.ts';
 
-// Numbers for the owner: how many people use WearWise, and how good the answers are. Only reads.
+// Numbers for the owner: how many people use WearCircle, and how good the answers are. Only reads.
 const print = (line = '') => process.stdout.write(`${line}\n`);
 
 const { values } = parseArgs({ options: { days: { type: 'string', default: '14' } } });
@@ -23,7 +23,7 @@ const { users, items, recommendations, ratings, worn } = await collectStats(
 );
 await disconnectDb();
 
-print(`\nWearWise, ${env.APP_ENV}: the last ${days} days\n`);
+print(`\nWearCircle, ${env.APP_ENV}: the last ${days} days\n`);
 row('Users', `${users.all} (${users.new} new)`);
 row('Asked for outfits', users.active);
 if (users.closing > 0) row('Accounts being deleted', users.closing);

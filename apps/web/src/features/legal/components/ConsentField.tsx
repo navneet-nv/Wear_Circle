@@ -35,7 +35,7 @@ export function ConsentField({ ref, isChecked, onChange, error }: Props) {
           <a href="/terms" target="_blank" className={LINK}>
             terms
           </a>
-          , and that WearWise uses my photos and texts to suggest outfits to me.
+          , and that WearCircle uses my photos and texts to suggest outfits to me.
         </span>
       </label>
       {error && <FieldError id={errorId}>{error}</FieldError>}

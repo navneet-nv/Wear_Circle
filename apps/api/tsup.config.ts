@@ -12,5 +12,5 @@ export default defineConfig({
   sourcemap: true,
   clean: true,
   // packages/shared is TypeScript source, so it is compiled into the bundle
-  noExternal: ['@wearwise/shared'],
+  noExternal: ['@wearcircle/shared'],
 });

@@ -1,4 +1,4 @@
-import type { OccasionType } from '@wearwise/shared';
+import type { OccasionType } from '@wearcircle/shared';
 import { Types } from 'mongoose';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadHistory } from '../../src/modules/recommendations/history.ts';

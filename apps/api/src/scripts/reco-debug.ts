@@ -4,7 +4,7 @@ import {
   RecommendRequestSchema,
   SLOTS,
   type ParsedOccasion,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { AiError } from '../ai/ai-error.ts';
 import { createOpenAiProvider } from '../ai/openai.ts';
 import { parseAiEnv, parseEnv } from '../config/env.ts';

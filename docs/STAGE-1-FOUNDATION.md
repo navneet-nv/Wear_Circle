@@ -28,7 +28,7 @@
 - Add Zod 4. Create `taxonomy.ts` (from architecture §4) and `schemas/user.ts` (`UserProfileSchema`, `UpdateMeSchema`) and `schemas/api.ts` (`ProblemDetailsSchema`, `PaginatedSchema(itemSchema)`).
 - Unit tests: taxonomy categories belong to exactly one slot; schemas reject unknown keys.
 
-**Done when:** web and api can `import { SLOTS } from '@wearwise/shared'` and tests pass.
+**Done when:** web and api can `import { SLOTS } from '@wearcircle/shared'` and tests pass.
 
 **Commit:** `feat(shared): add taxonomy and base schemas`
 
@@ -99,7 +99,7 @@
 
 **Do (agent writes config + docs; you click in dashboards):**
 
-- `render.yaml` blueprint: `wearwise-api` web service (build `pnpm install --frozen-lockfile && pnpm --filter api build`, start `node apps/api/dist/server.js`, health check `/ready`, region Singapore — closest to India, auto-deploy on `main`). Worker and Redis are added in Stage 2.
+- `render.yaml` blueprint: `wearcircle-api` web service (build `pnpm install --frozen-lockfile && pnpm --filter api build`, start `node apps/api/dist/server.js`, health check `/ready`, region Singapore — closest to India, auto-deploy on `main`). Worker and Redis are added in Stage 2.
 - Vercel project for `apps/web` (root directory `apps/web`, build `pnpm build`, SPA rewrite `/(.*) → /index.html` in `vercel.json`, security headers).
 - Atlas: production database `wearwise_prod`, separate dev database; network access for Render (Render egress IPs or 0.0.0.0/0 with strong credentials — document the choice).
 - Clerk: add production URLs; Sentry not yet.

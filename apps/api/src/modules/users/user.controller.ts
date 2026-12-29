@@ -1,4 +1,4 @@
-import { UpdateMeSchema } from '@wearwise/shared';
+import { UpdateMeSchema } from '@wearcircle/shared';
 import type { RequestHandler } from 'express';
 import { currentUser } from '../../middleware/require-user.ts';
 import { validated } from '../../middleware/validate.ts';

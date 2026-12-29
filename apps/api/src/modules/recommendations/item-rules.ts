@@ -5,7 +5,7 @@ import type {
   ParsedOccasion,
   Season,
   Slot,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { isOneOf, isStrong } from './color.ts';
 
 const NEVER_FORMAL: Category[] = ['shorts', 'track_pants', 'slippers', 'sports_shoes'];

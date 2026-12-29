@@ -1,4 +1,4 @@
-import { RecommendRequestSchema, type RecommendRequest } from '@wearwise/shared';
+import { RecommendRequestSchema, type RecommendRequest } from '@wearcircle/shared';
 
 export const RECOMMEND_PATH = '/app/recommend';
 export const answerPath = (id: string) => `${RECOMMEND_PATH}/${id}`;

@@ -8,7 +8,7 @@ import {
   type Item,
   type ItemAttributes,
   type UpdateItem,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'sonner';

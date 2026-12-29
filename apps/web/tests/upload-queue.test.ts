@@ -1,4 +1,4 @@
-import type { Item } from '@wearwise/shared';
+import type { Item } from '@wearcircle/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { countUploads, createUploadQueue } from '../src/features/wardrobe/upload-queue';
 import { ApiError } from '../src/lib/api-client';

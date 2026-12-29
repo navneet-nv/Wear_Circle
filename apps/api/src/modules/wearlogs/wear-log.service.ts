@@ -5,7 +5,7 @@ import {
   type ListWearLogsQuery,
   type WearLog,
   type WearLogPage,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { conflict, notFound } from '../../lib/errors.ts';
 import type { PhotoStorage } from '../../storage/photo-storage.ts';
 import { toItem } from '../items/item.mapper.ts';

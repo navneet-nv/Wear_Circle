@@ -9,7 +9,7 @@ import { openFresh } from '@/lib/open-fresh';
 const GOODBYE = '/delete-account?done';
 
 const isDeletedAlready = (error: unknown) =>
-  error instanceof ApiError && error.problem?.type === 'urn:wearwise:problem:account-deleted';
+  error instanceof ApiError && error.problem?.type === 'urn:wearcircle:problem:account-deleted';
 
 /** Closes the account, signs out, and shows what happens next. */
 export function useDeleteAccount() {

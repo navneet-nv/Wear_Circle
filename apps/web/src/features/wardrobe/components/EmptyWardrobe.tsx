@@ -17,8 +17,8 @@ export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
         <div className="space-y-3">
           <h2 className="display text-5xl sm:text-6xl">Add your first items</h2>
           <p className="max-w-md text-lg text-muted-foreground">
-            Take a photo of each piece you own. WearWise works out what it is, its colours and when
-            to wear it.
+            Take a photo of each piece you own. WearCircle works out what it is, its colours and
+            when to wear it.
           </p>
         </div>
         <Button

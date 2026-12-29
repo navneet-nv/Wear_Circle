@@ -25,7 +25,7 @@ export function ClosingCall({ ref, occasion, moving }: Props) {
         <LegalLinks className="closing-legal" />
       </div>
       <FlatLay occasion={occasion} />
-      <StretchWord moving={moving}>WearWise</StretchWord>
+      <StretchWord moving={moving}>WearCircle</StretchWord>
     </footer>
   );
 }

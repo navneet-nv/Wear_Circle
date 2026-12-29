@@ -1,4 +1,4 @@
-import { MeSchema } from '@wearwise/shared';
+import { MeSchema } from '@wearcircle/shared';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { UserModel } from '../src/modules/users/user.model.ts';

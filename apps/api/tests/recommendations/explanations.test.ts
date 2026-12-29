@@ -1,4 +1,4 @@
-import { OUTFIT_REASON_MAX, OUTFIT_TITLE_MAX, SLOTS, type Slot } from '@wearwise/shared';
+import { OUTFIT_REASON_MAX, OUTFIT_TITLE_MAX, SLOTS, type Slot } from '@wearcircle/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { Coverage } from '../../src/modules/recommendations/candidate-pools.ts';
 import { explainWithoutAi } from '../../src/modules/recommendations/fallback.ts';

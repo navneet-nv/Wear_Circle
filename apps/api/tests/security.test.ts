@@ -4,7 +4,7 @@ import {
   ProblemDetailsSchema,
   RecommendationSchema,
   WearLogSchema,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import type { Router } from 'express';
 import request from 'supertest';
 import { expect, describe, it } from 'vitest';

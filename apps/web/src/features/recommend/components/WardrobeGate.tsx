@@ -15,7 +15,7 @@ export function WardrobeGate({ gap }: { gap: string }) {
       <div className="max-w-md space-y-3">
         <h1 className="display text-5xl sm:text-6xl">Almost ready for outfit ideas</h1>
         <p className="text-lg text-muted-foreground">
-          Add {gap} first. Then WearWise can put outfits together from what you own.
+          Add {gap} first. Then WearCircle can put outfits together from what you own.
         </p>
       </div>
       <Button asChild size="lg" className="h-12 rounded-full px-6 text-lg">

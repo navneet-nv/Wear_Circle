@@ -1,4 +1,4 @@
-import type { ItemAttributes, ParsedOccasion } from '@wearwise/shared';
+import type { ItemAttributes, ParsedOccasion } from '@wearcircle/shared';
 import type { WearableItem } from '../items/item-candidates.repo.ts';
 import type { ItemDoc } from '../items/item.model.ts';
 import { accessoryFits } from './assembler.ts';

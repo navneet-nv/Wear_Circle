@@ -3,7 +3,7 @@ import {
   OUTFIT_TITLE_MAX,
   OUTFITS_PER_ANSWER,
   type ParsedOccasion,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { z } from 'zod';
 import {
   OUTFIT_RERANK_PROMPT,

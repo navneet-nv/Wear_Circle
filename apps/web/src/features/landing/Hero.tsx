@@ -34,7 +34,7 @@ export function Hero({ ref, occasion, onPick, onLand, announce }: Props) {
           ))}
         </h1>
         <p className="hero-intro" data-dye>
-          Photograph your clothes and say where you are going. WearWise makes the outfit from what
+          Photograph your clothes and say where you are going. WearCircle makes the outfit from what
           you own.
         </p>
         <ChoicePills

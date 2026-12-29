@@ -1,4 +1,4 @@
-import type { OccasionType } from '@wearwise/shared';
+import type { OccasionType } from '@wearcircle/shared';
 import * as wearLogRepo from '../wearlogs/wear-log.repo.ts';
 import type { RecommendationDoc } from './recommendation.model.ts';
 import * as recommendationRepo from './recommendation.repo.ts';

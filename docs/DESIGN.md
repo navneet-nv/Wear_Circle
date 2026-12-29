@@ -1,4 +1,4 @@
-# WearWise design
+# WearCircle design
 
 ## The idea
 

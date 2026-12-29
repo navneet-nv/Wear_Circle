@@ -9,7 +9,7 @@ import {
   type ParsedOccasion,
   type RecommendRequest,
   type TimeOfDay,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { mentions, normalise } from './keywords.ts';
 import { seasonAtPlace, seasonInIndia } from './season.ts';
 

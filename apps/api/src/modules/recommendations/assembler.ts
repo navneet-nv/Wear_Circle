@@ -1,4 +1,4 @@
-import type { Category, ParsedOccasion } from '@wearwise/shared';
+import type { Category, ParsedOccasion } from '@wearcircle/shared';
 import { outfitColorScore } from './color.ts';
 import { isFestive, isTaggedFor } from './occasion-traits.ts';
 import { categoryIn, isTraditional, layerSuits, mainItems, type Outfit } from './outfit.ts';

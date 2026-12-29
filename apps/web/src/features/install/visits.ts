@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-const VISITS = 'wearwise.visits';
-const DECLINED = 'wearwise.install-declined';
+const VISITS = 'wearcircle.visits';
+const DECLINED = 'wearcircle.install-declined';
 /** Coming back sooner than this is still the same visit. */
 const BREAK = 30 * 60 * 1000;
 

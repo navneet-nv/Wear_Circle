@@ -1,4 +1,4 @@
-import { UpdateItemSchema, type Color } from '@wearwise/shared';
+import { UpdateItemSchema, type Color } from '@wearcircle/shared';
 import { describe, expect, it } from 'vitest';
 import { addColor, makeMainColor, removeColor } from '../src/features/wardrobe/colors';
 import {

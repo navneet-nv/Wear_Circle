@@ -28,7 +28,7 @@ export type Idempotency = (scope: string) => RequestHandler;
 type IdempotencyOptions = { redis: Redis; logger: Logger; prefix?: string };
 
 export function createIdempotency(options: IdempotencyOptions): Idempotency {
-  const { redis, logger, prefix = 'wearwise' } = options;
+  const { redis, logger, prefix = 'wearcircle' } = options;
 
   async function claim(key: string, bodyHash: string): Promise<IdempotencyRecord | 'claimed'> {
     const running: IdempotencyRecord = { state: 'running', bodyHash };

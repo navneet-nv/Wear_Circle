@@ -1,4 +1,4 @@
-import type { OccasionType, ParsedOccasion } from '@wearwise/shared';
+import type { OccasionType, ParsedOccasion } from '@wearcircle/shared';
 import type { ClothName } from '@/cloth/cloths';
 import { toWords } from '@/features/wardrobe/labels';
 

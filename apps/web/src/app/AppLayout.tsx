@@ -18,7 +18,7 @@ export function AppLayout() {
       </a>
       <header className="flex h-16 items-center justify-between px-4 md:col-span-2 md:px-6">
         <Link to="/app" viewTransition className="display py-2 text-3xl text-primary">
-          WearWise
+          WearCircle
         </Link>
         <UserButton />
       </header>

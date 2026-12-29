@@ -1,4 +1,4 @@
-import type { Item, ItemAttributes } from '@wearwise/shared';
+import type { Item, ItemAttributes } from '@wearcircle/shared';
 
 const attributes: ItemAttributes = {
   name: 'Navy cotton kurta',

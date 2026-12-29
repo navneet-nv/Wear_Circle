@@ -4,7 +4,7 @@ import {
   ListItemsQuerySchema,
   ReanalyseQuerySchema,
   UpdateItemSchema,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import type { RequestHandler } from 'express';
 import { currentUser } from '../../middleware/require-user.ts';
 import { validated } from '../../middleware/validate.ts';

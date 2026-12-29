@@ -1,4 +1,4 @@
-import { SLOTS } from '@wearwise/shared';
+import { SLOTS } from '@wearcircle/shared';
 import { useEffect, useRef } from 'react';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SLOT_LABELS } from '../labels';

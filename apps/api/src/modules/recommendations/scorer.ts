@@ -1,4 +1,4 @@
-import { SCORE_POINTS, type ParsedOccasion, type ScorePart, type Slot } from '@wearwise/shared';
+import { SCORE_POINTS, type ParsedOccasion, type ScorePart, type Slot } from '@wearcircle/shared';
 import { isOneOf, namesColor, outfitColorScore } from './color.ts';
 import { isRuledOut } from './item-rules.ts';
 import { isFestive, isTaggedFor } from './occasion-traits.ts';

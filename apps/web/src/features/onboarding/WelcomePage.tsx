@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Me, UpdateMe } from '@wearwise/shared';
+import type { Me, UpdateMe } from '@wearcircle/shared';
 import { Plus } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -25,7 +25,7 @@ import { useOpenUploads } from '@/features/wardrobe/hooks/use-open-uploads';
 import { WARDROBE_PATH } from '@/features/wardrobe/navigation';
 
 const STEPS: { cloth: ClothName; title: string }[] = [
-  { cloth: 'haldi', title: 'Welcome to WearWise' },
+  { cloth: 'haldi', title: 'Welcome to WearCircle' },
   { cloth: 'mehndi', title: 'What is your style?' },
   { cloth: 'reception', title: 'Add your first clothes' },
 ];
@@ -141,7 +141,7 @@ function Steps({ me }: { me: Me }) {
           {isLast && (
             <>
               <p className="text-lg">
-                Take a photo of each piece. WearWise works out what it is. A top, a bottom and a
+                Take a photo of each piece. WearCircle works out what it is. A top, a bottom and a
                 pair of shoes are enough for the first outfit.
               </p>
               <Button

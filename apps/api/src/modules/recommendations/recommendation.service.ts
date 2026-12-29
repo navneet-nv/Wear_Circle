@@ -8,7 +8,7 @@ import {
   type SendFeedback,
   type Swap,
   type SwapOptions,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import type { LLMProvider } from '../../ai/provider.ts';
 import { AppError, conflict, notFound } from '../../lib/errors.ts';
 import type { Logger } from '../../lib/logger.ts';

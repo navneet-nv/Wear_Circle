@@ -1,4 +1,4 @@
-import type { UpdateMe } from '@wearwise/shared';
+import type { UpdateMe } from '@wearcircle/shared';
 import mongoose from 'mongoose';
 import type { AuthProfile } from '../../auth/auth-provider.ts';
 import { UserModel, type UserDoc } from './user.model.ts';

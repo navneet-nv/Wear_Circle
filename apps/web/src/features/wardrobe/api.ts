@@ -9,7 +9,7 @@ import {
   type ItemSummary,
   type ListItemsQuery,
   type UpdateItem,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { z } from 'zod';
 import type { ApiClient } from '@/lib/api-client';
 

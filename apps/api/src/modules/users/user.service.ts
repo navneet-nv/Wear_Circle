@@ -1,4 +1,4 @@
-import type { Me, UpdateMe } from '@wearwise/shared';
+import type { Me, UpdateMe } from '@wearcircle/shared';
 import { mongo } from 'mongoose';
 import type { AuthProfile } from '../../auth/auth-provider.ts';
 import { notFound } from '../../lib/errors.ts';

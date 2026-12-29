@@ -1,4 +1,4 @@
-import type { Outfit } from '@wearwise/shared';
+import type { Outfit } from '@wearcircle/shared';
 import { ArrowLeftRight, X } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';

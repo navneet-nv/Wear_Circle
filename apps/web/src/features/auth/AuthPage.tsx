@@ -11,7 +11,7 @@ export function AuthPage({ cloth, title, children }: Props) {
       <header className="grid">
         <ClothPanel cloth={cloth} className="flex flex-col justify-between gap-6 p-5 sm:p-10">
           <Link to="/" className="display self-start py-2 text-3xl">
-            WearWise
+            WearCircle
           </Link>
           <h1
             data-calm

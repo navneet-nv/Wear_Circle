@@ -1,4 +1,4 @@
-import type { Item } from '@wearwise/shared';
+import type { Item } from '@wearcircle/shared';
 import { ApiError } from '@/lib/api-client';
 import { UploadError, type UploadStatus } from '@/lib/upload';
 

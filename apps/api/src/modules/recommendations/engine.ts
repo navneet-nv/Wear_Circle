@@ -4,7 +4,7 @@ import {
   type ParsedOccasion,
   type RecommendRequest,
   type UserProfile,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { AiError } from '../../ai/ai-error.ts';
 import { PROMPT_VERSION } from '../../ai/prompts/outfit-rerank.v1.ts';
 import type { LLMProvider } from '../../ai/provider.ts';

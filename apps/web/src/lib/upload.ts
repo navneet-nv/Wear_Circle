@@ -4,7 +4,7 @@ import {
   UploadSignatureSchema,
   type Item,
   type UploadSignature,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { ApiError, type ApiClient } from './api-client';
 import { compressPhoto } from './compress-photo';
 

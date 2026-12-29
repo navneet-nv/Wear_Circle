@@ -20,7 +20,7 @@ export function RequireAuth() {
     return (
       <div role="alert" className="space-y-2 p-6">
         <h1 className="display text-4xl">You are offline</h1>
-        <p>WearWise needs a connection to open your wardrobe. It continues when you are back.</p>
+        <p>WearCircle needs a connection to open your wardrobe. It continues when you are back.</p>
       </div>
     );
   }

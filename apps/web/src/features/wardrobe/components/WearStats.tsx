@@ -1,4 +1,4 @@
-import type { Item } from '@wearwise/shared';
+import type { Item } from '@wearcircle/shared';
 import { dayInWords, today } from '@/lib/days';
 
 export function WearStats({ stats }: { stats: Item['stats'] }) {

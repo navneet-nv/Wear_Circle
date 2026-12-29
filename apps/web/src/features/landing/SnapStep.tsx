@@ -9,7 +9,7 @@ export function SnapStep({ begun }: { begun: boolean }) {
       <div className="step-words">
         <h3 className="display">Snap</h3>
         <p>
-          Take a photo of anything you own. WearWise works out what it is, its colours and how
+          Take a photo of anything you own. WearCircle works out what it is, its colours and how
           dressy it is. You can correct anything.
         </p>
       </div>

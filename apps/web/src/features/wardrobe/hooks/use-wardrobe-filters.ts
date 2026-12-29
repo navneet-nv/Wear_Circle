@@ -1,4 +1,4 @@
-import { ListItemsQuerySchema } from '@wearwise/shared';
+import { ListItemsQuerySchema } from '@wearcircle/shared';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { z } from 'zod';

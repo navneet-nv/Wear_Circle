@@ -1,4 +1,4 @@
-import type { Item, Recommendation, Worn } from '@wearwise/shared';
+import type { Item, Recommendation, Worn } from '@wearcircle/shared';
 import type { RecommendationDoc } from './recommendation.model.ts';
 
 /** The public shape. Items that no longer exist are left out, and their outfit is incomplete. */

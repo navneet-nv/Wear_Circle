@@ -41,7 +41,7 @@ const countRatings = (value: number) => ({
 });
 
 /**
- * How WearWise is used since a day. Looks at all users, so no request may ever reach this: only the
+ * How WearCircle is used since a day. Looks at all users, so no request may ever reach this: only the
  * `stats` script does. It returns numbers, never who or what somebody wrote.
  */
 export async function collectStats(since: Date): Promise<Stats> {

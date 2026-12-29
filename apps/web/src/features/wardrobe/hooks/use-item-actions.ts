@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Item, UpdateItem } from '@wearwise/shared';
+import type { Item, UpdateItem } from '@wearcircle/shared';
 import { toast } from 'sonner';
 import { useApiClient } from '@/lib/api-client-context';
 import { deleteItem, itemKeys, reanalyseItem, restoreItem, updateItem } from '../api';

@@ -1,4 +1,4 @@
-import { SCORE_POINTS, type Outfit, type ParsedOccasion, type ScorePart } from '@wearwise/shared';
+import { SCORE_POINTS, type Outfit, type ParsedOccasion, type ScorePart } from '@wearcircle/shared';
 
 const LABELS: Partial<Record<ScorePart, string>> = {
   formality: 'Dress code',

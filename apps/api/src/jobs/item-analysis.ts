@@ -1,4 +1,4 @@
-import { ItemAnalysisSchema, type ItemFailureReason } from '@wearwise/shared';
+import { ItemAnalysisSchema, type ItemFailureReason } from '@wearcircle/shared';
 import { AiError } from '../ai/ai-error.ts';
 import { ITEM_ANALYSIS_PROMPT, PROMPT_VERSION } from '../ai/prompts/item-analysis.v1.ts';
 import type { LLMProvider } from '../ai/provider.ts';

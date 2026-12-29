@@ -12,7 +12,7 @@ export function LandingHeader({ paused, onTogglePause, following }: Props) {
   return (
     <header className="landing-header" data-following={following}>
       <Link to="/" className="display" data-dye>
-        WearWise
+        WearCircle
       </Link>
       <nav aria-label="Account">
         <button type="button" onClick={onTogglePause} aria-pressed={paused} data-dye>

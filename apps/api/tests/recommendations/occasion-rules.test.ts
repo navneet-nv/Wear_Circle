@@ -1,4 +1,4 @@
-import { ParsedOccasionSchema, type RecommendRequest } from '@wearwise/shared';
+import { ParsedOccasionSchema, type RecommendRequest } from '@wearcircle/shared';
 import { describe, expect, it } from 'vitest';
 import { parseWithRules } from '../../src/modules/recommendations/occasion-rules.ts';
 

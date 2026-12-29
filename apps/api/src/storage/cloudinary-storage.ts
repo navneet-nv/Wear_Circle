@@ -1,4 +1,4 @@
-import { PHOTO_FORMATS } from '@wearwise/shared';
+import { PHOTO_FORMATS } from '@wearcircle/shared';
 import { v2 as cloudinary } from 'cloudinary';
 import { z } from 'zod';
 import type { Env } from '../config/env.ts';

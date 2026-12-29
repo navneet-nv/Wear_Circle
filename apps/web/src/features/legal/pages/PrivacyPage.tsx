@@ -1,4 +1,4 @@
-import { ITEM_RECOVERY_DAYS } from '@wearwise/shared';
+import { ITEM_RECOVERY_DAYS } from '@wearcircle/shared';
 import { Link } from 'react-router';
 import { ContactAddress } from '../components/ContactAddress';
 import { LegalPage } from '../components/LegalPage';
@@ -103,9 +103,9 @@ export function PrivacyPage() {
 
       <LegalSection title="Who can see your photos">
         <p>
-          In WearWise, only you. Each photo has a long, random address. Somebody who has the exact
-          address could open the photo, so do not pass it on. The person who runs WearWise can reach
-          stored data to repair a problem, and does so only then.
+          In WearCircle, only you. Each photo has a long, random address. Somebody who has the exact
+          address could open the photo, so do not pass it on. The person who runs WearCircle can
+          reach stored data to repair a problem, and does so only then.
         </p>
       </LegalSection>
 
@@ -149,7 +149,7 @@ export function PrivacyPage() {
 
       <LegalSection title="Age">
         <p>
-          WearWise is for people aged 18 and over. If a younger person has an account, write to us
+          WearCircle is for people aged 18 and over. If a younger person has an account, write to us
           and we will delete it.
         </p>
       </LegalSection>

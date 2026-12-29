@@ -6,7 +6,7 @@ import {
   type Category,
   type Formality,
   type ParsedOccasion,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { Types } from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiError } from '../../src/ai/ai-error.ts';

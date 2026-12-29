@@ -1,4 +1,4 @@
-import type { ItemSummary, Slot } from '@wearwise/shared';
+import type { ItemSummary, Slot } from '@wearcircle/shared';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
@@ -169,7 +169,7 @@ describe('when it does not work', () => {
   it('waits for the first try when the API is still working on it', async () => {
     const busy = {
       ...problem(409, 'This request is already being processed.'),
-      type: 'urn:wearwise:problem:request-in-progress',
+      type: 'urn:wearcircle:problem:request-in-progress',
     };
     answer = () => {
       answer = () => HttpResponse.json(recommendation(), { status: 201 });

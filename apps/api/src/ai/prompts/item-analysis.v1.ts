@@ -1,4 +1,11 @@
-import { CATEGORIES, FORMALITY, OCCASION_TYPES, PATTERNS, SEASONS, SLOTS } from '@wearwise/shared';
+import {
+  CATEGORIES,
+  FORMALITY,
+  OCCASION_TYPES,
+  PATTERNS,
+  SEASONS,
+  SLOTS,
+} from '@wearcircle/shared';
 
 export const PROMPT_VERSION = 'item-analysis@1';
 

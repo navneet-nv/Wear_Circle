@@ -1,4 +1,4 @@
-import { WARDROBE_SECTIONS, type UserProfile } from '@wearwise/shared';
+import { WARDROBE_SECTIONS, type UserProfile } from '@wearcircle/shared';
 import { model, Schema, type Types } from 'mongoose';
 
 export type UserDoc = {

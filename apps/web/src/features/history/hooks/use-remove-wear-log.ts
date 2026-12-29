@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Recommendation, WearLog } from '@wearwise/shared';
+import type { Recommendation, WearLog } from '@wearcircle/shared';
 import { toast } from 'sonner';
 import { recommendationKeys } from '@/features/recommend/api';
 import { itemKeys } from '@/features/wardrobe/api';

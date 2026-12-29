@@ -49,7 +49,7 @@ export function UpdateBanner() {
     <div role="status">
       {isReady && (
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-secondary px-4 py-2">
-          <p className="pt-0.5 leading-snug font-medium">A new version of WearWise is ready.</p>
+          <p className="pt-0.5 leading-snug font-medium">A new version of WearCircle is ready.</p>
           <Button onClick={refresh} className="h-11 rounded-full px-5 text-base">
             Refresh
           </Button>

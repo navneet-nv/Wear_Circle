@@ -1,4 +1,4 @@
-import { WARDROBE_SECTIONS, type WardrobeSection } from '@wearwise/shared';
+import { WARDROBE_SECTIONS, type WardrobeSection } from '@wearcircle/shared';
 import { useFormContext } from 'react-hook-form';
 import { PillOptions } from '@/components/form/PillOptions';
 import { Input } from '@/components/ui/input';
@@ -30,7 +30,7 @@ export function AboutFields() {
       <PillOptions
         type="radio"
         label="What do you mostly wear?"
-        hint="It never limits what WearWise suggests."
+        hint="It never limits what WearCircle suggests."
         options={SECTIONS}
         field={register('wardrobeSection')}
       />

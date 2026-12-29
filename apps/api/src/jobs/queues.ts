@@ -2,7 +2,7 @@ import { Queue, type ConnectionOptions, type JobsOptions } from 'bullmq';
 import type { Logger } from '../lib/logger.ts';
 import { QUEUE_NAMES, type JobData, type QueueName } from './job-schemas.ts';
 
-export const DEFAULT_PREFIX = 'wearwise';
+export const DEFAULT_PREFIX = 'wearcircle';
 
 const ATTEMPTS = 3;
 const FIRST_RETRY_MS = 5000;

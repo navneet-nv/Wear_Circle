@@ -1,4 +1,4 @@
-import type { Item, Purchase } from '@wearwise/shared';
+import type { Item, Purchase } from '@wearcircle/shared';
 import type { PhotoStorage } from '../../storage/photo-storage.ts';
 import type { ItemDoc } from './item.model.ts';
 

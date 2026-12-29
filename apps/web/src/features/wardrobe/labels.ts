@@ -1,4 +1,4 @@
-import type { ItemFailureReason, Slot } from '@wearwise/shared';
+import type { ItemFailureReason, Slot } from '@wearcircle/shared';
 
 export const SLOT_LABELS: Record<Slot, { one: string; many: string }> = {
   top: { one: 'Top', many: 'Tops' },

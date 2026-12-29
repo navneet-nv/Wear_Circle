@@ -6,7 +6,7 @@ import {
   type ItemSummary,
   type ListItemsQuery,
   type UpdateItem,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { mongo } from 'mongoose';
 import type { Env } from '../../config/env.ts';
 import type { Queues } from '../../jobs/queues.ts';

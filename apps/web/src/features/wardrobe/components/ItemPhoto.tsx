@@ -1,4 +1,4 @@
-import type { Item } from '@wearwise/shared';
+import type { Item } from '@wearcircle/shared';
 import { cn } from '@/lib/utils';
 
 export function ItemPhoto({ item }: { item: Item }) {

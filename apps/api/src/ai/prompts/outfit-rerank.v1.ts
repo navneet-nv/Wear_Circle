@@ -1,4 +1,4 @@
-import { FORMALITY, type ParsedOccasion } from '@wearwise/shared';
+import { FORMALITY, type ParsedOccasion } from '@wearcircle/shared';
 
 export const PROMPT_VERSION = 'outfit-rerank@1';
 

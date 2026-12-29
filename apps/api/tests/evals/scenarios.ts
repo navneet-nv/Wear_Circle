@@ -1,4 +1,4 @@
-import type { OccasionType, RecommendRequest } from '@wearwise/shared';
+import type { OccasionType, RecommendRequest } from '@wearcircle/shared';
 
 export type Scenario = {
   name: string;

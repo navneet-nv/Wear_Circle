@@ -1,5 +1,5 @@
-import type { Category, Formality, ItemAttributes, OccasionType } from '@wearwise/shared';
-import { CATEGORIES, SLOTS } from '@wearwise/shared';
+import type { Category, Formality, ItemAttributes, OccasionType } from '@wearcircle/shared';
+import { CATEGORIES, SLOTS } from '@wearcircle/shared';
 import type { SeedItem } from '../helpers/test-items.ts';
 
 const HEX = {

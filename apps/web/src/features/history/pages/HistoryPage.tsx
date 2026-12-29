@@ -82,7 +82,7 @@ function Worn() {
       empty={
         <Nothing
           title="Nothing worn yet"
-          text="Press “I’ll wear this” on an outfit, and WearWise remembers the day."
+          text="Press “I’ll wear this” on an outfit, and WearCircle remembers the day."
         >
           <Garment name="kurta" color="#d6186c" trim="#ffd35c" className="h-36 -rotate-3" />
           <Garment name="juttis" color="#7c1030" trim="#eab84f" className="h-16 rotate-6" />

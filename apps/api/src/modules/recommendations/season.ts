@@ -1,4 +1,4 @@
-import type { RecommendRequest, Season } from '@wearwise/shared';
+import type { RecommendRequest, Season } from '@wearcircle/shared';
 import { mentions, normalise } from './keywords.ts';
 
 /** The usual season in most of India on a date (YYYY-MM-DD). October and November suit anything. */

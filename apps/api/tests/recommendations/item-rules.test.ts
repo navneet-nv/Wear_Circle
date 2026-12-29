@@ -1,4 +1,4 @@
-import type { Category, OccasionType } from '@wearwise/shared';
+import type { Category, OccasionType } from '@wearcircle/shared';
 import { describe, expect, it } from 'vitest';
 import { isRuledOut } from '../../src/modules/recommendations/item-rules.ts';
 import { isFestive, isTaggedFor } from '../../src/modules/recommendations/occasion-traits.ts';

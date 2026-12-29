@@ -1,4 +1,4 @@
-# WearWise
+# WearCircle
 
 Photograph your clothes, describe where you are going, and get complete outfits made only from what you own.
 

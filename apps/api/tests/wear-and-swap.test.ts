@@ -8,7 +8,7 @@ import {
   WearLogPageSchema,
   WearLogSchema,
   type Recommendation,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { Types } from 'mongoose';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -263,7 +263,7 @@ describe("I'll wear this", () => {
     await itemRepo.softDelete(me, pieceOf(recommendation, 'top').id);
     const res = await wear(recommendation.id);
     expect(res.status).toBe(409);
-    expect(problem(res).type).toBe('urn:wearwise:problem:outfit-incomplete');
+    expect(problem(res).type).toBe('urn:wearcircle:problem:outfit-incomplete');
     expect((await wear(unknownId)).status).toBe(404);
     expect((await call('user_a', 'post', '/wearlogs', { recommendationId: 'x' })).status).toBe(400);
     expect(await WearLogModel.countDocuments()).toBe(0);
@@ -406,7 +406,7 @@ describe('swapping a piece', () => {
     for (const replacement of [foreign, unknownId, trousers, top.id]) {
       const res = await swap(recommendation, top.id, replacement);
       expect(res.status).toBe(409);
-      expect(problem(res).type).toBe('urn:wearwise:problem:swap-not-possible');
+      expect(problem(res).type).toBe('urn:wearcircle:problem:swap-not-possible');
     }
     const notInOutfit = mine.find((id) => outfitOf(recommendation).items.every((i) => i.id !== id));
     expect((await optionsFor(recommendation, notInOutfit ?? '')).status).toBe(404);
@@ -457,7 +457,7 @@ describe('swapping a piece', () => {
     const log = WearLogSchema.parse((await wear(recommendation.id)).body);
     const refused = await optionsFor(recommendation, top.id);
     expect(refused.status).toBe(409);
-    expect(problem(refused).type).toBe('urn:wearwise:problem:outfit-worn');
+    expect(problem(refused).type).toBe('urn:wearcircle:problem:outfit-worn');
     await call('user_a', 'delete', `/wearlogs/${log.id}`);
     expect((await optionsFor(recommendation, top.id)).status).toBe(200);
   });
@@ -467,7 +467,7 @@ describe('swapping a piece', () => {
     await itemRepo.softDelete(me, pieceOf(recommendation, 'footwear').id);
     const refused = await optionsFor(recommendation, pieceOf(recommendation, 'top').id);
     expect(refused.status).toBe(409);
-    expect(problem(refused).type).toBe('urn:wearwise:problem:outfit-incomplete');
+    expect(problem(refused).type).toBe('urn:wearcircle:problem:outfit-incomplete');
   });
 });
 

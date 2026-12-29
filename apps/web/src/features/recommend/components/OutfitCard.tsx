@@ -1,4 +1,4 @@
-import type { Outfit, ParsedOccasion } from '@wearwise/shared';
+import type { Outfit, ParsedOccasion } from '@wearcircle/shared';
 import { useId } from 'react';
 import { scoreRows } from '../score-view';
 import { OutfitActions } from './OutfitActions';

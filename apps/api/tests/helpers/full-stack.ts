@@ -24,7 +24,7 @@ import { ANALYSES, createFakePhotoHost } from '../e2e/fake-photo-host.ts';
 
 type Options = {
   /** Database and Redis prefix. Everything under this name is deleted at the start. */
-  name: `wearwise-${string}`;
+  name: `wearcircle-${string}`;
   port: number;
   webOrigin?: string;
   /** A load test comes from one address, which would otherwise be stopped as a flood. */

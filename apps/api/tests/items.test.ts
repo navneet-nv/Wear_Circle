@@ -6,7 +6,7 @@ import {
   MeSchema,
   ProblemDetailsSchema,
   type UpdateItem,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { Types } from 'mongoose';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -203,7 +203,7 @@ describe('PATCH /items/:id', () => {
     for (const id of [processing, again, failed]) {
       const res = await patch(id, rename);
       expect(res.status).toBe(409);
-      expect(problem(res).type).toBe('urn:wearwise:problem:item-not-ready');
+      expect(problem(res).type).toBe('urn:wearcircle:problem:item-not-ready');
     }
     expect((await stored(again)).attributes?.name).toBe('Navy embroidered kurta');
   });
@@ -232,7 +232,7 @@ describe('POST /items/:id/reanalyse', () => {
     await itemRepo.update(me, id, rename);
     const refused = await reanalyse(id);
     expect(refused.status).toBe(409);
-    expect(problem(refused).type).toBe('urn:wearwise:problem:item-edited');
+    expect(problem(refused).type).toBe('urn:wearcircle:problem:item-edited');
     expect((await stored(id)).status).toBe('ready');
 
     expect((await reanalyse(id, '?force=true')).status).toBe(202);
@@ -319,7 +319,7 @@ describe('DELETE /items/:id, GET /items/deleted, POST /items/:id/restore', () =>
     );
     const res = await restore(id);
     expect(res.status).toBe(409);
-    expect(problem(res).type).toBe('urn:wearwise:problem:wardrobe-full');
+    expect(problem(res).type).toBe('urn:wearcircle:problem:wardrobe-full');
     expect(await deleted()).toHaveLength(1);
   });
 });

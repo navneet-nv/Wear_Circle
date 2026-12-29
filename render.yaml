@@ -1,7 +1,7 @@
 # Render Blueprint
 services:
   - type: web
-    name: wearwise-api
+    name: wearcircle-api
     runtime: node
     region: singapore
     # Free instances sleep when idle, so the first request is slow. S5.5 moves to a paid one.
@@ -20,12 +20,12 @@ services:
       - key: LOG_LEVEL
         value: info
       # Render has no free plan for a separate worker, so the API runs background jobs itself.
-      # They pause while a free API sleeps. S5.5 sets this to false and enables wearwise-worker.
+      # They pause while a free API sleeps. S5.5 sets this to false and enables wearcircle-worker.
       - key: RUN_WORKER_IN_PROCESS
         value: 'true'
       - key: REDIS_URL
         fromService:
-          name: wearwise-redis
+          name: wearcircle-redis
           type: keyvalue
           property: connectionString
       # sync: false = Render asks for the value; it never lives in git
@@ -55,7 +55,7 @@ services:
   # Free Key Value keeps nothing on disk: a restart loses waiting jobs and today's quota counts.
   # S5.5 moves to a paid plan with persistence.
   - type: keyvalue
-    name: wearwise-redis
+    name: wearcircle-redis
     region: singapore
     plan: free
     # BullMQ needs this: evicting a key would silently drop a job
@@ -65,7 +65,7 @@ services:
 
   # Enable before launch (S5.5), together with RUN_WORKER_IN_PROCESS=false above.
   # - type: worker
-  #   name: wearwise-worker
+  #   name: wearcircle-worker
   #   runtime: node
   #   region: singapore
   #   plan: 0.5c-512mb
@@ -73,4 +73,4 @@ services:
   #   autoDeployTrigger: checksPass
   #   buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter api build
   #   startCommand: node apps/api/dist/worker.js
-  #   envVars: the same variables as wearwise-api
+  #   envVars: the same variables as wearcircle-api

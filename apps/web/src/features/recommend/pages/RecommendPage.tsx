@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { wardrobeGap, type RecommendRequest } from '@wearwise/shared';
+import { wardrobeGap, type RecommendRequest } from '@wearcircle/shared';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';

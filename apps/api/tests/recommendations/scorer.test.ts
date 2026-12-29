@@ -1,4 +1,4 @@
-import { SCORE_POINTS, type ParsedOccasion, type ScorePart } from '@wearwise/shared';
+import { SCORE_POINTS, type ParsedOccasion, type ScorePart } from '@wearcircle/shared';
 import { describe, expect, it } from 'vitest';
 import type { Outfit } from '../../src/modules/recommendations/outfit.ts';
 import {

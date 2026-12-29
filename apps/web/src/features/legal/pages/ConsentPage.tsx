@@ -1,4 +1,4 @@
-import type { Me } from '@wearwise/shared';
+import type { Me } from '@wearcircle/shared';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { useUpdateMe } from '@/features/settings/hooks/use-update-me';

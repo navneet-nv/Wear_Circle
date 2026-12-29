@@ -4,7 +4,7 @@ import {
   type Category,
   type ItemAttributes,
   type Slot,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { FAKE_ANALYSES } from '../../src/ai/fake-fixtures.ts';
 import { ItemModel, type ItemDoc } from '../../src/modules/items/item.model.ts';
 import * as itemRepo from '../../src/modules/items/item.repo.ts';

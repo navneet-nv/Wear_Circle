@@ -1,4 +1,4 @@
-import type { ParsedOccasion, RecommendRequest } from '@wearwise/shared';
+import type { ParsedOccasion, RecommendRequest } from '@wearcircle/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiError, type AiErrorCode } from '../../src/ai/ai-error.ts';
 import { createFakeProvider } from '../../src/ai/fake.ts';

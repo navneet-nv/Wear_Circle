@@ -1,4 +1,4 @@
-import type { ItemFailureReason } from '@wearwise/shared';
+import type { ItemFailureReason } from '@wearcircle/shared';
 import { UnrecoverableError } from 'bullmq';
 import { AiError } from '../ai/ai-error.ts';
 import * as itemRepo from '../modules/items/item.repo.ts';

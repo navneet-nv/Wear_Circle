@@ -135,6 +135,19 @@ html:has(.landing) {
     font-size: 0.97rem;
   }
 }
+/* The smallest phones: the name and the button do not fit next to each other otherwise */
+@media (max-width: 22rem) {
+  .landing-header[data-following='true'] > a {
+    font-size: 1.3rem;
+  }
+  .landing-header[data-following='true'] nav {
+    gap: 0.4rem;
+  }
+  .landing-header[data-following='true'] .header-start {
+    padding-inline: 0.6rem;
+    font-size: 0.88rem;
+  }
+}
 
 /* ---------- pills: one choice out of a few */
 .pills {
@@ -950,7 +963,7 @@ html:has(.landing) {
 .stretch-word {
   display: flex;
   justify-content: center;
-  font-size: 24.3vw;
+  font-size: 22.9vw;
   line-height: 0.74;
   white-space: nowrap;
   margin-bottom: -0.045em;

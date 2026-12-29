@@ -1,4 +1,4 @@
-# WearWise on Android
+# WearCircle on Android
 
 There are three steps. The first one is done, and each one builds on the one before.
 
@@ -12,10 +12,10 @@ Checked against the official pages in December 2026. Commands and store rules ch
 
 ## Now: the installable website
 
-- Chrome on Android offers it on the home page from the second visit ("Keep WearWise on your phone"). It is also in the menu of Chrome.
+- Chrome on Android offers it on the home page from the second visit ("Keep WearCircle on your phone"). It is also in the menu of Chrome.
 - On an iPhone: Share → Add to Home Screen. Apple gives websites no way to ask.
 - The settings are in `apps/web/pwa.config.ts`. The service worker keeps the files of the app and small photos of clothes. It never keeps answers of the API.
-- It only works over `https` (or on `localhost`), and not with `pnpm dev`. To try it: `pnpm --filter web build`, then `pnpm --filter web preview`. The preview runs on another port, so set `WEB_ORIGIN` in `apps/api/.env` to that address while you try it, or the page says "We could not reach WearWise".
+- It only works over `https` (or on `localhost`), and not with `pnpm dev`. To try it: `pnpm --filter web build`, then `pnpm --filter web preview`. The preview runs on another port, so set `WEB_ORIGIN` in `apps/api/.env` to that address while you try it, or the page says "We could not reach WearCircle".
 
 ## (a) Play Store with a Trusted Web Activity
 
@@ -23,7 +23,7 @@ Checked against the official pages in December 2026. Commands and store rules ch
 
 **Before you start:** the website on its own domain, Node 18 or newer, and JDK 17 exactly. Bubblewrap offers to download the JDK and the Android SDK.
 
-1. Make the app. Choose a package name such as `in.wearwise.app`; it can never be changed.
+1. Make the app. Choose a package name such as `in.wearcircle.app`; it can never be changed.
 
    ```powershell
    npm i -g @bubblewrap/cli
@@ -44,7 +44,7 @@ Checked against the official pages in December 2026. Commands and store rules ch
        "relation": ["delegate_permission/common.handle_all_urls"],
        "target": {
          "namespace": "android_app",
-         "package_name": "in.wearwise.app",
+         "package_name": "in.wearcircle.app",
          "sha256_cert_fingerprints": ["<fingerprint>"]
        }
      }

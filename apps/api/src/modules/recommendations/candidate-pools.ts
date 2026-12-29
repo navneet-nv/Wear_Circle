@@ -1,4 +1,4 @@
-import { SLOTS, type ParsedOccasion, type Slot } from '@wearwise/shared';
+import { SLOTS, type ParsedOccasion, type Slot } from '@wearcircle/shared';
 import type { WearableItem } from '../items/item-candidates.repo.ts';
 import { isRuledOut, type RuleContext } from './item-rules.ts';
 import { goesWithAnything, suits } from './outfit.ts';

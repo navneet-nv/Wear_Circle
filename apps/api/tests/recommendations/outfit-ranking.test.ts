@@ -1,4 +1,4 @@
-import type { Category, ParsedOccasion } from '@wearwise/shared';
+import type { Category, ParsedOccasion } from '@wearcircle/shared';
 import { describe, expect, it } from 'vitest';
 import {
   addAccessories,

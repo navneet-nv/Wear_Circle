@@ -1,4 +1,4 @@
-import { MeSchema, RecommendationSchema, WearLogSchema } from '@wearwise/shared';
+import { MeSchema, RecommendationSchema, WearLogSchema } from '@wearcircle/shared';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { expect, it } from 'vitest';

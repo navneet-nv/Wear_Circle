@@ -13,7 +13,7 @@ import {
   type Rating,
   type RecommendRequest,
   type ScorePart,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { model, Schema, type Types } from 'mongoose';
 import type { EngineInfo } from './engine.ts';
 

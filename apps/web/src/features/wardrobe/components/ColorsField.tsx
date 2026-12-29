@@ -1,4 +1,4 @@
-import type { Color } from '@wearwise/shared';
+import type { Color } from '@wearcircle/shared';
 import { ArrowUp, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { useFieldArray, useFormContext } from 'react-hook-form';

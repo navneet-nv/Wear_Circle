@@ -6,7 +6,7 @@ import {
   type ItemAttributes,
   type ParsedOccasion,
   type Slot,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { perSlot } from '../../src/modules/recommendations/candidate-pools.ts';
 import type { Outfit } from '../../src/modules/recommendations/outfit.ts';
 import type { CandidateItem, Candidates } from '../../src/modules/recommendations/retrieval.ts';

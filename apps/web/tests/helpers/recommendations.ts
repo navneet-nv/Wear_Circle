@@ -1,4 +1,4 @@
-import type { Outfit, Recommendation } from '@wearwise/shared';
+import type { Outfit, Recommendation } from '@wearcircle/shared';
 import { readyItem } from './items';
 
 export const outfit = (changes: Partial<Outfit> = {}): Outfit => ({

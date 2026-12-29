@@ -1,4 +1,4 @@
-import { MeSchema } from '@wearwise/shared';
+import { MeSchema } from '@wearcircle/shared';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { ApiError, createApiClient } from '../src/lib/api-client';

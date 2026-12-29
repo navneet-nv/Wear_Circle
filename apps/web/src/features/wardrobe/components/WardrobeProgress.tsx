@@ -1,4 +1,4 @@
-import { missingPieces, listWords } from '@wearwise/shared';
+import { missingPieces, listWords } from '@wearcircle/shared';
 import { Sparkles } from 'lucide-react';
 import { useItemSummary } from '../hooks/use-item-summary';
 

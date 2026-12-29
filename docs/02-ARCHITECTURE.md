@@ -531,7 +531,7 @@ Differences from the original plan, with the reason for each.
 | If Redis is down, the IP limit lets requests through and daily quotas refuse with 503 | The app stays usable, but paid services cannot be called without a limit. |
 | API tests need a running Redis | The plan prefers a real one over a mock. Locally it is `docker compose up -d`; CI starts its own. |
 | `TEST_MONGODB_URI` replaces the in-memory MongoDB in tests | Windows Smart App Control can block that unsigned program. The MongoDB from Docker works as well, because every test file uses a database of its own and drops it. |
-| Problem `type` values are `urn:wearwise:problem:<code>` | The domain is not bought yet, so no URL can be promised. |
+| Problem `type` values are `urn:wearcircle:problem:<code>` | The domain is not bought yet, so no URL can be promised. |
 | The sweeper looks at all users | It rescues items whose job got lost, which free Redis can cause, finds deleted items whose 7 days are over, and finds deleted accounts that are still there. These three are the only queries without a `userId`: no request can reach them, they return IDs only, and every write after it is scoped to the owner again. |
 | Items the sweeper finds while others wait in line are left alone | They are waiting for their turn, not lost. |
 | `deletedAt` is a filter field of the vector index | Deleted items keep their embedding for 7 days and would take the places of clothes that still exist. |
@@ -601,3 +601,4 @@ Differences from the original plan, with the reason for each.
 | Winter clothes are never suggested in summer or monsoon | A sweater came third for Goa in May, because a small wardrobe had nothing else to fill the list. |
 | Hard rules work before the best items are picked, and again in the scorer | Forbidden items would take the places of good ones otherwise. The second check catches mistakes. |
 | Gold and silver are neutral colours | They go with everything in Indian festive wear; maroon with gold would score 0.6 otherwise. |
+| The app is called WearCircle; databases (`wearwise_dev`, `wearwise_prod`) and the photo folder (`wearwise/`) keep its first name | Owner's decision of 30 December 2026. Photos and data are already stored under these names, and nobody sees them in the app. |

@@ -2,7 +2,7 @@
 
 ## 1. One-line pitch
 
-**WearWise remembers every piece of clothing you own and tells you exactly what to wear for any occasion — in seconds.**
+**WearCircle remembers every piece of clothing you own and tells you exactly what to wear for any occasion — in seconds.**
 
 ## 2. The problem
 

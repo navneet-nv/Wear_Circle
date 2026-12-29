@@ -1,4 +1,4 @@
-import { SLOTS, type ParsedOccasion, type Slot } from '@wearwise/shared';
+import { SLOTS, type ParsedOccasion, type Slot } from '@wearcircle/shared';
 import type { Logger } from '../../lib/logger.ts';
 import {
   findEmbeddings,

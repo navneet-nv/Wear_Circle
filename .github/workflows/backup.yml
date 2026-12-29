@@ -53,5 +53,5 @@ jobs:
           BUCKET: ${{ secrets.BACKUP_BUCKET }}
           ENDPOINT: ${{ secrets.BACKUP_ENDPOINT }}
         run: |
-          aws s3 cp backup.archive.gz "s3://$BUCKET/wearwise-$(date -u +%F).archive.gz" \
+          aws s3 cp backup.archive.gz "s3://$BUCKET/wearcircle-$(date -u +%F).archive.gz" \
             --endpoint-url "$ENDPOINT" --only-show-errors

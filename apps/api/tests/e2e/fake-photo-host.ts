@@ -1,4 +1,4 @@
-import type { ItemAnalysis, ItemAttributes } from '@wearwise/shared';
+import type { ItemAnalysis, ItemAttributes } from '@wearcircle/shared';
 import express, { Router } from 'express';
 import type { PhotoStorage } from '../../src/storage/photo-storage.ts';
 

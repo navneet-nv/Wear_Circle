@@ -1,4 +1,4 @@
-import type { ItemAttributes, OccasionType } from '@wearwise/shared';
+import type { ItemAttributes, OccasionType } from '@wearcircle/shared';
 
 /** Occasions that people dress the same way for. The AI may have tagged an item with only one. */
 const RELATED: Partial<Record<OccasionType, OccasionType[]>> = {

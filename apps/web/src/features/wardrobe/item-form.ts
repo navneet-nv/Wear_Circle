@@ -12,7 +12,7 @@ import {
   type Season,
   type Slot,
   type UpdateItem,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import { z } from 'zod';
 
 /** The item as form fields hold it: text for numbers, and an empty text for "not filled in". */

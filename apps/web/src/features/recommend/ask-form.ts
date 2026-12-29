@@ -1,4 +1,4 @@
-import { RecommendRequestSchema, type RecommendRequest } from '@wearwise/shared';
+import { RecommendRequestSchema, type RecommendRequest } from '@wearcircle/shared';
 import { z } from 'zod';
 
 /** What the fields hold: always text, and empty when nothing was chosen. */

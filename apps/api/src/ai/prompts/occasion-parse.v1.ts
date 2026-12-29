@@ -1,4 +1,4 @@
-import { FORMALITY, OCCASION_TYPES, type RecommendRequest, type Season } from '@wearwise/shared';
+import { FORMALITY, OCCASION_TYPES, type RecommendRequest, type Season } from '@wearcircle/shared';
 
 export const PROMPT_VERSION = 'occasion-parse@1';
 

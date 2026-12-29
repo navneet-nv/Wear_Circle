@@ -2,7 +2,7 @@
 
 What to do when something goes wrong. Written so that you can follow it half asleep.
 
-**First look:** `https://<api>/ready` says whether the API reaches its databases. Then: Render → wearwise-api → Logs, Sentry (from S4.7 on), and the status pages of Render, Atlas, Clerk, Cloudinary and OpenAI.
+**First look:** `https://<api>/ready` says whether the API reaches its databases. Then: Render → wearcircle-api → Logs, Sentry (from S4.7 on), and the status pages of Render, Atlas, Clerk, Cloudinary and OpenAI.
 
 | What you see | Go to |
 | --- | --- |
@@ -15,7 +15,7 @@ What to do when something goes wrong. Written so that you can follow it half asl
 ## Undo a deploy
 
 1. **Website:** Vercel → Deployments → the last good one → ⋯ → Promote to Production.
-2. **API:** Render → wearwise-api → Events → the last good deploy → Rollback. This switches automatic deploys off: turn them on again later.
+2. **API:** Render → wearcircle-api → Events → the last good deploy → Rollback. This switches automatic deploys off: turn them on again later.
 3. Then repair it in git with `git revert <commit>` and a push. Without this, the next deploy brings the problem back.
 
 People who have the website open may see the bad version until they press "Refresh" in the banner.
@@ -45,7 +45,7 @@ Never restore over the live database. Restore next to it, look, then switch.
 2. Restore it under a new name:
 
    ```powershell
-   docker run --rm -i mongo:8 mongorestore --uri "<Atlas address of an admin user>" --nsFrom "wearwise_prod.*" --nsTo "wearwise_restored.*" --gzip --archive < wearwise-2027-01-15.archive.gz
+   docker run --rm -i mongo:8 mongorestore --uri "<Atlas address of an admin user>" --nsFrom "wearwise_prod.*" --nsTo "wearwise_restored.*" --gzip --archive < wearcircle-2027-01-15.archive.gz
    ```
 
    In PowerShell, `<` does not work: put `cmd /c` in front and the rest in quotes.

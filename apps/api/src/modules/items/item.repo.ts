@@ -4,7 +4,7 @@ import {
   type ItemFailureReason,
   type ListItemsQuery,
   type UpdateItem,
-} from '@wearwise/shared';
+} from '@wearcircle/shared';
 import mongoose, { type QueryFilter } from 'mongoose';
 import { decodeCursor, encodeCursor } from '../../lib/cursor.ts';
 import { ItemModel, type ItemAiMetadata, type ItemDoc, type ItemImage } from './item.model.ts';

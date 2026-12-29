@@ -1,5 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
-import type { ProblemDetails } from '@wearwise/shared';
+import type { ProblemDetails } from '@wearcircle/shared';
 import { z } from 'zod';
 import { AppError, badRequest, notFound } from '../lib/errors.ts';
 import type { Logger } from '../lib/logger.ts';
@@ -65,7 +65,7 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
 
     const appError = known ?? internalError;
     const problem: ProblemDetails = {
-      type: `urn:wearwise:problem:${appError.code}`,
+      type: `urn:wearcircle:problem:${appError.code}`,
       title: appError.title,
       status: appError.status,
       detail: appError.detail,

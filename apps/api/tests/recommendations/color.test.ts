@@ -1,4 +1,4 @@
-import type { Color } from '@wearwise/shared';
+import type { Color } from '@wearcircle/shared';
 import { describe, expect, it } from 'vitest';
 import {
   hexToOklch,

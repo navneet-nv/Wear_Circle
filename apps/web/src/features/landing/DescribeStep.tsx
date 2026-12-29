@@ -22,7 +22,7 @@ export function DescribeStep({ begun }: { begun: boolean }) {
           </span>
         </p>
         <div className="understood">
-          <p>What WearWise understands</p>
+          <p>What WearCircle understands</p>
           <ul>
             {UNDERSTOOD.map((tag, index) => (
               <li key={tag} className="pop" style={{ '--order': index } as CSSProperties}>

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MeSchema, type UpdateMe } from '@wearwise/shared';
+import { MeSchema, type UpdateMe } from '@wearcircle/shared';
 import { toast } from 'sonner';
 import { ME_KEY } from '@/features/home/use-me';
 import { useApiClient } from '@/lib/api-client-context';

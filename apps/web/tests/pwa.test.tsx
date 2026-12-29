@@ -44,14 +44,14 @@ describe('what the service worker keeps', () => {
 
   it('never keeps personal answers, sessions or full photos', () => {
     const others = [
-      'https://wearwise-api.onrender.com/api/v1/me',
-      'https://wearwise-api.onrender.com/api/v1/items?slot=top',
+      'https://wearcircle-api.onrender.com/api/v1/me',
+      'https://wearcircle-api.onrender.com/api/v1/items?slot=top',
       'http://localhost:4000/api/v1/recommendations',
       'http://localhost:5173/api/v1/items',
       'https://api.cloudinary.com/v1_1/some-cloud/image/upload',
       'https://some-app.clerk.accounts.dev/v1/client',
       `${photos}/wearwise/dev/a/b`,
-      `https://wearwise-api.onrender.com/api/v1/items?next=${photos}/c_fill,w_400/x`,
+      `https://wearcircle-api.onrender.com/api/v1/items?next=${photos}/c_fill,w_400/x`,
     ];
     expect(others.filter(isKept)).toEqual([]);
   });
@@ -92,7 +92,7 @@ describe('a new version', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     worker.isReady = true;
     rerender(<UpdateBanner />);
-    expect(screen.getByRole('status')).toHaveTextContent('A new version of WearWise is ready.');
+    expect(screen.getByRole('status')).toHaveTextContent('A new version of WearCircle is ready.');
     expect(worker.update).not.toHaveBeenCalled();
     Object.assign(navigator, { serviceWorker: { controller: {} } });
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
@@ -127,7 +127,7 @@ describe('the offer to install', () => {
   function visit(count: number) {
     if (count > 1) {
       const before = { count: count - 1, lastAt: Date.now() - HOUR };
-      localStorage.setItem('wearwise.visits', JSON.stringify(before));
+      localStorage.setItem('wearcircle.visits', JSON.stringify(before));
     }
     const phone = window.matchMedia('(pointer: coarse)');
     vi.spyOn(window, 'matchMedia').mockReturnValue({ ...phone, matches: true });
@@ -136,7 +136,7 @@ describe('the offer to install', () => {
     const { unmount } = render(<InstallCard />);
     return { event, unmount };
   }
-  const card = () => screen.queryByRole('region', { name: 'Keep WearWise on your phone' });
+  const card = () => screen.queryByRole('region', { name: 'Keep WearCircle on your phone' });
 
   beforeEach(() => prompt.mockClear());
 

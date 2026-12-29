@@ -1,4 +1,4 @@
-import type { Category, OccasionType, OutfitTemplate, Slot } from '@wearwise/shared';
+import type { Category, OccasionType, OutfitTemplate, Slot } from '@wearcircle/shared';
 import type { CandidateItem } from './retrieval.ts';
 
 export type Outfit = {

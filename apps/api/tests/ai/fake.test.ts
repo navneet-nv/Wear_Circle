@@ -1,4 +1,4 @@
-import { CATEGORIES, ItemAnalysisSchema, OCCASION_TYPES } from '@wearwise/shared';
+import { CATEGORIES, ItemAnalysisSchema, OCCASION_TYPES } from '@wearcircle/shared';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { FAKE_ANALYSES } from '../../src/ai/fake-fixtures.ts';

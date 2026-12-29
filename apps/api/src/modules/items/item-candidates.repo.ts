@@ -1,4 +1,4 @@
-import { SLOTS, type ItemAttributes, type Slot } from '@wearwise/shared';
+import { SLOTS, type ItemAttributes, type Slot } from '@wearcircle/shared';
 import mongoose, { type PipelineStage } from 'mongoose';
 import { ItemModel, type ItemDoc } from './item.model.ts';
 import { live } from './item.repo.ts';
