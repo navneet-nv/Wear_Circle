@@ -72,10 +72,13 @@ export async function signedInUser(page: Page, request: APIRequestContext): Prom
 }
 
 export async function expectNoAccessibilityProblems(page: Page) {
-  // Colours that are still fading in would be measured halfway
+  // The landing page dyes itself again and again. Halfway, the text has its new colour already and
+  // the cloth behind it does not, so the page has to hold still while it is measured.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() =>
     Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => null))),
   );
   const { violations } = await new AxeBuilder({ page }).analyze();
+  await page.emulateMedia({ reducedMotion: null });
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html ?? ''}`)).toEqual([]);
 }
