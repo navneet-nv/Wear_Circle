@@ -1,21 +1,10 @@
-import type { ParsedOccasion, Slot } from '@wearwise/shared';
+import { SCORE_POINTS, type ParsedOccasion, type ScorePart, type Slot } from '@wearwise/shared';
 import { isOneOf, namesColor, outfitColorScore } from './color.ts';
 import { isRuledOut } from './item-rules.ts';
 import { isFestive, isTaggedFor } from './occasion-traits.ts';
-import { mainItems, type Outfit } from './outfit.ts';
+import { categoryIn, mainItems, shoesSuit, type Outfit } from './outfit.ts';
 import type { CandidateItem } from './retrieval.ts';
 
-/** The most points each part can give. Together 100. */
-export const POINTS = {
-  formality: 30,
-  color: 20,
-  occasion: 15,
-  similarity: 15,
-  season: 10,
-  freshness: 5,
-  feedback: 5,
-} as const;
-export type ScorePart = keyof typeof POINTS;
 export type Score = { total: number; breakdown: Record<ScorePart, number> };
 
 export type ScoreContext = {
@@ -111,9 +100,13 @@ const SHAPES: Record<Outfit['template'], string> = {
 };
 
 /** The last line of defence: a wrong outfit gets 0 however it was put together. */
-function breaksRules({ template, core, layer, accessories }: Outfit, occasion: ParsedOccasion) {
+function breaksRules(outfit: Outfit, occasion: ParsedOccasion) {
+  const { template, core, layer, accessories } = outfit;
   const shape = core.map(({ attributes }) => attributes.slot).toSorted();
   if (shape.join('+') !== SHAPES[template]) return true;
+  const shoes = categoryIn(outfit, 'footwear');
+  const garment = categoryIn(outfit, 'top') ?? categoryIn(outfit, 'one_piece');
+  if (shoes && garment && !shoesSuit(shoes, garment)) return true;
   return [...core, ...(layer ? [layer] : []), ...accessories].some(({ attributes }) =>
     isRuledOut(attributes, occasion),
   );
@@ -129,7 +122,8 @@ export function scoreOutfit(
 ): Score {
   const items = mainItems(outfit);
   const isAllowed = !breaksRules(outfit, occasion);
-  const points = (part: ScorePart, fit: number) => (isAllowed ? oneDecimal(fit * POINTS[part]) : 0);
+  const points = (part: ScorePart, fit: number) =>
+    isAllowed ? oneDecimal(fit * SCORE_POINTS[part]) : 0;
 
   const breakdown = {
     formality: points('formality', formalityFit(items, occasion.formalityTarget)),

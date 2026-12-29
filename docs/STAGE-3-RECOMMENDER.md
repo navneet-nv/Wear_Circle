@@ -54,7 +54,7 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 **Do:**
 
 - `assembler.ts`: outfits for the templates `separates` (top × bottom × footwear) and `one_piece` (one_piece × footwear), capped at 500 with the best matches first; which layers suit an outfit; up to 2 accessories. The rules are in architecture §7.2 step 3.
-- `item-rules.ts` — items that are never allowed: shorts / track pants / slippers / sports shoes when target.min ≥ 4; main colour in `avoidColors`; strong colours at a funeral. Used before the best are picked and again by the scorer.
+- `item-rules.ts` — items that are never allowed: shorts / track pants / slippers / sports shoes when target.min ≥ 4; main colour in `avoidColors`; strong colours at a funeral; clothes with warmth ≥ 4 in summer or monsoon. Used before the best are picked and again by the scorer.
 - `scorer.ts` — `scoreOutfit(outfit, occasion, ctx) → { total 0..100, breakdown }`. Core items and layer count, accessories do not:
    - formality fit (30): each item: 1 − |item.formality − target.mid| / 4, −0.25 outside [min, max]; average; × 30.
    - colour (20): `outfitColorScore`; if the occasion prefers colours, 30% of the points are for having one on the clothes.
@@ -63,7 +63,7 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
    - season/warmth (10): summer and monsoon: the warmest piece should have warmth ≤ 2; winter: warm on top (a layer adds one level) and no shorts.
    - freshness (5): less for items worn in the last 7 days, and for items worn to the same occasionType within 60 days (`ctx`, filled in S3.7).
    - feedback (5): +/− from past ratings of outfits containing the same item pairs (`ctx`, filled in S3.7). None → 2.5.
-   - total = 0: an item that is never allowed; a missing or extra slot.
+   - total = 0: an item that is never allowed; a missing or extra slot; mojaris without a traditional top or one-piece.
 - `outfit-ranking.ts` — `rankOutfits` puts it together; `pickDiverse(scored, n=12)`: greedy, skips an outfit that shares > 1 core item with one already picked. Looks only at outfits within 10 points of the best; if that leaves fewer than 3, the next best fill up.
 - `profile.wardrobeSection` is not used: people own what they wear.
 
@@ -75,15 +75,13 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 
 **Do:**
 
-- Prompt `ai/prompts/outfit-rerank.v1.ts`: system = “You are a thoughtful personal stylist who understands Indian and western dressing…”. Input: ParsedOccasion + 12 candidates as compact JSON (`c1..c12`, each with item names, slots, colours, pattern, formality, score). Output schema: `{ picks: [{ candidateId, title (≤ 40 chars), reason (≤ 280 chars, mentions specific items and why they suit this occasion) }] (exactly 3, distinct), missingAdvice?: string }`. Instruct: pick only from given ids; prefer variety (e.g. one traditional, one indo-western, one safe classic when relevant); be honest if nothing fits well.
-- `reranker.ts`: call `generateJson` with 8 s timeout; validate every id is in the candidate set, distinct, exactly 3 (if the wardrobe allows fewer than 3 candidates, accept fewer).
-- `fallback.ts`: top 3 by score; title from template (`"Classic {occasion}"`, `"Comfort pick"`, `"Bold choice"`); reason generated from breakdown (“Matches the semi-formal dress code; navy and white pair well; good for summer.”).
-- `engine.ts` — `recommend(userId, input)`:
-   1. check wardrobe minimum (≥ 1 footwear and (≥ 1 top + 1 bottom or ≥ 1 one_piece)); else 422 problem with what is missing;
-   2. parse occasion; 3. embed occasion summary (purpose `query`); 4. retrieve; 5. assemble + score + diversify;
-   3. rerank or fallback; 7. persist `recommendations` doc with `engine` metadata (mode, model, promptVersion, latency, tokens); 8. return populated outfits.
-   - Overall budget 20 s (`AbortController`); each step logs its latency.
-- Route `POST /recommendations` (auth, daily quota 20, idempotency key, 25 s timeout) and `GET /recommendations`, `GET /recommendations/:id`.
+- Prompt `ai/prompts/outfit-rerank.v1.ts`: a thoughtful stylist who understands Indian and western dressing. Input: ParsedOccasion, style likes and up to 12 outfits as JSON (`c1..c12`, each with item names, kinds, colours, pattern, formality, warmth, points). Output: `{ picks: [{ candidateId, title (≤ 40 chars), reason (≤ 280 chars) }] }`. Instruct: pick only from given ids; prefer variety; mention only pieces of the outfit; be honest if nothing fits well.
+- `reranker.ts`: `generateJson` with 8 s timeout; every id is one we sent, distinct, exactly 3 (or as many as there are).
+- `fallback.ts`: top 3 by score; title and reason made from what the points show.
+- `missing-advice.ts`: what the wardrobe lacks, from the coverage of S3.3.
+- `engine.ts` — `suggest(userId, input, preferences)`: parse → embed (3 s) → retrieve → assemble, score, diversify → rerank or fallback → advice. Each step logs its latency. It saves nothing, so `reco:debug --user` can use it.
+- `recommendation.service.ts`: wardrobe minimum (≥ 1 footwear and (≥ 1 top + 1 bottom or ≥ 1 one_piece)), else 422 with what to add; runs the engine; saves the `recommendations` doc; returns populated outfits.
+- Routes `POST /recommendations` (auth, idempotency key, wardrobe minimum, daily quota 20, in this order), `GET /recommendations`, `GET /recommendations/:id`.
 
 **Tests:** engine with FakeProvider: llm mode; reranker returns an unknown id → fallback; reranker timeout → fallback; parser failure → rules + still works; never returns an item not owned by the user (property test: random wardrobes × random occasions, 200 runs, assert ownership + template completeness + no hard-rule violations).
 

@@ -228,6 +228,17 @@ describe('embed', () => {
     await expect(ai.embed(['first'], 'query')).rejects.toMatchObject({ code: 'invalid_output' });
   });
 
+  it('gives up after the time that the caller allows', async () => {
+    network.mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+    );
+    const call = ai.embed(['first'], 'query', { timeoutMs: 50 });
+    await expect(call).rejects.toMatchObject({ code: 'timeout' });
+  });
+
   it('makes no call for an empty list', async () => {
     expect(await ai.embed([], 'document')).toEqual([]);
     expect(network).not.toHaveBeenCalled();

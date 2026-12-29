@@ -1,6 +1,7 @@
 import { SLOTS, type ParsedOccasion, type Slot } from '@wearwise/shared';
 import type { WearableItem } from '../items/item-candidates.repo.ts';
 import { isRuledOut, type RuleContext } from './item-rules.ts';
+import { goesWithAnything, shoesSuit } from './outfit.ts';
 
 /**
  * What the wardrobe has for a slot:
@@ -36,8 +37,17 @@ function levelsOff(
 }
 
 function canDress(pools: Record<Slot, WearableItem[]>): boolean {
-  const has = (slot: Slot) => pools[slot].length > 0;
-  return has('footwear') && (has('one_piece') || (has('top') && has('bottom')));
+  return pools.footwear.some((shoes) => {
+    const suits = ({ attributes }: WearableItem) =>
+      shoesSuit(shoes.attributes.category, attributes.category);
+    return pools.one_piece.some(suits) || (pools.top.some(suits) && pools.bottom.length > 0);
+  });
+}
+
+/** Whether a slot has nothing to offer. Shoes that need special clothes do not count. */
+function isShort(pools: Record<Slot, WearableItem[]>, slot: Slot): boolean {
+  if (slot !== 'footwear') return pools[slot].length === 0;
+  return !pools.footwear.some(({ attributes }) => goesWithAnything(attributes.category));
 }
 
 /** Sorts out which clothes are worth looking at for an occasion, and what is missing. */
@@ -58,10 +68,11 @@ export function choosePools(items: WearableItem[], occasion: RuleContext): Candi
   for (const slots of GIVE_WAY) {
     if (canDress(pools)) break;
     for (const slot of slots) {
-      if (pools[slot].length > 0 || allowed[slot].length === 0) continue;
-      const distances = allowed[slot].map((item) => levelsOff(item, formalityTarget));
+      const others = allowed[slot].filter((item) => !pools[slot].includes(item));
+      if (!isShort(pools, slot) || others.length === 0) continue;
+      const distances = others.map((item) => levelsOff(item, formalityTarget));
       const nearest = Math.min(...distances);
-      pools[slot] = allowed[slot].filter((_, index) => distances[index] === nearest);
+      pools[slot].push(...others.filter((_, index) => distances[index] === nearest));
       coverage[slot] = 'closest';
     }
   }

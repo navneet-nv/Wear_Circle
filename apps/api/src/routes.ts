@@ -3,6 +3,8 @@ import type { AppDependencies } from './app.ts';
 import { createRequireUser } from './middleware/require-user.ts';
 import { createItemRouter } from './modules/items/item.routes.ts';
 import { createItemService } from './modules/items/item.service.ts';
+import { createRecommendationRouter } from './modules/recommendations/recommendation.routes.ts';
+import { createRecommendationService } from './modules/recommendations/recommendation.service.ts';
 import { createUploadRouter } from './modules/uploads/upload.routes.ts';
 import { createUserRouter } from './modules/users/user.routes.ts';
 
@@ -19,6 +21,13 @@ export function createApiRouter(dependencies: AppDependencies): Router {
   router.use(createUploadRouter(dependencies));
   router.use(
     createItemRouter({ items: createItemService(dependencies), idempotency, rateLimiter }),
+  );
+  router.use(
+    createRecommendationRouter({
+      recommendations: createRecommendationService(dependencies),
+      idempotency,
+      rateLimiter,
+    }),
   );
   return router;
 }

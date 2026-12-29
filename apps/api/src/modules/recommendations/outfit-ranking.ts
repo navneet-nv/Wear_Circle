@@ -1,4 +1,4 @@
-import type { ParsedOccasion } from '@wearwise/shared';
+import { OUTFITS_PER_ANSWER, type ParsedOccasion } from '@wearwise/shared';
 import { addAccessories, assembleOutfits, withLayers } from './assembler.ts';
 import type { Outfit } from './outfit.ts';
 import type { Candidates } from './retrieval.ts';
@@ -6,9 +6,9 @@ import { scoreOutfit, type Score, type ScoreContext } from './scorer.ts';
 
 export type ScoredOutfit = Outfit & { score: Score };
 
-const FINALISTS = 12;
+export const FINALISTS = 12;
 /** What the user is promised. */
-const WANTED = 3;
+const WANTED = OUTFITS_PER_ANSWER;
 // An outfit this many points behind the best one is not worth showing for the sake of variety
 const GOOD_MARGIN = 10;
 const SHARED_ITEMS_ALLOWED = 1;

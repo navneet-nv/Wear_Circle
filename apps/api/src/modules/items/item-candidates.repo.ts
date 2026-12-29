@@ -23,6 +23,11 @@ export async function findWearable(userId: string): Promise<WearableItem[]> {
   );
 }
 
+/** The slots in which the user has something to wear. */
+export async function findWearableSlots(userId: string): Promise<Slot[]> {
+  return ItemModel.distinct('attributes.slot', wearable(userId));
+}
+
 export async function findEmbeddings(
   userId: string,
   itemIds: string[],

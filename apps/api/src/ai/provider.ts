@@ -22,5 +22,10 @@ export interface LLMProvider {
     args: CommonArgs<T> & { imageUrl: string; prompt: string },
   ): Promise<LLMResult<T>>;
   generateJson<T>(args: CommonArgs<T> & { system: string; user: string }): Promise<LLMResult<T>>;
-  embed(texts: string[], purpose: 'document' | 'query'): Promise<number[][]>;
+  /** `timeoutMs` is for callers that cannot wait as long as a background job can. */
+  embed(
+    texts: string[],
+    purpose: 'document' | 'query',
+    options?: { timeoutMs?: number },
+  ): Promise<number[][]>;
 }

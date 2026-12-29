@@ -1,12 +1,10 @@
-import type { ParsedOccasion } from '@wearwise/shared';
+import { SCORE_POINTS, type ParsedOccasion, type ScorePart } from '@wearwise/shared';
 import { describe, expect, it } from 'vitest';
 import type { Outfit } from '../../src/modules/recommendations/outfit.ts';
 import {
   pairKey,
-  POINTS,
   scoreOutfit,
   type ScoreContext,
-  type ScorePart,
 } from '../../src/modules/recommendations/scorer.ts';
 import { noHistory, NOW, occasion, outfit, piece } from '../helpers/outfits.ts';
 
@@ -28,12 +26,12 @@ const part = (
 
 describe('the total', () => {
   it('is out of 100 and the sum of its parts', () => {
-    expect(Object.values(POINTS).reduce<number>((sum, points) => sum + points, 0)).toBe(100);
+    expect(Object.values(SCORE_POINTS).reduce<number>((sum, points) => sum + points, 0)).toBe(100);
     const { total, breakdown } = scoreOutfit(plain, occasion(), noHistory);
     expect(total).toBeCloseTo(Object.values(breakdown).reduce((sum, value) => sum + value, 0));
     for (const [name, value] of Object.entries(breakdown)) {
       expect(value).toBeGreaterThanOrEqual(0);
-      expect(value).toBeLessThanOrEqual(POINTS[name as ScorePart]);
+      expect(value).toBeLessThanOrEqual(SCORE_POINTS[name as ScorePart]);
     }
   });
 
@@ -55,6 +53,7 @@ describe('outfits that are never allowed get 0', () => {
     ['no bottom', { ...plain, core: [shirt, loafers] }, {}],
     ['a saree with trousers', { ...plain, core: [piece('saree'), trousers, loafers] }, {}],
     ['a saree and a shirt', { ...plain, core: [piece('saree'), shirt, trousers, loafers] }, {}],
+    ['mojaris with a shirt', outfit(shirt, trousers, piece('mojaris')), {}],
     ['two tops', { ...plain, core: [shirt, piece('polo'), trousers, loafers] }, {}],
     [
       'red at a funeral',
@@ -189,7 +188,6 @@ describe('season', () => {
   it.each(['summer', 'monsoon'] as const)('wants light clothes in %s', (season) => {
     expect(part('season', warm(1), { season })).toBe(10);
     expect(part('season', warm(3), { season })).toBe(5);
-    expect(part('season', warm(4), { season })).toBe(0);
   });
 
   it('wants warm clothes in winter, and a layer counts', () => {

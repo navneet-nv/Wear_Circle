@@ -84,6 +84,13 @@ export async function findById(userId: string, itemId: string): Promise<ItemDoc 
   return ItemModel.findOne({ ...live(userId), _id: itemId }).lean<ItemDoc>();
 }
 
+/** Those of the items that still exist, archived ones included. In no particular order. */
+export async function findByIds(userId: string, itemIds: string[]): Promise<ItemDoc[]> {
+  return ItemModel.find({ ...live(userId), _id: mongoose.trusted({ $in: itemIds }) }).lean<
+    ItemDoc[]
+  >();
+}
+
 /** The live item made from this photo, if there is one. */
 export async function findByPublicId(userId: string, publicId: string): Promise<ItemDoc | null> {
   return ItemModel.findOne({ ...live(userId), 'image.publicId': publicId }).lean<ItemDoc>();

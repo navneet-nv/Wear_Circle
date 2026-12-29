@@ -1,8 +1,8 @@
-import type { Category, Slot } from '@wearwise/shared';
+import type { Category, OutfitTemplate, Slot } from '@wearwise/shared';
 import type { CandidateItem } from './retrieval.ts';
 
 export type Outfit = {
-  template: 'separates' | 'one_piece';
+  template: OutfitTemplate;
   /** Top, bottom and footwear, or one-piece and footwear. What two outfits are compared by. */
   core: CandidateItem[];
   layer: CandidateItem | null;
@@ -19,6 +19,13 @@ const TRADITIONAL: Category[] = [
   'sherwani_set',
   'anarkali',
 ];
+
+/** Mojaris belong to traditional clothes. Juttis and kolhapuris go with jeans as well. */
+export const goesWithAnything = (shoes: Category): boolean => shoes !== 'mojaris';
+
+/** Whether shoes suit the top or one-piece they are worn with. */
+export const shoesSuit = (shoes: Category, garment: Category): boolean =>
+  goesWithAnything(shoes) || TRADITIONAL.includes(garment);
 
 /** The clothes that make up the look. Accessories only come on top of it. */
 export const mainItems = ({ core, layer }: Outfit): CandidateItem[] =>

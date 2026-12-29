@@ -11,14 +11,17 @@ import { parseAiEnv, parseEnv } from '../config/env.ts';
 import { loadEnvOrExit } from '../config/load-env.ts';
 import { connectDb, disconnectDb } from '../lib/db.ts';
 import { createLogger } from '../lib/logger.ts';
+import { createEngine, type Suggestion } from '../modules/recommendations/engine.ts';
 import { createOccasionParser } from '../modules/recommendations/occasion-parser.ts';
 import { parseWithRules } from '../modules/recommendations/occasion-rules.ts';
-import { rankOutfits, type ScoredOutfit } from '../modules/recommendations/outfit-ranking.ts';
+import type { ScoredOutfit } from '../modules/recommendations/outfit-ranking.ts';
 import { mainItems } from '../modules/recommendations/outfit.ts';
 import { createCandidateFinder } from '../modules/recommendations/retrieval.ts';
+import { findById } from '../modules/users/user.repo.ts';
 
 // Shows what the app understands from an occasion, with the real AI. Uses a little credit. With a
-// user ID it also shows which of their clothes it would try, and the best outfits with their points.
+// user ID it shows the whole answer for that wardrobe, and with --clothes what it chose from. Nothing
+// is saved.
 const print = (line: string) => process.stdout.write(`${line}\n`);
 
 const level = ({ occasionType, formalityTarget: { min, max } }: ParsedOccasion) =>
@@ -26,11 +29,13 @@ const level = ({ occasionType, formalityTarget: { min, max } }: ParsedOccasion) 
 
 const { values, positionals: texts } = parseArgs({
   allowPositionals: true,
-  options: { user: { type: 'string' } },
+  options: { user: { type: 'string' }, clothes: { type: 'boolean', default: false } },
 });
 const userId = values.user;
 if (texts.length === 0 || (userId && !ItemParamsSchema.safeParse({ id: userId }).success)) {
-  print('Usage: pnpm --filter api reco:debug "dost ki shaadi hai, evening" [--user <user ID>]');
+  print(
+    'Usage: pnpm --filter api reco:debug "dost ki shaadi hai, evening" [--user <user ID>] [--clothes]',
+  );
   process.exit(1);
 }
 
@@ -40,6 +45,7 @@ const logger = createLogger({ NODE_ENV: 'production', LOG_LEVEL: 'warn' });
 const ai = createOpenAiProvider({ env: aiEnv, logger });
 const parseOccasion = createOccasionParser({ ai, logger });
 const getCandidates = createCandidateFinder({ logger });
+const suggest = createEngine({ ai, logger });
 
 function showOccasion(occasion: ParsedOccasion): void {
   print(`  ${level(occasion)}`);
@@ -64,35 +70,35 @@ async function embedOccasion({ summary }: ParsedOccasion): Promise<number[] | nu
   }
 }
 
-function showOutfit({ score, accessories, ...outfit }: ScoredOutfit): void {
-  const names = [...mainItems({ ...outfit, accessories }), ...accessories].map(
-    ({ attributes }) => attributes.name,
-  );
-  const points = Object.entries(score.breakdown).map(([part, value]) => `${part} ${value}`);
-  print(`    ${score.total}: ${names.join(' + ')}`);
-  print(`        ${points.join(', ')}`);
-}
+const namesOf = ({ accessories, ...outfit }: ScoredOutfit) =>
+  [...mainItems({ ...outfit, accessories }), ...accessories]
+    .map(({ attributes }) => attributes.name)
+    .join(' + ');
 
 async function showClothes(user: string, occasion: ParsedOccasion): Promise<void> {
   const embedding = await embedOccasion(occasion);
-  const startedAt = performance.now();
   const candidates = await getCandidates(user, occasion, embedding);
-  const outfits = rankOutfits(candidates, occasion, {
-    now: new Date(),
-    wornToSameOccasion: new Set(),
-    pairRatings: new Map(),
-  });
-  const { items, coverage } = candidates;
-  print(`  Clothes and outfits found in ${Math.round(performance.now() - startedAt)} ms`);
+  print('  Clothes to try:');
   for (const slot of SLOTS) {
-    print(`    ${slot}: ${coverage[slot]}`);
-    for (const { attributes, similarity } of items[slot]) {
+    print(`    ${slot}: ${candidates.coverage[slot]}`);
+    for (const { attributes, similarity } of candidates.items[slot]) {
       const match = similarity === null ? 'unknown' : similarity.toFixed(2);
       print(`      ${attributes.name} (formality ${attributes.formality}, match ${match})`);
     }
   }
-  print(`  Best outfits: ${outfits.length || 'none'}`);
-  outfits.forEach(showOutfit);
+}
+
+function showAnswer({ outfits, missingAdvice, engine }: Suggestion): void {
+  const seconds = (engine.latencyMs / 1000).toFixed(1);
+  print(`  Answer by ${engine.mode === 'llm' ? 'the AI' : 'our own code'} after ${seconds} s:`);
+  for (const outfit of outfits) {
+    const { total, breakdown } = outfit.score;
+    const points = Object.entries(breakdown).map(([part, value]) => `${part} ${value}`);
+    print(`    ${outfit.title}: ${namesOf(outfit)}`);
+    print(`        "${outfit.reason}"`);
+    print(`        ${total} points: ${points.join(', ')}`);
+  }
+  if (missingAdvice) print(`    Advice: ${missingAdvice}`);
 }
 
 const times: number[] = [];
@@ -106,15 +112,22 @@ try {
       continue;
     }
     const startedAt = performance.now();
-    const { occasion, source } = await parseOccasion('reco-debug', input.data);
-    const seconds = (performance.now() - startedAt) / 1000;
-    times.push(seconds);
-
-    print(`\n${text}  (${source}, ${seconds.toFixed(1)} s)`);
-    showOccasion(occasion);
-    if (source === 'llm') print(`  Rules alone: ${level(parseWithRules(input.data, new Date()))}`);
-    else process.exitCode = 1;
-    if (userId) await showClothes(userId, occasion);
+    if (userId) {
+      const user = await findById(userId);
+      if (!user) throw new Error('There is no user with this ID');
+      const suggestion = await suggest(userId, input.data, user.profile);
+      print(`\n${text}  (understood by ${suggestion.engine.occasionSource})`);
+      showOccasion(suggestion.occasion);
+      if (values.clothes) await showClothes(userId, suggestion.occasion);
+      showAnswer(suggestion);
+    } else {
+      const { occasion, source } = await parseOccasion('reco-debug', input.data);
+      print(`\n${text}  (understood by ${source})`);
+      showOccasion(occasion);
+      if (source === 'llm')
+        print(`  Rules alone: ${level(parseWithRules(input.data, new Date()))}`);
+    }
+    times.push((performance.now() - startedAt) / 1000);
   }
 } finally {
   if (userId) await disconnectDb();

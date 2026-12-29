@@ -1,6 +1,7 @@
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
+import type { LLMProvider } from './ai/provider.ts';
 import type { AuthProvider } from './auth/auth-provider.ts';
 import type { Env } from './config/env.ts';
 import type { Queues } from './jobs/queues.ts';
@@ -17,6 +18,7 @@ import type { PhotoStorage } from './storage/photo-storage.ts';
 export type AppDependencies = {
   env: Env;
   logger: Logger;
+  ai: LLMProvider;
   auth: AuthProvider;
   rateLimiter: RateLimiter;
   idempotency: Idempotency;

@@ -31,6 +31,19 @@ describe('isRuledOut', () => {
     expect(isRuledOut(piece('kurta', { color }).attributes, wedding)).toBe(false);
   });
 
+  it.each(['summer', 'monsoon'] as const)('never allows winter clothes in %s', (season) => {
+    const hot = occasion({ season });
+    expect(isRuledOut(piece('sweater', { warmth: 4 }).attributes, hot)).toBe(true);
+    expect(isRuledOut(piece('jacket', { warmth: 5 }).attributes, hot)).toBe(true);
+    // A blazer has to be possible at a wedding in May, and boots or a bag do not matter
+    expect(isRuledOut(piece('blazer', { warmth: 3 }).attributes, hot)).toBe(false);
+    expect(isRuledOut(piece('boots', { warmth: 5 }).attributes, hot)).toBe(false);
+    for (const cold of ['winter', 'all'] as const) {
+      const { attributes } = piece('sweater', { warmth: 4 });
+      expect(isRuledOut(attributes, occasion({ season: cold }))).toBe(false);
+    }
+  });
+
   it('never allows a colour the user does not want', () => {
     const noBlack = occasion({ avoidColors: ['black'] });
     expect(isRuledOut(piece('shirt', { color: 'black' }).attributes, noBlack)).toBe(true);

@@ -233,6 +233,14 @@ describe('rankOutfits', () => {
     expect(rank(wardrobe(piece('shirt'), piece('shorts'), piece('loafers')), wedding)).toEqual([]);
   });
 
+  it('keeps mojaris for traditional clothes, and lets juttis go with jeans', () => {
+    const shoes = [piece('mojaris'), piece('juttis')];
+    const withJeans = rank(wardrobe(piece('shirt'), piece('jeans'), ...shoes)).map(wearing);
+    expect(withJeans).toEqual([['shirt', 'jeans', 'juttis']]);
+    const withKurta = rank(wardrobe(piece('kurta'), piece('jeans'), ...shoes));
+    expect(withKurta).toHaveLength(2);
+  });
+
   it('scores 500 outfits in less than 50 ms', () => {
     const { items } = wardrobe(
       ...many(10, 'shirt'),

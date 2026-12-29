@@ -113,7 +113,8 @@ wearwise/
 │       │   │   │   ├── scorer.ts            # points; item-rules.ts = never allowed
 │       │   │   │   ├── outfit-ranking.ts    # assemble → score → keep the best that differ
 │       │   │   │   ├── color.ts
-│       │   │   │   ├── reranker.ts
+│       │   │   │   ├── reranker.ts          # the AI chooses and explains; fallback.ts = without it
+│       │   │   │   ├── missing-advice.ts    # what the wardrobe lacks, written by code
 │       │   │   │   └── engine.ts     # orchestrates the pipeline + fallbacks
 │       │   │   └── wearlogs/
 │       │   ├── ai/           # LLMProvider interface, openai.ts adapter, fake.ts, prompts/
@@ -224,7 +225,8 @@ Indexes: `{ userId: 1, status: 1, 'attributes.slot': 1 }`, `{ userId: 1, created
     score: number, scoreBreakdown: Record<string, number>,
   }[],
   missingAdvice?: string,                  // "You don't own formal footwear…"
-  engine: { mode: 'llm' | 'fallback', model?: string, promptVersion: string, latencyMs: number, tokensIn?: number, tokensOut?: number },
+  // mode = who chose the outfits, occasionSource = who understood the text; tokens of the choice only
+  engine: { mode: 'llm' | 'fallback', occasionSource: 'llm' | 'rules', model?: string, promptVersion: string, latencyMs: number, tokensIn?: number, tokensOut?: number },
   feedback?: { chosenIndex?: number, ratings: { index: number, value: 1 | -1 }[], comment?: string },
 }
 ```
@@ -268,9 +270,9 @@ Conventions:
 | POST | `/items/:id/reanalyse` | Re-run AI tagging | 202; 20/day; an item the user edited needs `?force=true` (409 otherwise); 409 for archived items |
 | DELETE | `/items/:id` | Delete item | soft delete: sets `deletedAt` and hides the item everywhere; 204, also when repeated. After 7 days the sweep starts a job that removes the Cloudinary asset, then the DB row |
 | POST | `/items/:id/restore` | Bring back a deleted item | within 7 days of deleting; 404 after that; 409 when the wardrobe is full |
-| POST | `/recommendations` | Get outfits for an occasion | 20/day/user on free plan; timeout 25 s |
+| POST | `/recommendations` | Get outfits for an occasion | 201; 20/day/user on free plan; 422 if the wardrobe cannot make any outfit (does not use up the quota); 0–3 outfits; the AI takes 17 s at most |
 | GET | `/recommendations` | History | cursor pagination |
-| GET | `/recommendations/:id` | One result (items populated) |  |
+| GET | `/recommendations/:id` | One result (items populated) | items deleted since then are left out, `isComplete: false` |
 | POST | `/recommendations/:id/feedback` | thumbs up/down, chosen index, comment |  |
 | POST | `/recommendations/:id/outfits/:index/swap` | Alternatives for one slot | body `{ slot }`; no LLM call (scorer only) |
 | POST | `/wearlogs` | Log a worn outfit | updates item stats |
@@ -342,15 +344,19 @@ POST /recommendations {text, date?, timeOfDay?, city?, setting?}
                  season/weather 10 | freshness (not worn recently, esp. same occasionType) 5 | user feedback 5
                  unknown (AI down, no ratings yet) → half of the points
                hard rules (never picked, and score = 0): shorts/slippers/track pants/sports shoes when
-               formality ≥4; missing required slot; main colour in avoidColors; funeral + strong colours
+               formality ≥4; missing required slot; main colour in avoidColors; funeral + strong colours;
+               winter clothes (warmth ≥ 4) in summer or monsoon; mojaris without a traditional top or set
                keep the top 12 that differ: no two within 10 points of the best share more than 1 core item
                fewer than 3 left → good ones that share 2, then weaker ones, up to 3
- 5. RERANK     LLM gets: ParsedOccasion + 12 candidate outfits as compact JSON (ids + attributes, no images)
-               → returns { picks: [{candidateId, title, reason}] x3, missingAdvice? }
-               VALIDATE: every candidateId must be in the 12; titles ≤ 40 chars; reasons ≤280 chars
+ 5. RERANK     LLM gets: ParsedOccasion, the user's style likes + up to 12 outfits as JSON
+                 (c1..c12, names, colours, formality, points; no IDs of items, no images)
+               → returns { picks: [{candidateId, title, reason}] }, as many as asked for (≤ 3)
+               VALIDATE: every candidateId is one we sent, each once; titles ≤ 40, reasons ≤ 280 chars
  6. FALLBACK   if step 5 times out (8 s) / errors / fails validation → top 3 by score,
-               template-based title + reason built from scoreBreakdown. engine.mode='fallback'
+               title + reason built from scoreBreakdown. engine.mode='fallback'
  7. SAVE       recommendations doc; return populated outfits
+               missingAdvice comes from the coverage of step 2 and is written by our code
+Before 1: no shoes, or neither top + bottom nor a one_piece → 422. avoidColors of the profile count from step 2 on.
 ```
 
 **Why this hybrid?** A model trained from scratch needs thousands of labelled outfits we do not have yet. Rules + embeddings guarantee correctness and speed (and can never invent items); the LLM adds taste, cultural understanding and natural explanations. Every recommendation and every thumbs up/down is stored, which becomes the training data for a learned ranker later (e.g. a small model trained on feedback).
@@ -378,7 +384,7 @@ type CommonArgs<T> = { schema: z.ZodType<T>; timeoutMs: number; endUser?: string
 export interface LLMProvider {
   analyseImage<T>(args: CommonArgs<T> & { imageUrl: string; prompt: string }): Promise<LLMResult<T>>;
   generateJson<T>(args: CommonArgs<T> & { system: string; user: string }): Promise<LLMResult<T>>;
-  embed(texts: string[], purpose: 'document' | 'query'): Promise<number[][]>;
+  embed(texts: string[], purpose: 'document' | 'query', options?: { timeoutMs?: number }): Promise<number[][]>;
 }
 export type LLMResult<T> = { data: T; model: string; tokensIn?: number; tokensOut?: number; latencyMs: number };
 ```
@@ -410,7 +416,7 @@ User text and images are **data**. Wrap user text in clear delimiters, tell the 
 - **Stateless API** → any instance can serve any request; Render can run 2+ instances.
 - **Health checks** `/health` (liveness) and `/ready` (readiness) used by Render for zero-downtime deploys.
 - **Graceful shutdown**: on SIGTERM stop accepting, finish in-flight requests (10 s), close Mongo/Redis, worker finishes current job.
-- **Timeouts everywhere**: Mongo `serverSelectionTimeoutMS` 5 s, LLM 8–20 s in a request and 40 s for a photo in the worker, HTTP server `requestTimeout` 30 s.
+- **Timeouts everywhere**: Mongo `serverSelectionTimeoutMS` 5 s, LLM 6 s (occasion) + 3 s (embedding) + 8 s (choice) in a request and 40 s for a photo in the worker, HTTP server `requestTimeout` 30 s.
 - **Retries with backoff** for jobs and for idempotent external calls only.
 - **Fallbacks**: recommendation works without the reranker LLM; occasion parsing has a keyword fallback.
 - **Idempotency keys** for create operations (double taps on slow mobile networks).
@@ -537,5 +543,11 @@ Differences from the original plan, with the reason for each.
 | Layers have to suit the clothes and be needed for warmth or formality | On a real wardrobe, a puffer jacket was suggested for a day at home, and a blazer would have gone over a kurta set. |
 | Three festive colour pairs score 0.6 instead of 0.3 at weddings and festivals | They clash elsewhere, but are at home at a haldi or on Diwali. |
 | `wardrobeSection` is not part of the score | People own what they wear. Guessing from categories would only bring in clichés. |
+| Our code writes `missingAdvice`, not the AI | Code knows for certain what somebody owns. |
+| An answer can have no outfits | With nothing but slippers for a wedding, an honest sentence is better than an error or a bad outfit. |
+| Every AI step has its own time limit; there is no shared 20 s timer | Together they cannot take longer than 17 s, and there is nothing to cancel across steps. |
+| The answer schema of the reranker is the same for every request | OpenAI needs seconds to prepare a schema it has not seen. What depends on the request is checked in our code. |
+| Mojaris go with traditional clothes only | Owner's decision. Juttis and kolhapuris also go with jeans. |
+| Winter clothes are never suggested in summer or monsoon | A sweater came third for Goa in May, because a small wardrobe had nothing else to fill the list. |
 | Hard rules work before the best items are picked, and again in the scorer | Forbidden items would take the places of good ones otherwise. The second check catches mistakes. |
 | Gold and silver are neutral colours | They go with everything in Indian festive wear; maroon with gold would score 0.6 otherwise. |

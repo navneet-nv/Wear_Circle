@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { createAi } from './ai/index.ts';
 import { createApp } from './app.ts';
 import { createAuth } from './auth/index.ts';
 import { loadEnvOrExit } from './config/load-env.ts';
@@ -23,6 +24,7 @@ const storage = createCloudinaryStorage(env);
 const app = createApp({
   env,
   logger,
+  ai: createAi(env, logger),
   auth: createAuth(env),
   rateLimiter: createRateLimiter({ redis, logger }),
   idempotency: createIdempotency({ redis, logger }),

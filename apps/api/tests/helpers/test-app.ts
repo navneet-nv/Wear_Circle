@@ -1,3 +1,4 @@
+import { createAi } from '../../src/ai/index.ts';
 import { createApp, type AppDependencies } from '../../src/app.ts';
 import { createAuth } from '../../src/auth/index.ts';
 import { parseEnv, type Env } from '../../src/config/env.ts';
@@ -31,9 +32,11 @@ const noLimits: RateLimiter = {
 
 export function testApp(overrides: Partial<Env> = {}, deps: Partial<AppDependencies> = {}) {
   const env = { ...parseEnv(validEnv), ...overrides };
+  const logger = createLogger(env);
   return createApp({
     env,
-    logger: createLogger(env),
+    logger,
+    ai: createAi(env, logger),
     auth: createAuth(env),
     rateLimiter: noLimits,
     idempotency: () => (_req, _res, next) => next(),

@@ -169,9 +169,9 @@ export function createOpenAiProvider({ env, logger, fetch: fetchFn }: OpenAiOpti
     },
 
     // OpenAI has one kind of embedding, so `purpose` makes no difference here
-    embed(texts) {
+    embed(texts, _purpose, { timeoutMs = EMBED_TIMEOUT_MS } = {}) {
       if (texts.length === 0) return Promise.resolve([]);
-      return withTimeLimit(EMBED_TIMEOUT_MS, async (signal, startedAt) => {
+      return withTimeLimit(timeoutMs, async (signal, startedAt) => {
         const model = env.AI_EMBEDDING_MODEL;
         const { data, usage } = await client.embeddings.create(
           { model, input: texts, dimensions: env.EMBEDDING_DIMS, encoding_format: 'float' },
