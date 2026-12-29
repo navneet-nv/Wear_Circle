@@ -27,12 +27,17 @@ vi.mock('@clerk/react', () => ({
 
 loadPagesFirst();
 
+// jsdom cannot load another page
+const openFresh = vi.hoisted(() => vi.fn<(address: string) => void>());
+vi.mock('../src/lib/open-fresh', () => ({ openFresh }));
+
 let current: Me;
 let sent: UpdateMe[];
 const slots = { top: 0, bottom: 0, one_piece: 0, outerwear: 0, footwear: 0, accessory: 0 };
 
 beforeEach(() => {
   signOut.mockReset().mockResolvedValue(undefined);
+  openFresh.mockReset();
   current = { ...me, consent: null };
   sent = [];
   vi.stubEnv('VITE_API_URL', API_URL);
@@ -214,6 +219,13 @@ describe('deleting the account', () => {
     answerWith(() => HttpResponse.json({}, { status: 202 }));
   });
 
+  it('says goodbye, also when signing out fails', async () => {
+    signOut.mockRejectedValue(new Error('no connection'));
+    await userEvent.type(await open(), 'DELETE');
+    await userEvent.click(confirm());
+    await waitFor(() => expect(openFresh).toHaveBeenCalledWith('/delete-account?done'));
+  });
+
   it('needs the word, then signs out and says what happens', async () => {
     const field = await open();
     expect(confirm()).toBeDisabled();
@@ -225,6 +237,7 @@ describe('deleting the account', () => {
     await waitFor(() =>
       expect(signOut).toHaveBeenCalledExactlyOnceWith({ redirectUrl: '/delete-account?done' }),
     );
+    await waitFor(() => expect(openFresh).toHaveBeenCalledWith('/delete-account?done'));
     expect(deletions).toBe(1);
   });
 
@@ -247,6 +260,7 @@ describe('deleting the account', () => {
     await userEvent.click(confirm());
     expect(await screen.findByText('Not possible now.')).toBeInTheDocument();
     expect(signOut).not.toHaveBeenCalled();
+    expect(openFresh).not.toHaveBeenCalled();
   });
 
   it('goes on when an earlier try had worked after all', async () => {
