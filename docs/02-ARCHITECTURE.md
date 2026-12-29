@@ -419,7 +419,7 @@ User text and images are **data**. Wrap user text in clear delimiters, tell the 
 | Account takeover | Clerk (bot protection, rate-limited sign-in, optional MFA). We never store passwords. |
 | Seeing another user’s data (IDOR) | `requireAuth` on all routes; repositories require `userId`; integration test “user B cannot read/edit/delete user A’s item/recommendation”. |
 | Injection | Zod `strict()` schemas; never pass raw `req.body` to Mongo; `mongoose.set('sanitizeFilter', true)`; reject keys starting with `$`. |
-| Abuse / cost attacks | Rate limits in Redis: global 300 req/min/IP, per-user daily quotas (uploads 60, recommendations 20, reanalyse 20); max wardrobe 500 items on free plan. |
+| Abuse / cost attacks | Rate limits in Redis: 240 req/min/user (90 of them writes) and 1200 req/min/IP, per-user daily quotas (uploads 60, recommendations 20, reanalyse 20); max wardrobe 500 items on free plan. |
 | Malicious uploads | Signed Cloudinary uploads only. Each signature allows one photo ID, the formats jpg,png,webp,heic and no overwriting. Max 10 MB, checked in the browser and again by the API. The API verifies `publicId` prefix belongs to the user before creating the item. |
 | Location leak via photos | `fl_force_strip` removes metadata before Cloudinary stores the photo (it would keep GPS data otherwise). Deliver images only through transformation URLs (re-encoded, metadata stripped); never expose the original. |
 | Secrets leak | Env vars only; `config/env.ts` validates them at boot; gitleaks in CI; `.env*` git-ignored. |
@@ -539,7 +539,7 @@ Differences from the original plan, with the reason for each.
 | Final removal starts from the database, not from a job that waits 7 days | Free Redis can lose waiting jobs, and the photo of a deleted item would then stay for ever. |
 | Attributes cannot be edited while the item is being analysed | A forced re-analysis would otherwise overwrite an edit made a moment ago. |
 | A failed re-analysis returns a good item to `ready` | A short OpenAI outage must not take clothes out of the outfit suggestions. |
-| While photos are analysed, the wardrobe asks only about unfinished items (every 3 s) | Loading every open page of a large wardrobe again each time could hit our own limit of 300 requests a minute. |
+| While photos are analysed, the wardrobe asks only about unfinished items (every 3 s) | Loading every open page of a large wardrobe again each time could hit our own limit of requests a minute. |
 | Uploads run in a queue above the pages (`UploadProvider`) | Closing the panel or opening another page must not cancel them. Closing the tab asks first; signing out stops them. |
 | Filters replace the address instead of adding to the browser history | "Back" leaves the wardrobe instead of undoing filters one at a time. Reloading and coming back still keep them. |
 | "grey" and "gray" find each other | The AI may use either spelling, and the colour filter matches whole words. |
@@ -578,6 +578,7 @@ Differences from the original plan, with the reason for each.
 | Until a photo is loaded, its place has the main colour of the item | It costs no request, unlike a blurred copy. |
 | The privacy policy and the terms are React pages (`features/legal`), not Markdown | Showing Markdown needs another package. These two pages change rarely, and this way they use facts from the code, such as the 7 days. |
 | No page of the app opens without consent to the current text, except the profile (`ConsentGate`) | Consent has to come before any photo is used. Getting or deleting your data must never depend on it. |
+| Requests are limited for each user (240 a minute, 90 of them changes), and only loosely for each address (1200) | A hostel or college shares one address. With a tight limit for it, a few people could lock out all others. |
 | The browser tests replace Clerk, Cloudinary and OpenAI, and nothing else | With the real Clerk they would need secrets on GitHub and leave users behind. The stand-ins live in `tests/e2e` of both apps and are in no build. |
 | After deleting an account, the goodbye page is loaded from the start, not through the router | The page below sends whoever is signed out to sign-in, and won that race every time in a real browser. A new page also leaves nothing in memory. |
 | `collectStats` counts over all users | Only the `stats` script calls it, never a route. It returns numbers, no IDs and no texts. |

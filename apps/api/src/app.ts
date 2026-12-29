@@ -27,6 +27,8 @@ export type AppDependencies = {
   isReady: () => boolean;
 };
 
+const MINUTE_MS = 60_000;
+
 /** Builds the app without listening, so tests can call it directly. */
 export function createApp(dependencies: AppDependencies): Express {
   const { env, logger, rateLimiter, isReady } = dependencies;
@@ -61,7 +63,7 @@ export function createApp(dependencies: AppDependencies): Express {
   );
   app.use(createCors(env));
   app.use(createHealthRouter(isReady));
-  app.use('/api/v1', rateLimiter.limitPerIp(300, 60_000), createApiRouter(dependencies));
+  app.use('/api/v1', rateLimiter.limitPerIp(1200, MINUTE_MS), createApiRouter(dependencies));
   app.use(notFoundHandler);
   app.use(createErrorHandler(logger));
   return app;

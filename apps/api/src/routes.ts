@@ -12,6 +12,8 @@ import { createUserRouter } from './modules/users/user.routes.ts';
 import { createWearLogRouter } from './modules/wearlogs/wear-log.routes.ts';
 import { createWearLogService } from './modules/wearlogs/wear-log.service.ts';
 
+const MINUTE_MS = 60_000;
+
 /**
  * Everything under /api/v1. requireUser comes first, so a new route cannot forget it and
  * anonymous callers cannot make us parse their request bodies.
@@ -20,6 +22,9 @@ export function createApiRouter(dependencies: AppDependencies): Router {
   const { auth, idempotency, rateLimiter } = dependencies;
   const router = Router();
   router.use(auth.middleware, createRequireUser(auth));
+  // Nobody taps this fast. Adding ten photos at once takes 20 of the writes.
+  router.use(rateLimiter.limitPerUser('all', 240, MINUTE_MS));
+  router.use(rateLimiter.limitPerUser('writes', 90, MINUTE_MS));
   router.use(express.json({ limit: '100kb' }));
   router.use(createUserRouter());
   router.use(createAccountRouter({ account: createAccountService(dependencies), rateLimiter }));

@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { rateLimit, type Options } from 'express-rate-limit';
 import type { Redis } from 'ioredis';
 import { RedisStore, type RedisReply } from 'rate-limit-redis';
 import { tooMany, unavailable } from '../lib/errors.ts';
@@ -11,8 +11,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
 export type RateLimiter = {
-  /** General protection. Lets requests through if Redis is down, so the app stays usable. */
+  /**
+   * General protection against floods, before anybody is signed in. A whole hostel can share one
+   * address, so it has to be generous. Lets requests through if Redis is down, so the app stays
+   * usable.
+   */
   limitPerIp(max: number, windowMs: number): RequestHandler;
+  /** The same for one signed-in user, either for everything or for requests that change something. */
+  limitPerUser(kind: 'all' | 'writes', max: number, windowMs: number): RequestHandler;
   /**
    * Protects paid services. Refuses if Redis is down, so costs can never run away. `what` is named
    * in the message: "You have used all 20 outfit ideas for today."
@@ -43,22 +49,30 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
     return count;
   }
 
+  const limit = (name: string, max: number, windowMs: number, options: Partial<Options> = {}) =>
+    rateLimit({
+      windowMs,
+      limit: max,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      passOnStoreError: true,
+      store: new RedisStore({
+        prefix: `${prefix}:${name}:${max}:${windowMs}:`,
+        sendCommand: (command: string, ...args: string[]) =>
+          redis.call(command, ...args) as Promise<RedisReply>,
+      }),
+      handler: (_req, _res, next) => next(tooMany()),
+      ...options,
+    });
+
   return {
-    limitPerIp(max, windowMs) {
-      return rateLimit({
-        windowMs,
-        limit: max,
-        standardHeaders: 'draft-8',
-        legacyHeaders: false,
-        passOnStoreError: true,
-        store: new RedisStore({
-          prefix: `${prefix}:ip:${max}:${windowMs}:`,
-          sendCommand: (command: string, ...args: string[]) =>
-            redis.call(command, ...args) as Promise<RedisReply>,
-        }),
-        handler: (_req, _res, next) => next(tooMany()),
-      });
-    },
+    limitPerIp: (max, windowMs) => limit('ip', max, windowMs),
+
+    limitPerUser: (kind, max, windowMs) =>
+      limit(`user-${kind}`, max, windowMs, {
+        keyGenerator: (req) => currentUser(req).id,
+        skip: ({ method }) => kind === 'writes' && (method === 'GET' || method === 'HEAD'),
+      }),
 
     dailyQuota(key, max, what) {
       return async (req, _res, next) => {

@@ -27,6 +27,7 @@ export const validEnv = {
 // Rate limits have their own tests; everywhere else they would only add a Redis dependency
 const noLimits: RateLimiter = {
   limitPerIp: () => (_req, _res, next) => next(),
+  limitPerUser: () => (_req, _res, next) => next(),
   dailyQuota: () => (_req, _res, next) => next(),
 };
 

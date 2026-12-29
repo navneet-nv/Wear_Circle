@@ -37,7 +37,11 @@ const app = testApp(
   {},
   {
     queues: { add },
-    rateLimiter: { limitPerIp: () => (_req, _res, next) => next(), dailyQuota },
+    rateLimiter: {
+      limitPerIp: () => (_req, _res, next) => next(),
+      limitPerUser: () => (_req, _res, next) => next(),
+      dailyQuota,
+    },
   },
 );
 

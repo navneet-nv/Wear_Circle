@@ -22,7 +22,10 @@ function deadRedis(): Redis {
   return dead;
 }
 
-/** GET /quota allows 3 a day per user; GET /limited allows 2 a minute per IP. */
+/**
+ * GET /quota allows 3 a day per user; GET /limited allows 2 a minute per IP. /mine allows 3 a minute
+ * per user, of which 2 may change something.
+ */
 function limitedApp(options: { redis?: Redis; now?: () => Date; scope: string }) {
   const limiter = createRateLimiter({
     redis: options.redis ?? redis,
@@ -38,6 +41,9 @@ function limitedApp(options: { redis?: Redis; now?: () => Date; scope: string })
   });
   app.get('/quota', limiter.dailyQuota('test', 3), (_req, res) => res.json({}));
   app.get('/limited', limiter.limitPerIp(2, 60_000), (_req, res) => res.json({}));
+  app.use('/mine', limiter.limitPerUser('all', 3, 60_000));
+  app.use('/mine', limiter.limitPerUser('writes', 2, 60_000));
+  app.use('/mine', (_req, res) => res.json({}));
   app.use(createErrorHandler(logger));
   return app;
 }
@@ -122,5 +128,36 @@ describe('limitPerIp', () => {
   it('lets requests through when Redis is down', async () => {
     const app = limitedApp({ scope: 'ip-down', redis: deadRedis() });
     for (let i = 0; i < 4; i++) expect((await request(app).get('/limited')).status).toBe(200);
+  });
+});
+
+describe('limitPerUser', () => {
+  type Method = 'get' | 'post' | 'delete';
+  const call = async (app: express.Express, user: string, method: Method) =>
+    (await request(app)[method]('/mine').set('x-user', user)).status;
+
+  it('counts each user alone, although they share one address', async () => {
+    const app = limitedApp({ scope: 'user' });
+    const statuses = async (user: string) => [
+      await call(app, user, 'get'),
+      await call(app, user, 'get'),
+      await call(app, user, 'get'),
+      await call(app, user, 'get'),
+    ];
+    expect(await statuses('a')).toEqual([200, 200, 200, 429]);
+    expect(await statuses('b')).toEqual([200, 200, 200, 429]);
+  });
+
+  it('allows fewer requests that change something than requests that read', async () => {
+    const app = limitedApp({ scope: 'writes' });
+    expect(await call(app, 'a', 'post')).toBe(200);
+    expect(await call(app, 'a', 'delete')).toBe(200);
+    expect(await call(app, 'a', 'post')).toBe(429);
+    expect(await call(app, 'b', 'get')).toBe(200);
+  });
+
+  it('lets requests through when Redis is down', async () => {
+    const app = limitedApp({ scope: 'user-down', redis: deadRedis() });
+    for (let i = 0; i < 5; i++) expect(await call(app, 'a', 'post')).toBe(200);
   });
 });
