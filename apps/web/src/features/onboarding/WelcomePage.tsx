@@ -9,6 +9,8 @@ import type { ClothName } from '@/cloth/cloths';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMe } from '@/features/home/use-me';
+import { ConsentField } from '@/features/legal/components/ConsentField';
+import { useConsent } from '@/features/legal/use-consent';
 import { AboutFields } from '@/features/settings/components/AboutFields';
 import { StyleFields } from '@/features/settings/components/StyleFields';
 import { useUpdateMe } from '@/features/settings/hooks/use-update-me';
@@ -28,7 +30,10 @@ const STEPS: { cloth: ClothName; title: string }[] = [
   { cloth: 'reception', title: 'Add your first clothes' },
 ];
 
-/** Three short steps after the first sign-in. Each one is saved, and all of them can be skipped. */
+/**
+ * Three short steps after the first sign-in. Each one is saved, and all of them can be skipped, but
+ * nobody gets past the first one without agreeing to the privacy policy.
+ */
 export function WelcomePage() {
   const me = useMe();
   if (me.isPending) {
@@ -58,13 +63,15 @@ function Steps({ me }: { me: Me }) {
   const [params, setParams] = useSearchParams();
   const update = useUpdateMe();
   const openUploads = useOpenUploads();
+  const consent = useConsent(me);
   const form = useForm<ProfileFormValues, unknown, UpdateMe>({
     resolver: zodResolver(ProfileFormSchema, { error: describeProfileIssue }),
     defaultValues: toProfileValues(me),
   });
 
   // In the address, so that reloading and "Back" stay at the same step
-  const number = Math.min(STEPS.length, Math.max(1, Number(params.get('step')) || 1));
+  const asked = Math.min(STEPS.length, Math.max(1, Number(params.get('step')) || 1));
+  const number = consent.isNeeded ? 1 : asked;
   const { cloth, title } = STEPS[number - 1] ?? { cloth: 'haldi', title: '' };
   const goTo = (step: number) => void setParams({ step: String(step) });
 
@@ -77,14 +84,18 @@ function Steps({ me }: { me: Me }) {
     headingRef.current?.focus({ preventScroll: true });
   }, [number]);
 
-  const saveAndContinue = form.handleSubmit((patch) =>
-    update.mutate(patch, { onSuccess: () => goTo(number + 1) }),
-  );
-  const finish = (path: string) =>
+  const saveAndContinue = form.handleSubmit((patch) => {
+    const agreement = consent.take();
+    if (agreement) update.mutate({ ...patch, ...agreement }, { onSuccess: () => goTo(number + 1) });
+  });
+  const finish = (path: string) => {
+    const agreement = consent.take();
+    if (!agreement) return;
     update.mutate(
-      { onboardingCompleted: true },
+      { onboardingCompleted: true, ...agreement },
       { onSuccess: () => void navigate(path, { replace: true }) },
     );
+  };
   const addPhotos = () => {
     openUploads();
     // Whoever has come this far does not have to see the steps again
@@ -120,7 +131,12 @@ function Steps({ me }: { me: Me }) {
           }}
           className="max-w-xl space-y-7 lg:py-6"
         >
-          {number === 1 && <AboutFields />}
+          {number === 1 && (
+            <>
+              <AboutFields />
+              {consent.isNeeded && <ConsentField {...consent.field} />}
+            </>
+          )}
           {number === 2 && <StyleFields />}
           {isLast && (
             <>

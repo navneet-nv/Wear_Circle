@@ -2,6 +2,7 @@ import { UserButton } from '@clerk/react';
 import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router';
 import { UploadProvider } from '@/features/wardrobe/components/UploadProvider';
 import { cn } from '@/lib/utils';
+import { ConsentGate } from './ConsentGate';
 import { NAV_ITEMS } from './nav-items';
 import { OfflineBanner } from './OfflineBanner';
 import { UpdateBanner } from './UpdateBanner';
@@ -59,7 +60,9 @@ export function AppLayout() {
 
       <main id="content" tabIndex={-1} className="px-4 pt-2 pb-28 outline-none md:px-6 md:pb-8">
         <UploadProvider>
-          <Outlet />
+          <ConsentGate>
+            <Outlet />
+          </ConsentGate>
         </UploadProvider>
       </main>
       {/* A new page starts at the top; "Back" returns to the same place in the wardrobe */}

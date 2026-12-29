@@ -917,6 +917,21 @@ html:has(.landing) {
   text-decoration-thickness: 2px;
   text-underline-offset: 0.3em;
 }
+.closing-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.4rem;
+  margin-top: 0.6rem;
+}
+.closing-legal a {
+  display: grid;
+  min-height: 2.75rem;
+  place-items: center;
+}
+.closing-legal a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
 .closing .flat-lay {
   width: min(74vw, 38svh);
 }

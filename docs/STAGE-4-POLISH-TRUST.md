@@ -63,6 +63,8 @@
 
 **Tests:** export contains only own data; purge job removes everything (DB assertions + Cloudinary/Clerk mocks called with correct prefix/id); re-running purge is safe.
 
+**Built:** everything above, tested with stand-ins for Cloudinary and Clerk only. **Still to do by the owner:** the list "Before launch: privacy" in `docs/DEPLOY.md`. Not tried: deleting a real account.
+
 **Commit:** `feat: privacy pages, consent, data export and account deletion`
 
 ## S4.7 — Observability

@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useMe } from '@/features/home/use-me';
 import { AboutFields } from '../components/AboutFields';
 import { StyleFields } from '../components/StyleFields';
+import { YourData } from '../components/YourData';
 import { useUpdateMe } from '../hooks/use-update-me';
 import {
   describeProfileIssue,
@@ -36,6 +37,7 @@ export function ProfilePage() {
           </Button>
         </div>
       )}
+      <YourData />
     </div>
   );
 }

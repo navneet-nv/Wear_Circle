@@ -11,6 +11,24 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/', Component: LandingPage },
       {
+        path: '/privacy',
+        lazy: async () => ({
+          Component: (await import('@/features/legal/pages/PrivacyPage')).PrivacyPage,
+        }),
+      },
+      {
+        path: '/terms',
+        lazy: async () => ({
+          Component: (await import('@/features/legal/pages/TermsPage')).TermsPage,
+        }),
+      },
+      {
+        path: '/delete-account',
+        lazy: async () => ({
+          Component: (await import('@/features/legal/pages/DeleteAccountPage')).DeleteAccountPage,
+        }),
+      },
+      {
         lazy: async () => ({ Component: (await import('./AccountRoot')).AccountRoot }),
         children: [
           {

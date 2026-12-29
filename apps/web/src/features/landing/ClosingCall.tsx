@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import { Link } from 'react-router';
+import { LegalLinks } from '@/features/legal/components/LegalLinks';
 import { FlatLay } from './FlatLay';
 import type { Occasion } from './occasions';
 import { StretchWord } from './StretchWord';
@@ -21,6 +22,7 @@ export function ClosingCall({ ref, occasion, moving }: Props) {
             Sign in
           </Link>
         </div>
+        <LegalLinks className="closing-legal" />
       </div>
       <FlatLay occasion={occasion} />
       <StretchWord moving={moving}>WearWise</StretchWord>

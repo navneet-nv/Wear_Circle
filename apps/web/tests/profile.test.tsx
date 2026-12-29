@@ -16,6 +16,8 @@ import { createQueryClient } from '../src/lib/query-client';
 import { API_URL, me, problem } from './helpers/fixtures';
 import { server } from './helpers/server';
 
+vi.mock('@clerk/react', () => ({ useAuth: () => ({ signOut: () => Promise.resolve() }) }));
+
 let current: Me;
 let sent: UpdateMe[];
 const openUploads = vi.fn();
