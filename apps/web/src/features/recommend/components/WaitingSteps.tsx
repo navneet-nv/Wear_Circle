@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 // How long the steps before it usually take. The last one goes on until the answer is there.
@@ -12,9 +12,10 @@ export function WaitingSteps({ itemCount }: { itemCount: number | undefined }) {
   const [isSlow, setIsSlow] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
+  // The form with the focused button has just gone
+  useLayoutEffect(() => headingRef.current?.focus(), []);
+
   useEffect(() => {
-    // The form with the focused button has just gone
-    headingRef.current?.focus();
     const timers = STEP_STARTS_MS.map((start, step) => setTimeout(() => setCurrent(step), start));
     timers.push(setTimeout(() => setIsSlow(true), SLOW_AFTER_MS));
     return () => timers.forEach(clearTimeout);

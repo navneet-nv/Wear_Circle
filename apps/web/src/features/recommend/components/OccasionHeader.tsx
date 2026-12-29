@@ -1,5 +1,5 @@
 import type { Recommendation } from '@wearwise/shared';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { ClothPanel } from '@/cloth/ClothPanel';
 import { clothFor, occasionFacts, occasionTitle } from '../occasion-view';
 
@@ -11,7 +11,8 @@ type Props = Pick<Recommendation, 'input' | 'occasion'> & {
 /** What we understood, on the cloth that belongs to the occasion. */
 export function OccasionHeader({ input, occasion, takesFocus }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  // Before the page is painted, so there is no moment without a focused element
+  useLayoutEffect(() => {
     if (takesFocus) headingRef.current?.focus({ preventScroll: true });
   }, [takesFocus]);
 
