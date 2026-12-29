@@ -8,6 +8,7 @@ import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../src/app/router';
 import { API_URL, me, problem } from './helpers/fixtures';
+import { loadPagesFirst } from './helpers/load-pages';
 import { server } from './helpers/server';
 
 const signOut = vi.hoisted(() => vi.fn<(options: object) => Promise<void>>());
@@ -23,6 +24,8 @@ vi.mock('@clerk/react', () => ({
   ClerkFailed: () => null,
   UserButton: () => null,
 }));
+
+loadPagesFirst();
 
 let current: Me;
 let sent: UpdateMe[];

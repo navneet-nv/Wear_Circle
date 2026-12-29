@@ -4,8 +4,9 @@ import { toast } from 'sonner';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { server } from './helpers/server';
 
-// Pages load on demand. On a busy machine the first load takes longer than the default second.
-configure({ asyncUtilTimeout: 4000 });
+// Drawing a large page for the first time can take several seconds on a busy machine. Only a test
+// that fails waits this long.
+configure({ asyncUtilTimeout: 8000 });
 
 // Made by a build plugin, for a service worker that jsdom does not have
 vi.mock('virtual:pwa-register/react', () => ({

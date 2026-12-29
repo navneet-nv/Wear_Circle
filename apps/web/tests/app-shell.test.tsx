@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorBoundary } from '../src/app/ErrorBoundary';
 import { routes } from '../src/app/router';
 import { SessionProviders } from '../src/app/SessionProviders';
+import { loadPagesFirst } from './helpers/load-pages';
 import { server } from './helpers/server';
 
 const auth = vi.hoisted(() => ({
@@ -21,6 +22,8 @@ vi.mock('@clerk/react', () => ({
   SignIn: () => <p>Clerk sign-in form</p>,
   SignUp: () => <p>Clerk sign-up form</p>,
 }));
+
+loadPagesFirst();
 
 const signIn = (userId: string) => (auth.current = { isLoaded: true, isSignedIn: true, userId });
 beforeEach(() => {
