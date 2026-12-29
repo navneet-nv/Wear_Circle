@@ -32,16 +32,20 @@ The API and web app each need the other's URL, so go in this order.
 
 ## Before launch: privacy
 
-The texts on `/privacy` and `/terms` are drafts written by the coding agent. They are not legal advice. Until these points are done, the pages say "draft":
+The coding agent wrote the texts on `/privacy` and `/terms`, and the owner read them on 30 December 2026. They are not legal advice.
 
-1. **Read both pages** and correct what is not true for you. Please look at these most of all: people must be 18 or older (the law in India asks for a parent's consent below that), "no ads and no trackers", and who can see stored photos.
-2. **Contact address:** fill in `CONTACT_EMAIL` in `apps/web/src/features/legal/contact.ts`. Use an address made for this, because it is public.
-3. **Cloudinary backups:** in the Cloudinary console, look for automatic backup in the settings and switch it off. Otherwise Cloudinary keeps a copy of photos that people have deleted, and the policy would be wrong.
-4. **Locations:** check that the Atlas cluster is in Singapore, as the policy says.
-5. **End the draft:** add a version such as `'2027-01-15'` to `POLICY_VERSIONS` in `packages/shared/src/schemas/user.ts` and make it `CURRENT_POLICY`. Everybody is then asked to agree again.
-6. **Try it once for real:** make a test account in production, add two photos, delete the account. Two hours later, the folder `wearwise/prod/users/<id>` in Cloudinary must be empty and the user gone from Clerk.
+Done:
 
-Whenever a new company gets data (Sentry, PostHog, an email service), add it to the list in `PrivacyPage.tsx` and do step 5 again.
+- **Contact address:** `CONTACT_EMAIL` in `apps/web/src/features/legal/contact.ts`. People write there about their data, so read it regularly.
+- **Cloudinary backups:** automatic backup is off. Leave it off: Cloudinary would otherwise keep a copy of photos that people have deleted, and the policy would be wrong.
+
+Still to do:
+
+1. **Location:** check that the Atlas cluster is in Singapore, as the policy says.
+2. **Name on the sign-in form:** in the Clerk dashboard, change the application name to WearCircle. Clerk shows it on the form and in its emails.
+3. **Try it once for real:** make a test account in production, add two photos, delete the account. Two hours later, the folder `wearwise/prod/users/<id>` in Cloudinary must be empty and the user gone from Clerk.
+
+Whenever a new company gets data (Sentry, PostHog, an email service), add it to the list in `PrivacyPage.tsx`. Then add the date as a new version to `POLICY_VERSIONS` in `packages/shared/src/schemas/user.ts` and make it `CURRENT_POLICY`: everybody is then asked to agree again.
 
 ## API variables (Render → wearcircle-api → Environment)
 

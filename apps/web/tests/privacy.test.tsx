@@ -7,6 +7,7 @@ import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../src/app/router';
+import { CONTACT_EMAIL } from '../src/features/legal/contact';
 import { API_URL, me, problem } from './helpers/fixtures';
 import { loadPagesFirst } from './helpers/load-pages';
 import { server } from './helpers/server';
@@ -298,6 +299,17 @@ describe('the public pages', () => {
     for (const name of ['Clerk', 'Cloudinary', 'OpenAI', 'MongoDB Atlas', 'Render', 'Vercel'])
       expect(screen.getAllByText(name, { selector: 'strong' })).toHaveLength(1);
   });
+
+  it.each(['/privacy', '/terms', '/delete-account'])(
+    '%s says where to write to',
+    async (address) => {
+      visit(address);
+      expect(await screen.findByRole('link', { name: CONTACT_EMAIL })).toHaveAttribute(
+        'href',
+        `mailto:${CONTACT_EMAIL}`,
+      );
+    },
+  );
 
   it('are linked from the landing page', async () => {
     visit('/');

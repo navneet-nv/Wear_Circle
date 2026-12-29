@@ -5,8 +5,8 @@ import { WARDROBE_SECTIONS } from '../taxonomy.ts';
  * Every version of the privacy policy and the terms that somebody could agree to, oldest first. Add
  * one when the text changes in a way people should know about: everybody is then asked again.
  */
-export const POLICY_VERSIONS = ['draft-2026-12'] as const;
-export const CURRENT_POLICY: (typeof POLICY_VERSIONS)[number] = 'draft-2026-12';
+export const POLICY_VERSIONS = ['draft-2026-12', '2026-12-30'] as const;
+export const CURRENT_POLICY: (typeof POLICY_VERSIONS)[number] = '2026-12-30';
 
 const NameSchema = z.string().trim().min(1).max(80);
 export const CitySchema = z.string().trim().min(1).max(80);

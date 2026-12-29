@@ -5,7 +5,7 @@ import { LegalSection } from '../components/LegalSection';
 
 export function TermsPage() {
   return (
-    <LegalPage title="Terms" isAgreement>
+    <LegalPage title="Terms">
       <LegalSection title="What WearCircle is">
         <p>
           WearCircle suggests outfits from photos of clothes you own. It is free, for personal use,

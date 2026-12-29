@@ -46,7 +46,7 @@ const SERVICES = [
 
 export function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" isAgreement>
+    <LegalPage title="Privacy">
       <LegalSection title="In short">
         <ul>
           <li>We use your photos and texts to suggest outfits to you, and for nothing else.</li>

@@ -1,5 +1,2 @@
-/**
- * Where people can ask about their data. The owner has to fill this in before launch: the law asks
- * for it, and so does Google Play. See docs/DEPLOY.md.
- */
-export const CONTACT_EMAIL: string | null = null;
+/** Where people can ask about their data. The law asks for it, and so does Google Play. It is public. */
+export const CONTACT_EMAIL = 'wear.circle.0@gmail.com';
