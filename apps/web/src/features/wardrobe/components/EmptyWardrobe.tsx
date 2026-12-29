@@ -1,13 +1,7 @@
-import { Focus, Plus, Shirt, Sun, Wallpaper } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Garment } from '@/garments/Garment';
-
-const TIPS = [
-  { icon: Wallpaper, title: 'Plain background', text: 'A bed sheet or a bare wall is fine.' },
-  { icon: Sun, title: 'Good light', text: 'Near a window, without flash.' },
-  { icon: Focus, title: 'One item per photo', text: 'A set you wear together counts as one.' },
-  { icon: Shirt, title: 'Flat or on a hanger', text: 'So the whole piece can be seen.' },
-];
+import { PhotoTips } from './PhotoTips';
 
 /** The first thing a new user sees here: what to do, and how to take photos that work. */
 export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
@@ -34,20 +28,7 @@ export function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
         >
           <Plus aria-hidden className="size-5" /> Add clothes
         </Button>
-        <div>
-          <h3 className="font-bold">Photos that work well</h3>
-          <ul className="mt-3 grid gap-4 sm:grid-cols-2">
-            {TIPS.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-3">
-                <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
-                <span>
-                  <span className="block leading-snug font-semibold">{title}</span>
-                  <span className="text-muted-foreground">{text}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <PhotoTips />
       </div>
     </section>
   );

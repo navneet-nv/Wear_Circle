@@ -1,10 +1,10 @@
 import { TIMES_OF_DAY } from '@wearwise/shared';
 import { useFormContext } from 'react-hook-form';
+import { PillOptions } from '@/components/form/PillOptions';
 import { Input } from '@/components/ui/input';
 import { FormField } from '@/features/wardrobe/components/FormField';
 import { toWords } from '@/features/wardrobe/labels';
 import type { AskFormValues } from '../ask-form';
-import { PillChoice } from './PillChoice';
 
 const TIMES = [
   { value: '', label: 'Any time' },
@@ -46,8 +46,8 @@ export function DetailFields() {
           )}
         </FormField>
       </div>
-      <PillChoice name="timeOfDay" label="Time of day" options={TIMES} />
-      <PillChoice name="setting" label="Where" options={SETTINGS} />
+      <PillOptions type="radio" label="Time of day" options={TIMES} field={register('timeOfDay')} />
+      <PillOptions type="radio" label="Where" options={SETTINGS} field={register('setting')} />
     </div>
   );
 }

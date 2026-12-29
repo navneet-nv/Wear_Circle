@@ -11,6 +11,7 @@ import { OccasionSelect } from '../components/OccasionSelect';
 import { SearchField } from '../components/SearchField';
 import { ALL_SLOTS } from '../components/SlotTabList';
 import { WardrobeMenu } from '../components/WardrobeMenu';
+import { WardrobeProgress } from '../components/WardrobeProgress';
 import { useAnalysisPolling } from '../hooks/use-analysis-polling';
 import { useItems } from '../hooks/use-items';
 import { useOpenUploads } from '../hooks/use-open-uploads';
@@ -81,6 +82,11 @@ export function WardrobePage() {
           />
         </div>
       </div>
+      {!isArchive && !isFiltered && (
+        <div className="mb-4 max-w-2xl">
+          <WardrobeProgress />
+        </div>
+      )}
       <Tabs
         value={slot}
         onValueChange={(value) => setFilters({ slot: SLOTS.find((known) => known === value) })}

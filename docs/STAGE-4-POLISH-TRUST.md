@@ -16,6 +16,8 @@
 
 **Do:** after first sign-in (`onboardingCompletedAt` empty) → 3-step flow: (1) name + wardrobe section (menswear / womenswear / both), (2) city + style chips (minimal, traditional, streetwear, formal, colourful…) + colours to avoid, (3) “Add your first items” with photo tips → opens upload sheet. Skippable; progress saved per step via `PATCH /me`. Wardrobe progress card until minimum is met: “2 more items to unlock outfit ideas (need: footwear)”.
 
+> Built, together with the profile page. Open question for the owner: `wardrobeSection` is asked and stored, but nothing uses it (see architecture §13). The page says that it never limits the suggestions. Either find a use for it or stop asking.
+
 **Commit:** `feat(web): onboarding flow and wardrobe progress`
 
 ## S4.3 — UX polish pass

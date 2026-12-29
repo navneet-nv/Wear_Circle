@@ -8,21 +8,31 @@ const RIPPLE_EVERY_PX = 90;
  * Draws a live cloth on the canvas and lets the pointer press and stroke it. The renderer loads
  * after the first paint, so text is never held up. The pattern stays clear of any element next to
  * the canvas that is marked with `data-calm`. Until then, and on devices without WebGL, the
- * canvas's plain background colour shows.
+ * canvas's plain background colour shows. When `name` changes, the new cloth soaks in from the text,
+ * whose colour changes at the same moment.
  */
 export function useCloth(
   canvasRef: RefObject<HTMLCanvasElement | null>,
-  first: ClothName,
+  name: ClothName,
   running: boolean,
 ): RefObject<ClothRenderer | null> {
   const rendererRef = useRef<ClothRenderer | null>(null);
-  const firstRef = useRef(first);
+  const nameRef = useRef(name);
   const runningRef = useRef(running);
 
   useEffect(() => {
     runningRef.current = running;
     rendererRef.current?.setRunning(running && !document.hidden);
   }, [running]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (nameRef.current === name || !canvas) return;
+    nameRef.current = name;
+    const text = canvas.parentElement?.querySelector('[data-calm]') ?? canvas;
+    const { left, top, width, height } = text.getBoundingClientRect();
+    rendererRef.current?.dyeTo(CLOTHS[name], left + width / 2, top + height / 2);
+  }, [canvasRef, name]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -33,7 +43,7 @@ export function useCloth(
     void import('./cloth-renderer').then(({ createClothRenderer }) => {
       if (cancelled) return;
       const calm = canvas.parentElement?.querySelectorAll('[data-calm]') ?? [];
-      rendererRef.current = createClothRenderer(canvas, CLOTHS[firstRef.current], [...calm]);
+      rendererRef.current = createClothRenderer(canvas, CLOTHS[nameRef.current], [...calm]);
       rendererRef.current?.setRunning(runningRef.current && !document.hidden);
     });
 

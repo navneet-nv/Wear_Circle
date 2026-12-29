@@ -7,7 +7,7 @@ export const me: Me = {
   email: 'asha@example.test',
   name: 'Asha',
   profile: { wardrobeSection: 'both', stylePrefs: [], avoidColors: [] },
-  onboardingCompletedAt: null,
+  onboardingCompletedAt: '2026-12-25T00:05:00.000Z',
   createdAt: '2026-12-25T00:00:00.000Z',
 };
 

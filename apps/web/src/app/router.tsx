@@ -39,6 +39,12 @@ export const routes: RouteObject[] = [
                     }),
                   },
                   {
+                    path: 'welcome',
+                    lazy: async () => ({
+                      Component: (await import('@/features/onboarding/WelcomePage')).WelcomePage,
+                    }),
+                  },
+                  {
                     path: 'wardrobe',
                     lazy: async () => ({
                       Component: (await import('@/features/wardrobe/pages/WardrobePage'))
@@ -80,7 +86,8 @@ export const routes: RouteObject[] = [
                   {
                     path: 'profile',
                     lazy: async () => ({
-                      Component: (await import('@/features/settings/ProfilePage')).ProfilePage,
+                      Component: (await import('@/features/settings/pages/ProfilePage'))
+                        .ProfilePage,
                     }),
                   },
                 ],

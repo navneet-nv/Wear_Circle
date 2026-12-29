@@ -1,9 +1,10 @@
 import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { ClothPanel } from '@/cloth/ClothPanel';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { WardrobeProgress } from '@/features/wardrobe/components/WardrobeProgress';
 import { Garment } from '@/garments/Garment';
 import { clothForHour } from './cloth-for-hour';
 import { useMe } from './use-me';
@@ -33,6 +34,9 @@ export function HomePage() {
     );
   }
 
+  // Once, after the first sign-in. Links to other pages work without it.
+  if (!me.data.onboardingCompletedAt) return <Navigate to="/app/welcome" replace />;
+
   return (
     <div className="space-y-4">
       <ClothPanel
@@ -41,9 +45,10 @@ export function HomePage() {
       >
         <div data-calm className="max-w-2xl">
           <h1 className="display text-6xl break-words sm:text-8xl">Hello, {me.data.name}</h1>
-          <p className="mt-3 text-lg font-medium">Your account is ready.</p>
+          <p className="mt-3 text-lg font-medium">Where are you going today?</p>
         </div>
       </ClothPanel>
+      <WardrobeProgress />
       <div className="grid gap-4 sm:grid-cols-2">
         <HomeLink to="/app/wardrobe" title="Wardrobe" detail="Everything you own, in one place">
           <Garment name="kurta" color="#d6186c" trim="#ffd35c" className="h-36" />

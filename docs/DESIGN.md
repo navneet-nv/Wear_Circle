@@ -15,6 +15,7 @@ The website is made of cloth, and the cloth changes with where you are going. Ea
 ## Building blocks
 
 - **`ClothPanel`** (`apps/web/src/cloth`): a panel of live cloth. Put `data-calm` on text blocks inside it, and the pattern fades out behind them.
+- A panel whose cloth changes (`cloth={…}`) soaks in the new one from its text. The welcome steps use this.
 - **`Garment`** (`apps/web/src/garments`): 14 flat drawings in any colour. Decorative only: always name the garment in text as well.
 - **`.display`**: headlines. Narrow, heavy Anek Latin, sentence case. Body text uses the normal width.
 - **`useScenes`** (`apps/web/src/features/landing`): plays a drawing once when it scrolls into view. Scenes side by side play in order; below each other they do not wait.
