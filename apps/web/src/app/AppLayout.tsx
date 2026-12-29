@@ -25,6 +25,7 @@ export function AppLayout() {
       {/* One nav for both layouts: a bar at the bottom on phones, a sidebar from md up */}
       <nav
         aria-label="Main"
+        data-main-menu
         className="fixed inset-x-0 bottom-0 z-10 border-t bg-background pb-[env(safe-area-inset-bottom)] md:static md:border-t-0 md:p-3"
       >
         <ul className="flex md:flex-col md:gap-1">

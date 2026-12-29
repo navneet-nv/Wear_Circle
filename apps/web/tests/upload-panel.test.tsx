@@ -94,6 +94,8 @@ it('cancels a photo, and tries a failed one again', async () => {
   const { panel } = await openPanel();
   pick(photos(2));
   expect(await within(panel).findByText('The connection dropped.')).toBeInTheDocument();
+  // Read out too: the row itself is easy to miss, and silent
+  expect(within(panel).getByRole('status')).toHaveTextContent('Added 0 of 2, 1 not added');
   await userEvent.click(within(panel).getByRole('button', { name: 'Cancel 2.jpg' }));
   expect(within(panel).getAllByRole('listitem')).toHaveLength(1);
 

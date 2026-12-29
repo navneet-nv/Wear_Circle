@@ -29,7 +29,7 @@ export function UploadSheet({ isOpen, onClose, uploads, queue }: Props) {
   const hasCamera = useMediaQuery('(pointer: coarse)');
   const [leftOut, setLeftOut] = useState(0);
   const openerRef = useRef<Element>(null);
-  const { total, added, active } = countUploads(uploads);
+  const { total, added, failed, active } = countUploads(uploads);
   const hasUploads = total > 0;
 
   const pick = (files: File[]) => {
@@ -109,6 +109,7 @@ export function UploadSheet({ isOpen, onClose, uploads, queue }: Props) {
           <>
             <p role="status" className="border-t px-5 pt-4 font-semibold">
               Added {added} of {total}
+              {failed > 0 && <span className="text-destructive">, {failed} not added</span>}
             </p>
             <div
               role="region"

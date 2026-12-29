@@ -40,6 +40,8 @@
 
 **Do:** keyboard-only pass of all flows; visible focus rings; dialogs trap focus (Radix does); `aria-live` for upload progress and recommendation steps; alt text = item name; colour is never the only signal; contrast AA; `prefers-reduced-motion` respected. Add `@axe-core/playwright` checks to E2E.
 
+**Built:** checked with axe (light and dark, phone and wide), with only the Tab key on every page, with reduced motion, and at 320 px (what is left at 400% zoom). `@axe-core/playwright` comes with the E2E tests in S4.8. Not checked: a real screen reader.
+
 **Commit:** `fix(web): accessibility pass`
 
 ## S4.5 — PWA (installable now, Play Store-ready later)

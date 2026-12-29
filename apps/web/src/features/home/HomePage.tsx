@@ -49,19 +49,24 @@ export function HomePage() {
         </div>
       </ClothPanel>
       <WardrobeProgress />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
         <HomeLink to="/app/wardrobe" title="Wardrobe" detail="Everything you own, in one place">
           <Garment name="kurta" color="#d6186c" trim="#ffd35c" className="h-36" />
           <Garment
             name="jeans"
             color="#3c5f9e"
             trim="#f08a3c"
-            className="hidden h-36 min-[26rem]:block"
+            className="hidden h-36 @min-[22rem]:block"
           />
         </HomeLink>
         <HomeLink to="/app/recommend" title="Get an outfit" detail="Say where you are going">
           <Garment name="blazer" color="#24335f" className="h-32" />
-          <Garment name="oxfords" color="#6b3a22" trim="#c08a5e" className="h-20" />
+          <Garment
+            name="oxfords"
+            color="#6b3a22"
+            trim="#c08a5e"
+            className="hidden h-20 @min-[22rem]:block"
+          />
         </HomeLink>
       </div>
     </div>
@@ -75,14 +80,14 @@ function HomeLink({ to, title, detail, children }: HomeLinkProps) {
     <Link
       to={to}
       viewTransition
-      className="group flex min-h-52 items-end justify-between gap-3 overflow-hidden rounded-3xl bg-secondary p-6 outline-offset-2 transition-colors hover:bg-accent focus-visible:outline-3 focus-visible:outline-ring"
+      className="group @container flex min-h-52 items-end justify-between gap-3 overflow-hidden rounded-3xl bg-secondary p-6 outline-offset-2 transition-colors hover:bg-accent focus-visible:outline-3 focus-visible:outline-ring"
     >
       <span>
         <span className="display flex items-center gap-2 text-4xl">
           {title}
           <ArrowRight
             aria-hidden
-            className="size-6 transition-transform group-hover:translate-x-1.5"
+            className="size-6 shrink-0 transition-transform group-hover:translate-x-1.5"
           />
         </span>
         <span className="mt-1 block text-muted-foreground">{detail}</span>

@@ -68,6 +68,8 @@ function TabsContent({ className, ...props }: React.ComponentProps<typeof TabsPr
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
+      // The panels hold links and buttons of their own: stopping at the panel first shows nothing
+      tabIndex={-1}
       className={cn('flex-1 text-sm outline-none', className)}
       {...props}
     />

@@ -10,7 +10,7 @@ const TIPS = [
 export function PhotoTips() {
   return (
     <div>
-      <h3 className="font-bold">Photos that work well</h3>
+      <h2 className="font-bold">Photos that work well</h2>
       <ul className="mt-3 grid gap-4 sm:grid-cols-2">
         {TIPS.map(({ icon: Icon, title, text }) => (
           <li key={title} className="flex gap-3">

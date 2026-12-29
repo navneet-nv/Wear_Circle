@@ -1,6 +1,9 @@
-.garment {
-  display: block;
-  overflow: visible;
+/* In a layer, so that a class such as "hidden" can win */
+@layer base {
+  .garment {
+    display: block;
+    overflow: visible;
+  }
 }
 .garment-body {
   fill: var(--garment);
