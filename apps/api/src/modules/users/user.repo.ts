@@ -1,23 +1,31 @@
 import type { UpdateMe } from '@wearwise/shared';
+import mongoose from 'mongoose';
 import type { AuthProfile } from '../../auth/auth-provider.ts';
 import { UserModel, type UserDoc } from './user.model.ts';
 
-export async function findIdByClerkUserId(clerkUserId: string): Promise<string | null> {
-  const user = await UserModel.findOne({ clerkUserId }, { _id: 1 }).lean();
-  return user ? user._id.toString() : null;
+export type UserRef = { id: string; isDeleted: boolean };
+
+const toRef = (user: Pick<UserDoc, '_id' | 'deletionRequestedAt'>): UserRef => ({
+  id: user._id.toString(),
+  isDeleted: user.deletionRequestedAt !== undefined,
+});
+
+export async function findByClerkUserId(clerkUserId: string): Promise<UserRef | null> {
+  const user = await UserModel.findOne({ clerkUserId }, { deletionRequestedAt: 1 }).lean<UserDoc>();
+  return user ? toRef(user) : null;
 }
 
 /** Atomic insert-if-missing, so two first requests at the same time still make one user. */
 export async function upsertByClerkUserId(
   clerkUserId: string,
   profile: AuthProfile,
-): Promise<string> {
+): Promise<UserRef> {
   const user = await UserModel.findOneAndUpdate(
     { clerkUserId },
     { $setOnInsert: { email: profile.email, name: profile.name } },
     { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
-  ).lean();
-  return user._id.toString();
+  ).lean<UserDoc>();
+  return toRef(user);
 }
 
 export async function findById(userId: string): Promise<UserDoc | null> {
@@ -46,4 +54,38 @@ export async function markOnboardingCompleted(userId: string, at: Date): Promise
     { _id: userId, onboardingCompletedAt: null },
     { $set: { onboardingCompletedAt: at } },
   );
+}
+
+/** Always the text the user has just seen, so it replaces an earlier consent. */
+export async function setConsent(
+  userId: string,
+  consent: NonNullable<UserDoc['consent']>,
+): Promise<void> {
+  await UserModel.updateOne({ _id: userId }, { $set: { consent } });
+}
+
+/** Closes the account. Keeps the first time if it was closed already. */
+export async function requestDeletion(userId: string, at: Date): Promise<void> {
+  await UserModel.updateOne(
+    { _id: userId, deletionRequestedAt: null },
+    { $set: { deletionRequestedAt: at } },
+  );
+}
+
+/** Worker only, for all users: accounts that were closed before this time and are still here. */
+export async function findDeleted(before: Date, limit: number): Promise<string[]> {
+  const users = await UserModel.find({ deletionRequestedAt: mongoose.trusted({ $lt: before }) })
+    .sort({ deletionRequestedAt: 1 })
+    .limit(limit)
+    .select({ _id: 1 })
+    .lean();
+  return users.map(({ _id }) => _id.toString());
+}
+
+/** Worker only: removes the record for good. Checks once more that the user asked for it. */
+export async function remove(userId: string): Promise<void> {
+  await UserModel.deleteOne({
+    _id: userId,
+    deletionRequestedAt: mongoose.trusted({ $exists: true }),
+  });
 }

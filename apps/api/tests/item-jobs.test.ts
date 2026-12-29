@@ -32,7 +32,15 @@ const embed = vi.spyOn(ai, 'embed');
 const add = vi.fn<Queues['add']>();
 const waiting = vi.fn<Queues['waiting']>();
 
-const processors = createProcessors({ env, ai, storage, queues: { add, waiting }, logger });
+const auth = { deleteUser: () => Promise.resolve() };
+const processors = createProcessors({
+  env,
+  ai,
+  auth,
+  storage,
+  queues: { add, waiting },
+  logger,
+});
 const FIRST = { isLastAttempt: false };
 const LAST = { isLastAttempt: true };
 const MINUTE_MS = 60_000;
@@ -109,7 +117,8 @@ describe('item analysis', () => {
       .mockResolvedValueOnce(says('{"isClothing": true'))
       .mockResolvedValueOnce(says(JSON.stringify(FAKE_ANALYSES.trousers)));
     const openAi = createOpenAiProvider({ env, logger, fetch: network });
-    const real = createProcessors({ env, ai: openAi, storage, queues: { add, waiting }, logger });
+    const queues = { add, waiting };
+    const real = createProcessors({ env, ai: openAi, auth, storage, queues, logger });
 
     const id = await newItem(user);
     await real['item-analysis']?.({ userId: user, itemId: id }, FIRST);
@@ -374,7 +383,7 @@ describe('the whole chain', () => {
     const queues = createQueues({ connection: redis, logger, prefix });
     const workers = startWorkers({
       connection: redis,
-      processors: createProcessors({ env, ai, storage, queues, logger }),
+      processors: createProcessors({ env, ai, auth, storage, queues, logger }),
       logger,
       concurrency: 5,
       prefix,

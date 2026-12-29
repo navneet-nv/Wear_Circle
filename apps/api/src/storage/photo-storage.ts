@@ -23,6 +23,8 @@ export interface PhotoStorage {
   findPhoto(publicId: string): Promise<StoredPhoto | null>;
   /** Removes the photo and its cached copies. Fine to repeat: a photo that is gone stays gone. */
   deletePhoto(publicId: string): Promise<void>;
+  /** Removes every photo of one user, as named by `userFolder`. Refuses any other folder. */
+  deleteFolder(folder: string): Promise<void>;
   /** A resized, re-encoded copy. The stored original is never linked. */
   photoUrl(publicId: string, size: PhotoSize): string;
 }

@@ -8,5 +8,6 @@ export function createTestAuth(env: Pick<Env, 'NODE_ENV'>): AuthProvider {
     middleware: (_req, _res, next) => next(),
     getClerkUserId: (req) => req.get('x-test-user') ?? null,
     fetchProfile: (id) => Promise.resolve({ email: `${id}@example.test`, name: `Test ${id}` }),
+    deleteUser: () => Promise.resolve(),
   };
 }

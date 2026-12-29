@@ -125,3 +125,13 @@ export async function findRated(
     .select({ outfits: 1 })
     .lean<Pick<RecommendationDoc, '_id' | 'outfits'>[]>();
 }
+
+/** Everything of this user, for the export. */
+export async function findAll(userId: string): Promise<RecommendationDoc[]> {
+  return RecommendationModel.find({ userId }).sort(NEWEST_FIRST).lean<RecommendationDoc[]>();
+}
+
+/** Worker only: part of deleting the account. */
+export async function removeAll(userId: string): Promise<void> {
+  await RecommendationModel.deleteMany({ userId });
+}

@@ -263,8 +263,8 @@ export async function markFailed(
 export type StuckItem = { userId: string; itemId: string; since: Date; requeued: boolean };
 
 /**
- * Worker only. This and findExpired are the only queries that look at all users: nobody asks for
- * them, the clock does. They return IDs and nothing a user wrote. Never call them from a request.
+ * Worker only. This, findExpired and findDeleted of the users are the only queries that look at all
+ * users: nobody asks for them, the clock does. They return IDs and nothing a user wrote. Never call them from a request.
  */
 export async function findStuck(before: Date, limit: number): Promise<StuckItem[]> {
   const items = await ItemModel.find({
@@ -357,4 +357,14 @@ export async function findExpiredPhoto(
 /** Worker only: removes the item for good. Checks the date again, because this cannot be undone. */
 export async function purge(userId: string, itemId: string, now = new Date()): Promise<void> {
   await ItemModel.deleteOne({ ...expired(now), userId, _id: itemId });
+}
+
+/** Everything of this user, for the export: archived and deleted ones as well. */
+export async function findAll(userId: string): Promise<ItemDoc[]> {
+  return ItemModel.find({ userId }).sort(NEWEST_FIRST).lean<ItemDoc[]>();
+}
+
+/** Worker only: part of deleting the account. */
+export async function removeAll(userId: string): Promise<void> {
+  await ItemModel.deleteMany({ userId });
 }

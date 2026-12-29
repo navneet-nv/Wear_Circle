@@ -8,6 +8,10 @@ export function userFolder(appEnv: Env['APP_ENV'], userId: string): string {
   return `wearwise/${appEnv}/users/${userId}`;
 }
 
+/** Exactly the folder of one user: never a shorter path, which would hold those of everybody. */
+export const isUserFolder = (folder: string): boolean =>
+  /^wearwise\/(dev|staging|prod)\/users\/[0-9a-f]{24}$/.test(folder);
+
 export function newPhotoId(appEnv: Env['APP_ENV'], userId: string): string {
   return `${userFolder(appEnv, userId)}/${randomUUID()}`;
 }

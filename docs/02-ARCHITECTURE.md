@@ -267,8 +267,8 @@ Conventions:
 | GET | `/ready` | Readiness | checks Mongo + Redis; 503 if not ready; served at the root |
 | GET | `/me` | Current user | creates the user row on first call (lazy upsert from Clerk claims) |
 | PATCH | `/me` | Update profile / onboarding |  |
-| GET | `/me/export` | Data export (JSON) | rate-limited 3/day |
-| DELETE | `/me` | Delete account | sets `deletionRequestedAt`, enqueues purge; returns 202 |
+| GET | `/me/export` | Data export (JSON) | profile, items (archived and deleted ones too) with photo links, answers with ratings and comments, wear logs; 3/day |
+| DELETE | `/me` | Delete account | sets `deletionRequestedAt`, queues the purge; 202. From then on every route answers 403 `account-deleted` |
 | POST | `/uploads/signature` | Permission to upload one photo | returns `{ uploadUrl, publicId, fields }`; the server picks `publicId` = `wearwise/{env}/users/{userId}/{uuid}`; 60/day |
 | POST | `/items` | Register uploaded image → create item (`processing`) + enqueue analysis | body `{ publicId }`; verifies asset exists and is inside the user’s folder (404 otherwise); 409 at 500 items; 202 |
 | GET | `/items` | List items | filters `slot, category, color, occasion, status, q`; cursor pagination; archived items only with `status=archived` |
@@ -532,7 +532,7 @@ Differences from the original plan, with the reason for each.
 | API tests need a running Redis | The plan prefers a real one over a mock. Locally it is `docker compose up -d`; CI starts its own. |
 | `TEST_MONGODB_URI` replaces the in-memory MongoDB in tests | Windows Smart App Control can block that unsigned program. The MongoDB from Docker works as well, because every test file uses a database of its own and drops it. |
 | Problem `type` values are `urn:wearwise:problem:<code>` | The domain is not bought yet, so no URL can be promised. |
-| The sweeper looks at all users | It rescues items whose job got lost, which free Redis can cause, and finds deleted items whose 7 days are over. These two are the only queries without a `userId`: no request can reach them, they return IDs only, and every write after it is scoped to the owner again. |
+| The sweeper looks at all users | It rescues items whose job got lost, which free Redis can cause, finds deleted items whose 7 days are over, and finds deleted accounts that are still there. These three are the only queries without a `userId`: no request can reach them, they return IDs only, and every write after it is scoped to the owner again. |
 | Items the sweeper finds while others wait in line are left alone | They are waiting for their turn, not lost. |
 | `deletedAt` is a filter field of the vector index | Deleted items keep their embedding for 7 days and would take the places of clothes that still exist. |
 | A photo the AI rejects, refuses or can only guess about becomes `unreadable_image` | The user can fix that with a better photo. `ai_error` means it is our problem. |
@@ -576,6 +576,12 @@ Differences from the original plan, with the reason for each.
 | The profile page is part of S4.2 | It edits the same things as the welcome steps, with the same fields. |
 | Photos come in four widths (200, 400, 600, 800) of the same crop, as `thumbSrcSet` | The plan had three. In the wardrobe, a normal phone needs about 500 pixels and would have loaded 800. Cloudinary makes a width only when somebody asks for it. |
 | Until a photo is loaded, its place has the main colour of the item | It costs no request, unlike a blurred copy. |
+| Deleting an account closes it at once and removes everything after one minute | A request that is still running, such as a new outfit, could save something after the removal. |
+| The purge runs a second time after 70 minutes | The permission to upload a photo is valid for an hour, whatever happens to the account. |
+| The purge removes photos, then rows, then the Clerk user, then our user row | The plan had the Clerk user last. Our row keeps the account closed and knows the Clerk ID, so a purge that stops halfway can be finished. The sweep starts it again until the row is gone. |
+| `deleteFolder` refuses anything but the folder of one user | Cloudinary deletes by prefix. A shorter prefix would remove the photos of everybody. |
+| Consent stores the version of the text (`CURRENT_POLICY` in `packages/shared`) | A new version makes the app ask everybody again. |
+| Answers in the idempotency cache stay in Redis for up to 24 hours after an account is deleted | They expire by themselves, and the privacy policy says so. |
 | The service worker starts on the signed-in pages only | It downloads the whole app (about 1.4 MB). Visitors of the landing page did not ask for that. |
 | It keeps the files of the app and the small photos of clothes, nothing else | Answers of the API are personal and change all the time. Signing out deletes the photos, because phones and laptops are shared. |
 | A new version waits for "Refresh" | A reload by itself could lose what somebody is typing. |

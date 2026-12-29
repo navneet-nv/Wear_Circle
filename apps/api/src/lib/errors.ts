@@ -46,6 +46,14 @@ export const unauthorized = (detail = 'Sign in to continue.') =>
 export const forbidden = (detail = 'You are not allowed to do this.') =>
   new AppError({ status: 403, code: 'forbidden', title: 'Forbidden', detail });
 
+export const accountDeleted = () =>
+  new AppError({
+    status: 403,
+    code: 'account-deleted',
+    title: 'Account deleted',
+    detail: 'This account is being deleted. You can make a new one in a few minutes.',
+  });
+
 export const notFound = (detail = 'The requested resource was not found.') =>
   new AppError({ status: 404, code: 'not-found', title: 'Not found', detail });
 

@@ -102,3 +102,13 @@ export async function countWears(userId: string, itemIds: string[]): Promise<Wea
     return row ? { itemId, wearCount: row.count, lastWornAt: row.last } : { itemId, wearCount: 0 };
   });
 }
+
+/** Everything of this user, for the export. */
+export async function findAll(userId: string): Promise<WearLogDoc[]> {
+  return WearLogModel.find({ userId }).sort(LATEST_DAY_FIRST).lean<WearLogDoc[]>();
+}
+
+/** Worker only: part of deleting the account. */
+export async function removeAll(userId: string): Promise<void> {
+  await WearLogModel.deleteMany({ userId });
+}

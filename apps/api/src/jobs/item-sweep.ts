@@ -1,5 +1,7 @@
 import type { Logger } from '../lib/logger.ts';
 import * as itemRepo from '../modules/items/item.repo.ts';
+import * as userRepo from '../modules/users/user.repo.ts';
+import { purgeJob, PURGE_AFTER_MS } from './account-purge.ts';
 import type { Queues } from './queues.ts';
 import type { Processor } from './workers.ts';
 
@@ -12,7 +14,8 @@ type Dependencies = { queues: Pick<Queues, 'add' | 'waiting'>; logger: Logger };
 
 /**
  * Work that must happen even if Redis forgets every job: it starts from the database. Rescues items
- * whose analysis got lost, and removes deleted items when their recovery time is over.
+ * whose analysis got lost, removes deleted items when their recovery time is over, and finishes the
+ * removal of deleted accounts.
  */
 export function createItemSweep({ queues, logger }: Dependencies): Processor<'item-sweep'> {
   /** Each stuck item gets one more chance, then it is marked as failed. */
@@ -44,9 +47,18 @@ export function createItemSweep({ queues, logger }: Dependencies): Processor<'it
     if (expired.length > 0) logger.info({ items: expired.length }, 'removing expired items');
   }
 
+  async function removeAccounts(): Promise<void> {
+    // The first job of a new request is still waiting for its time
+    const before = new Date(Date.now() - 2 * PURGE_AFTER_MS);
+    const accounts = await userRepo.findDeleted(before, BATCH);
+    for (const userId of accounts)
+      await queues.add('account-purge', { userId }, purgeJob(userId, 0));
+    if (accounts.length > 0) logger.warn({ accounts: accounts.length }, 'removing accounts again');
+  }
+
   return async () => {
-    // Side by side, so trouble with one never holds up the other
-    const results = await Promise.allSettled([rescueStuck(), removeExpired()]);
+    // Side by side, so trouble with one never holds up the others
+    const results = await Promise.allSettled([rescueStuck(), removeExpired(), removeAccounts()]);
     const failed = results.find((result) => result.status === 'rejected');
     if (failed) throw failed.reason;
   };

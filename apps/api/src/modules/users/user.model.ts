@@ -34,4 +34,7 @@ const userSchema = new Schema<UserDoc>(
   { timestamps: true, strict: 'throw' },
 );
 
+// Only for the sweep. Hardly any user has it.
+userSchema.index({ deletionRequestedAt: 1 }, { sparse: true });
+
 export const UserModel = model<UserDoc>('User', userSchema, 'users');

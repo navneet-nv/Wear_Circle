@@ -20,12 +20,13 @@ const redis = await connectServicesOrExit(env, logger);
 
 const queues = createQueues({ connection: redis, logger });
 const storage = createCloudinaryStorage(env);
+const auth = createAuth(env);
 
 const app = createApp({
   env,
   logger,
   ai: createAi(env, logger),
-  auth: createAuth(env),
+  auth,
   rateLimiter: createRateLimiter({ redis, logger }),
   idempotency: createIdempotency({ redis, logger }),
   storage,
@@ -36,7 +37,9 @@ const server = createServer(app);
 server.requestTimeout = 30_000;
 server.listen(env.PORT, () => logger.info({ port: env.PORT }, 'api listening'));
 
-const jobs = env.RUN_WORKER_IN_PROCESS ? await runJobs({ env, logger, queues, storage }) : null;
+const jobs = env.RUN_WORKER_IN_PROCESS
+  ? await runJobs({ env, logger, queues, storage, auth })
+  : null;
 if (jobs) logger.info('worker running inside the api');
 
 const shutdown = createShutdown({

@@ -1,6 +1,8 @@
 import express, { Router } from 'express';
 import type { AppDependencies } from './app.ts';
 import { createRequireUser } from './middleware/require-user.ts';
+import { createAccountRouter } from './modules/account/account.routes.ts';
+import { createAccountService } from './modules/account/account.service.ts';
 import { createItemRouter } from './modules/items/item.routes.ts';
 import { createItemService } from './modules/items/item.service.ts';
 import { createRecommendationRouter } from './modules/recommendations/recommendation.routes.ts';
@@ -20,6 +22,7 @@ export function createApiRouter(dependencies: AppDependencies): Router {
   router.use(auth.middleware, createRequireUser(auth));
   router.use(express.json({ limit: '100kb' }));
   router.use(createUserRouter());
+  router.use(createAccountRouter({ account: createAccountService(dependencies), rateLimiter }));
   router.use(createUploadRouter(dependencies));
   router.use(
     createItemRouter({ items: createItemService(dependencies), idempotency, rateLimiter }),

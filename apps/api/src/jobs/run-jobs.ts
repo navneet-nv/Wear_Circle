@@ -1,4 +1,5 @@
 import { createAi } from '../ai/index.ts';
+import type { AuthProvider } from '../auth/auth-provider.ts';
 import type { Env } from '../config/env.ts';
 import type { Logger } from '../lib/logger.ts';
 import { closeRedis, createWorkerRedis } from '../lib/redis.ts';
@@ -8,7 +9,13 @@ import { createProcessors } from './processors.ts';
 import type { Queues } from './queues.ts';
 import { startWorkers } from './workers.ts';
 
-type RunJobsOptions = { env: Env; logger: Logger; queues: Queues; storage: PhotoStorage };
+type RunJobsOptions = {
+  env: Env;
+  logger: Logger;
+  queues: Queues;
+  storage: PhotoStorage;
+  auth: Pick<AuthProvider, 'deleteUser'>;
+};
 
 export type RunningJobs = {
   /** Stops taking jobs and resolves when the running ones have finished. */
@@ -18,11 +25,11 @@ export type RunningJobs = {
 
 /** Handles background jobs in this process: the worker, or on a small setup the API itself. */
 export async function runJobs(options: RunJobsOptions): Promise<RunningJobs> {
-  const { env, logger, queues, storage } = options;
+  const { env, logger, queues, storage, auth } = options;
   const connection = createWorkerRedis(env.REDIS_URL, logger);
   const workers = startWorkers({
     connection,
-    processors: createProcessors({ env, ai: createAi(env, logger), storage, queues, logger }),
+    processors: createProcessors({ env, ai: createAi(env, logger), auth, storage, queues, logger }),
     logger,
     concurrency: env.WORKER_CONCURRENCY,
   });

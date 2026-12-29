@@ -1,4 +1,4 @@
-import type { Me, ProblemDetails } from '@wearwise/shared';
+import { CURRENT_POLICY, type Me, type ProblemDetails } from '@wearwise/shared';
 
 export const API_URL = 'http://api.test/api/v1';
 
@@ -8,6 +8,7 @@ export const me: Me = {
   name: 'Asha',
   profile: { wardrobeSection: 'both', stylePrefs: [], avoidColors: [] },
   onboardingCompletedAt: '2026-12-25T00:05:00.000Z',
+  consent: { acceptedAt: '2026-12-25T10:00:00.000Z', policyVersion: CURRENT_POLICY },
   createdAt: '2026-12-25T00:00:00.000Z',
 };
 

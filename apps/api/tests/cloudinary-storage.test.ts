@@ -110,3 +110,54 @@ describe('deletePhoto', () => {
     await expect(storage.deletePhoto(publicId)).rejects.toThrow('Cloudinary request failed');
   });
 });
+
+describe('deleteFolder', () => {
+  const folder = 'wearwise/prod/users/665000000000000000000001';
+  const mockDelete = () => vi.spyOn(cloudinary.api, 'delete_resources_by_prefix');
+
+  it('removes everything in the folder of one user, cached copies included', async () => {
+    const remove = mockDelete().mockResolvedValue({ deleted: {}, partial: false });
+    await storage.deleteFolder(folder);
+    // The slash at the end keeps out folders whose name only starts the same
+    expect(remove).toHaveBeenCalledExactlyOnceWith(
+      `${folder}/`,
+      expect.objectContaining({ invalidate: true }),
+    );
+  });
+
+  it('goes on until nothing is left', async () => {
+    const remove = mockDelete()
+      .mockResolvedValueOnce({ deleted: {}, partial: true, next_cursor: 'more' })
+      .mockResolvedValueOnce({ deleted: {}, partial: false });
+    await storage.deleteFolder(folder);
+    expect(remove).toHaveBeenCalledTimes(2);
+    expect(remove).toHaveBeenLastCalledWith(
+      `${folder}/`,
+      expect.objectContaining({ next_cursor: 'more' }),
+    );
+  });
+
+  it('reports a failure and an endless answer, so the job is tried again', async () => {
+    mockDelete().mockRejectedValueOnce({ error: { http_code: 500 } });
+    await expect(storage.deleteFolder(folder)).rejects.toThrow('Cloudinary request failed');
+    mockDelete().mockResolvedValue({ deleted: {}, partial: true, next_cursor: 'again' });
+    await expect(storage.deleteFolder(folder)).rejects.toThrow('still photos left');
+  });
+
+  it.each([
+    '',
+    '/',
+    'wearwise',
+    'wearwise/prod',
+    'wearwise/prod/users',
+    'wearwise/prod/users/',
+    `${folder}/`,
+    'wearwise/prod/users/66500000000000000000000',
+    'wearwise/prod/users/undefined',
+    `x${folder}`,
+  ])('refuses "%s", which could hold photos of other people', async (other) => {
+    const remove = mockDelete();
+    await expect(storage.deleteFolder(other)).rejects.toThrow('Refused to delete');
+    expect(remove).not.toHaveBeenCalled();
+  });
+});

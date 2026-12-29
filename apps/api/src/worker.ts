@@ -1,3 +1,4 @@
+import { createAuth } from './auth/index.ts';
 import { loadEnvOrExit } from './config/load-env.ts';
 import { createQueues } from './jobs/queues.ts';
 import { runJobs } from './jobs/run-jobs.ts';
@@ -13,7 +14,8 @@ const env = loadEnvOrExit();
 const logger = createLogger(env);
 const redis = await connectServicesOrExit(env, logger);
 const queues = createQueues({ connection: redis, logger });
-const jobs = await runJobs({ env, logger, queues, storage: createCloudinaryStorage(env) });
+const storage = createCloudinaryStorage(env);
+const jobs = await runJobs({ env, logger, queues, storage, auth: createAuth(env) });
 logger.info('worker running');
 
 const shutdown = createShutdown({
