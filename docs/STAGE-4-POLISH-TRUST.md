@@ -48,6 +48,8 @@
 
 **Do:** `vite-plugin-pwa` with manifest (name, short_name, icons 192/512 + maskable, theme/background colour, `display: standalone`, `start_url: /app`), service worker: precache app shell, runtime cache for Cloudinary thumbnails (stale-while-revalidate, max 300 entries), **never cache API responses with user data**. “Install app” prompt on Android after 2nd visit. Update flow: “New version available — Refresh”. Document in `docs/ANDROID.md` the two paths to Play Store: (a) **Trusted Web Activity** with Bubblewrap (wraps this PWA; needs Digital Asset Links file `/.well-known/assetlinks.json`), fastest; (b) **Expo React Native** app reusing `packages/shared` + this API + `@clerk/expo`, best long-term.
 
+**Built:** see `docs/ANDROID.md` and `apps/web/pwa.config.ts`. Tried with a production build in Edge and the headers of `vercel.json`: installable, no API answer kept, update on "Refresh", opens without a connection, photos deleted on signing out. Not tried: installing on a real phone.
+
 **Commit:** `feat(web): installable pwa with safe caching`
 
 ## S4.6 — Privacy, terms, data rights

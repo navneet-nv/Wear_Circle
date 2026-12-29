@@ -7,6 +7,11 @@ import { server } from './helpers/server';
 // Pages load on demand. On a busy machine the first load takes longer than the default second.
 configure({ asyncUtilTimeout: 4000 });
 
+// Made by a build plugin, for a service worker that jsdom does not have
+vi.mock('virtual:pwa-register/react', () => ({
+  useRegisterSW: () => ({ needRefresh: [false], updateServiceWorker: () => Promise.resolve() }),
+}));
+
 // Browser features that jsdom does not have. Nothing is ever "in view", so animations stay off,
 // and there is no WebGL, which is also what an old phone reports.
 class ObserverStub {

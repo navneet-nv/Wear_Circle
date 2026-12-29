@@ -56,6 +56,13 @@ describe('protected routes', () => {
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 
+  it('explains itself when the installed app opens without a connection', async () => {
+    auth.current = { isLoaded: false, isSignedIn: false, userId: null };
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    visit('/app/wardrobe');
+    expect(await screen.findByRole('alert')).toHaveTextContent('You are offline');
+  });
+
   it('shows the page and marks it in the navigation when signed in', async () => {
     signIn('user_a');
     server.use(
@@ -114,6 +121,33 @@ it('gives each user a separate cache', () => {
   signIn('user_b');
   rerender(tree());
   expect(screen.getByText('empty')).toBeInTheDocument();
+});
+
+it('forgets the photos on this device when their owner signs out', () => {
+  const forget = vi.fn((name: string) => Promise.resolve(name.length > 0));
+  Object.assign(window, { caches: { delete: forget } });
+  const tree = () => (
+    <SessionProviders apiUrl="http://api.test">
+      <p>The app</p>
+    </SessionProviders>
+  );
+  // Still finding out who it is, which is also what being offline looks like
+  auth.current = { isLoaded: false, isSignedIn: false, userId: null };
+  const { rerender, unmount } = render(tree());
+  signIn('user_a');
+  rerender(tree());
+  expect(forget).not.toHaveBeenCalled();
+
+  auth.current = { isLoaded: false, isSignedIn: false, userId: null };
+  rerender(tree());
+  expect(forget).toHaveBeenCalledExactlyOnceWith('clothes-photos');
+  unmount();
+
+  // Signed out somewhere else, while the app was closed
+  auth.current = { isLoaded: true, isSignedIn: false, userId: null };
+  render(tree());
+  expect(forget).toHaveBeenCalledTimes(2);
+  Reflect.deleteProperty(window, 'caches');
 });
 
 it('replaces a crashed app with a friendly message', () => {

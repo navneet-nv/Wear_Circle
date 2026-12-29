@@ -4,6 +4,7 @@ import { Link, Navigate } from 'react-router';
 import { ClothPanel } from '@/cloth/ClothPanel';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { InstallCard } from '@/features/install/components/InstallCard';
 import { WardrobeProgress } from '@/features/wardrobe/components/WardrobeProgress';
 import { Garment } from '@/garments/Garment';
 import { clothForHour } from './cloth-for-hour';
@@ -69,6 +70,7 @@ export function HomePage() {
           />
         </HomeLink>
       </div>
+      <InstallCard />
     </div>
   );
 }

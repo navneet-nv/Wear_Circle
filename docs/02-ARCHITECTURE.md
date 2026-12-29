@@ -576,6 +576,10 @@ Differences from the original plan, with the reason for each.
 | The profile page is part of S4.2 | It edits the same things as the welcome steps, with the same fields. |
 | Photos come in four widths (200, 400, 600, 800) of the same crop, as `thumbSrcSet` | The plan had three. In the wardrobe, a normal phone needs about 500 pixels and would have loaded 800. Cloudinary makes a width only when somebody asks for it. |
 | Until a photo is loaded, its place has the main colour of the item | It costs no request, unlike a blurred copy. |
+| The service worker starts on the signed-in pages only | It downloads the whole app (about 1.4 MB). Visitors of the landing page did not ask for that. |
+| It keeps the files of the app and the small photos of clothes, nothing else | Answers of the API are personal and change all the time. Signing out deletes the photos, because phones and laptops are shared. |
+| A new version waits for "Refresh" | A reload by itself could lose what somebody is typing. |
+| `connect-src` in `vercel.json` lists `res.cloudinary.com` | Photos are images to the page, but connections to the service worker. Without it, all photos disappear on the second visit, and only in production. |
 | Our code writes `missingAdvice`, not the AI | Code knows for certain what somebody owns. |
 | An answer can have no outfits | With nothing but slippers for a wedding, an honest sentence is better than an error or a bad outfit. |
 | Every AI step has its own time limit; there is no shared 20 s timer | Together they cannot take longer than 17 s, and there is nothing to cancel across steps. |

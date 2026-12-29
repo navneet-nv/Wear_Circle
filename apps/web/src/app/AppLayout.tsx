@@ -4,6 +4,7 @@ import { UploadProvider } from '@/features/wardrobe/components/UploadProvider';
 import { cn } from '@/lib/utils';
 import { NAV_ITEMS } from './nav-items';
 import { OfflineBanner } from './OfflineBanner';
+import { UpdateBanner } from './UpdateBanner';
 
 export function AppLayout() {
   return (
@@ -21,7 +22,10 @@ export function AppLayout() {
         <UserButton />
       </header>
 
-      <OfflineBanner />
+      <div className="md:col-span-2">
+        <OfflineBanner />
+        <UpdateBanner />
+      </div>
       {/* One nav for both layouts: a bar at the bottom on phones, a sidebar from md up */}
       <nav
         aria-label="Main"

@@ -5,7 +5,7 @@ import { useOnline } from '@/hooks/use-online';
 export function OfflineBanner() {
   const isOnline = useOnline();
   return (
-    <div role="status" className="md:col-span-2">
+    <div role="status">
       {!isOnline && (
         <p className="flex items-center justify-center gap-2 bg-foreground px-4 py-2.5 text-center leading-snug font-medium text-background">
           <WifiOff aria-hidden className="size-5 shrink-0" />

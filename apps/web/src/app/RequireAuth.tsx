@@ -2,16 +2,27 @@ import { ClerkFailed, useAuth } from '@clerk/react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useOnline } from '@/hooks/use-online';
 
 /** Shows the page only when signed in; otherwise goes to sign-in and comes back afterwards. */
 export function RequireAuth() {
   const { isLoaded, isSignedIn } = useAuth();
   const { pathname, search } = useLocation();
+  const isOnline = useOnline();
 
   if (isSignedIn) return <Outlet />;
   if (isLoaded) {
     const params = new URLSearchParams({ redirect_url: `${pathname}${search}` });
     return <Navigate to={`/sign-in?${params.toString()}`} replace />;
+  }
+  if (!isOnline) {
+    // The installed app opens without a connection, but sign-in cannot
+    return (
+      <div role="alert" className="space-y-2 p-6">
+        <h1 className="display text-4xl">You are offline</h1>
+        <p>WearWise needs a connection to open your wardrobe. It continues when you are back.</p>
+      </div>
+    );
   }
   return (
     <>
