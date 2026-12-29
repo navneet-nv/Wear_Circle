@@ -578,6 +578,7 @@ Differences from the original plan, with the reason for each.
 | Until a photo is loaded, its place has the main colour of the item | It costs no request, unlike a blurred copy. |
 | The privacy policy and the terms are React pages (`features/legal`), not Markdown | Showing Markdown needs another package. These two pages change rarely, and this way they use facts from the code, such as the 7 days. |
 | No page of the app opens without consent to the current text, except the profile (`ConsentGate`) | Consent has to come before any photo is used. Getting or deleting your data must never depend on it. |
+| The API keeps unused connections open for two minutes | Node closes them after 5 seconds. A request that Render's proxy sends in that moment gets no answer. |
 | Requests are limited for each user (240 a minute, 90 of them changes), and only loosely for each address (1200) | A hostel or college shares one address. With a tight limit for it, a few people could lock out all others. |
 | The browser tests replace Clerk, Cloudinary and OpenAI, and nothing else | With the real Clerk they would need secrets on GitHub and leave users behind. The stand-ins live in `tests/e2e` of both apps and are in no build. |
 | After deleting an account, the goodbye page is loaded from the start, not through the router | The page below sends whoever is signed out to sign-in, and won that race every time in a real browser. A new page also leaves nothing in memory. |

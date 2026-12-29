@@ -1,4 +1,3 @@
-import { createServer } from 'node:http';
 import { createAi } from './ai/index.ts';
 import { createApp } from './app.ts';
 import { createAuth } from './auth/index.ts';
@@ -7,6 +6,7 @@ import { createQueues } from './jobs/queues.ts';
 import { runJobs } from './jobs/run-jobs.ts';
 import { connectServicesOrExit } from './lib/connect-services.ts';
 import { disconnectDb, isDbReady } from './lib/db.ts';
+import { createHttpServer } from './lib/http-server.ts';
 import { createLogger } from './lib/logger.ts';
 import { closeRedis } from './lib/redis.ts';
 import { createShutdown, drain } from './lib/shutdown.ts';
@@ -33,8 +33,7 @@ const app = createApp({
   queues,
   isReady: () => isDbReady() && redis.status === 'ready',
 });
-const server = createServer(app);
-server.requestTimeout = 30_000;
+const server = createHttpServer(app);
 server.listen(env.PORT, () => logger.info({ port: env.PORT }, 'api listening'));
 
 const jobs = env.RUN_WORKER_IN_PROCESS

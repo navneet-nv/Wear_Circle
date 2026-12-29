@@ -7,6 +7,7 @@ import { createProcessors } from '../../src/jobs/processors.ts';
 import { createQueues, type Queues } from '../../src/jobs/queues.ts';
 import { startWorkers } from '../../src/jobs/workers.ts';
 import { connectDb } from '../../src/lib/db.ts';
+import { createHttpServer } from '../../src/lib/http-server.ts';
 import { unauthorized } from '../../src/lib/errors.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import { connectRedis, createWorkerRedis } from '../../src/lib/redis.ts';
@@ -132,5 +133,5 @@ export async function startFullStack(options: Options): Promise<void> {
       isReady: () => true,
     }),
   );
-  host.listen(port, () => logger.warn({ port, name }, 'test api listening'));
+  createHttpServer(host).listen(port, () => logger.warn({ port, name }, 'test api listening'));
 }
