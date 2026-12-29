@@ -178,6 +178,8 @@ export const ItemSchema = z.object({
   // On a ready item: why the last re-analysis failed. Its earlier attributes are still there.
   failureReason: z.enum(ITEM_FAILURE_REASONS).nullable(),
   thumbUrl: z.url(),
+  // The same crop in several widths, ready for the `srcset` of an image
+  thumbSrcSet: z.string(),
   imageUrl: z.url(),
   // Null until the photo has been analysed
   attributes: ItemAttributesSchema.nullable(),

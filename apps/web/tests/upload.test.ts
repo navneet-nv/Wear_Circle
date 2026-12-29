@@ -19,6 +19,7 @@ const item: Item = {
   status: 'processing',
   failureReason: null,
   thumbUrl: 'https://res.cloudinary.com/test/t.jpg',
+  thumbSrcSet: 'https://res.cloudinary.com/test/t.jpg 400w',
   imageUrl: 'https://res.cloudinary.com/test/i.jpg',
   attributes: null,
   attributesSource: 'ai',

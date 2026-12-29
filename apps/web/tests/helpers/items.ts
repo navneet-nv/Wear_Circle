@@ -24,6 +24,7 @@ export function readyItem(changes: Partial<ItemAttributes> = {}): Item {
     status: 'ready',
     failureReason: null,
     thumbUrl: `https://res.cloudinary.com/test/${id}/thumb.jpg`,
+    thumbSrcSet: `https://res.cloudinary.com/test/${id}/thumb.jpg 400w`,
     imageUrl: `https://res.cloudinary.com/test/${id}/full.jpg`,
     attributes: { ...attributes, ...changes },
     attributesSource: 'ai',

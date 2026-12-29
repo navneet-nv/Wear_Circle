@@ -3,6 +3,7 @@ import { Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useRestoreItem } from '../hooks/use-item-actions';
 import { daysLeft } from '../recovery';
+import { ClothesPhoto } from './ClothesPhoto';
 
 /** `now` comes from the page, so every row counts from the same moment. */
 export function DeletedItemRow({ item, now }: { item: Item; now: number }) {
@@ -12,13 +13,11 @@ export function DeletedItemRow({ item, now }: { item: Item; now: number }) {
 
   return (
     <li className="flex items-center gap-4 py-3">
-      <img
-        src={item.thumbUrl}
+      <ClothesPhoto
+        item={item}
         alt={name}
-        width={400}
-        height={500}
-        loading="lazy"
-        className="aspect-4/5 w-16 shrink-0 rounded-xl bg-secondary object-cover"
+        sizes="4rem"
+        className="aspect-4/5 h-auto w-16 shrink-0 rounded-xl"
       />
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 leading-snug font-semibold break-words">{name}</p>

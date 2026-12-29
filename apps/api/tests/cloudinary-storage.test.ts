@@ -81,6 +81,8 @@ describe('photoUrl', () => {
     expect(storage.photoUrl(publicId, 'thumb')).toBe(
       `${base}/c_fill,g_auto,w_400,h_500,f_auto,q_auto/${publicId}`,
     );
+    expect(storage.photoUrl(publicId, 'small')).toContain('/c_fill,g_auto,w_200,h_250,');
+    expect(storage.photoUrl(publicId, 'large')).toContain('/c_fill,g_auto,w_800,h_1000,');
     expect(storage.photoUrl(publicId, 'full')).toBe(
       `${base}/c_limit,w_1200,f_auto,q_auto/${publicId}`,
     );

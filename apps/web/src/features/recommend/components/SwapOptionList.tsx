@@ -1,6 +1,7 @@
 import type { Item } from '@wearwise/shared';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ClothesPhoto } from '@/features/wardrobe/components/ClothesPhoto';
 import { SLOT_LABELS } from '@/features/wardrobe/labels';
 import { useSwapOptions } from '../hooks/use-outfit-actions';
 
@@ -44,21 +45,22 @@ export function SwapOptionList({ address, piece, isSwapping, onChoose }: Props) 
     <>
       <p className="mb-3 font-semibold">Goes well with the rest</p>
       <ul className="grid grid-cols-3 gap-3">
-        {data.data.map(({ id, attributes, thumbUrl }) => (
-          <li key={id}>
+        {data.data.map((item) => (
+          <li key={item.id}>
             <button
               type="button"
               disabled={isSwapping}
-              onClick={() => onChoose(id)}
+              onClick={() => onChoose(item.id)}
               className="group w-full rounded-2xl text-left focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:opacity-60"
             >
-              <img
-                src={thumbUrl}
+              <ClothesPhoto
+                item={item}
                 alt=""
-                className="aspect-4/5 w-full rounded-2xl bg-secondary object-cover transition-transform duration-300 motion-safe:group-hover:scale-103"
+                sizes="(min-width: 48rem) 8rem, 30vw"
+                className="aspect-4/5 h-auto w-full rounded-2xl transition-transform duration-300 motion-safe:group-hover:scale-103"
               />
               <span className="mt-1.5 line-clamp-2 text-sm leading-snug font-medium break-words">
-                {attributes?.name ?? 'Item'}
+                {item.attributes?.name ?? 'Item'}
               </span>
             </button>
           </li>

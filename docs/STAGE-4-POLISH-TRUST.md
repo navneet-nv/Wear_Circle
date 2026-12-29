@@ -28,7 +28,7 @@
 
 - Consistent design tokens (spacing, radius, 2 brand colours, typography scale) in Tailwind theme; dark mode checked on every page.
 - Every async action: disabled button + spinner; success/error toast; no layout shift (skeletons with fixed aspect ratio for images, `width`/`height` on `<img>`).
-- Images: `loading="lazy"`, `decoding="async"`, responsive `srcset` from Cloudinary (`w_200/400/800`), blur placeholder colour from the item’s dominant colour.
+- Images: `loading="lazy"`, `decoding="async"`, responsive `srcset` from Cloudinary (`w_200/400/600/800`), placeholder colour from the item’s dominant colour. One component for all of them: `ClothesPhoto`.
 - Offline banner (`navigator.onLine` + query errors); retry buttons.
 - Error copy reviewed: human, specific, with a next step. No raw codes.
 - Route-level code splitting (`React.lazy`) for wardrobe, recommend, history, settings.

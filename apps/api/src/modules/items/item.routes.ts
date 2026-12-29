@@ -30,7 +30,7 @@ export function createItemRouter(dependencies: ItemRouterDependencies): Router {
   router.post(
     '/items/:id/reanalyse',
     validate(itemSchemas.reanalyse),
-    rateLimiter.dailyQuota('reanalyse', REANALYSES_PER_DAY),
+    rateLimiter.dailyQuota('reanalyse', REANALYSES_PER_DAY, 'new analyses'),
     controller.reanalyse,
   );
   return router;

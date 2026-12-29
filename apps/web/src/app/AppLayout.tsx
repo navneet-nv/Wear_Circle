@@ -3,10 +3,11 @@ import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router';
 import { UploadProvider } from '@/features/wardrobe/components/UploadProvider';
 import { cn } from '@/lib/utils';
 import { NAV_ITEMS } from './nav-items';
+import { OfflineBanner } from './OfflineBanner';
 
 export function AppLayout() {
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)] md:grid-rows-[auto_1fr]">
+    <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)] md:grid-rows-[auto_auto_1fr]">
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-background focus:p-3"
@@ -20,6 +21,7 @@ export function AppLayout() {
         <UserButton />
       </header>
 
+      <OfflineBanner />
       {/* One nav for both layouts: a bar at the bottom on phones, a sidebar from md up */}
       <nav
         aria-label="Main"

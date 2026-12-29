@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { FAILURE_LABELS, SLOT_LABELS } from '../labels';
 import { FROM_GRID, itemPath } from '../navigation';
+import { ClothesPhoto } from './ClothesPhoto';
 import { FailedItemActions } from './FailedItemActions';
 
 const MAX_DOTS = 4;
@@ -44,7 +45,7 @@ function ReadyText({ id, attributes }: ReadyTextProps) {
 
 /** One piece of clothing in the grid, whatever state its analysis is in. */
 export function ItemCard({ item }: { item: Item }) {
-  const { attributes, status, thumbUrl } = item;
+  const { attributes, status } = item;
   const isAnalysing = status === 'processing';
   const hasFailed = status === 'failed';
   const isReady = !isAnalysing && !hasFailed;
@@ -57,15 +58,12 @@ export function ItemCard({ item }: { item: Item }) {
           isAnalysing && 'photo-sweep',
         )}
       >
-        <img
-          src={thumbUrl}
+        <ClothesPhoto
+          item={item}
           alt={attributes ? `Your photo of: ${attributes.name}` : 'Your photo'}
-          width={400}
-          height={500}
-          loading="lazy"
-          decoding="async"
+          sizes="(min-width: 80rem) 16vw, (min-width: 48rem) 25vw, 50vw"
           className={cn(
-            'size-full object-cover',
+            'size-full',
             (isAnalysing || hasFailed) && 'opacity-60',
             isReady && 'transition-transform duration-300 motion-safe:group-hover:scale-103',
           )}

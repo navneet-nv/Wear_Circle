@@ -574,6 +574,8 @@ Differences from the original plan, with the reason for each.
 | Reading 180 outfits of the fixture wardrobes added five rules | Office shirt with churidar, a salwar suit for the gym, a crop top for the office, the same dress three times, a T-shirt before the white kurta for a funeral. |
 | The welcome steps (`/app/welcome`) open from the home page only | A link to an answer or an item must work for new users as well. |
 | The profile page is part of S4.2 | It edits the same things as the welcome steps, with the same fields. |
+| Photos come in four widths (200, 400, 600, 800) of the same crop, as `thumbSrcSet` | The plan had three. In the wardrobe, a normal phone needs about 500 pixels and would have loaded 800. Cloudinary makes a width only when somebody asks for it. |
+| Until a photo is loaded, its place has the main colour of the item | It costs no request, unlike a blurred copy. |
 | Our code writes `missingAdvice`, not the AI | Code knows for certain what somebody owns. |
 | An answer can have no outfits | With nothing but slippers for a wedding, an honest sentence is better than an error or a bad outfit. |
 | Every AI step has its own time limit; there is no shared 20 s timer | Together they cannot take longer than 17 s, and there is nothing to cancel across steps. |

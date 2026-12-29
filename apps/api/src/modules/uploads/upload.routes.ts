@@ -18,7 +18,7 @@ export function createUploadRouter(dependencies: UploadRouterDependencies): Rout
   router.post(
     '/uploads/signature',
     validate({ body: z.strictObject({}) }),
-    rateLimiter.dailyQuota('uploads', UPLOADS_PER_DAY),
+    rateLimiter.dailyQuota('uploads', UPLOADS_PER_DAY, 'photo uploads'),
     (req, res) => {
       res.json(storage.signUpload(newPhotoId(env.APP_ENV, currentUser(req).id)));
     },

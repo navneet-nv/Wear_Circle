@@ -11,7 +11,10 @@ const REQUEST_TIMEOUT_MS = 8000;
 const STORED_AS = 'c_limit,fl_force_strip,h_2000,w_2000';
 
 const DELIVERED_AS: Record<PhotoSize, string> = {
+  small: 'c_fill,g_auto,w_200,h_250,f_auto,q_auto',
   thumb: 'c_fill,g_auto,w_400,h_500,f_auto,q_auto',
+  medium: 'c_fill,g_auto,w_600,h_750,f_auto,q_auto',
+  large: 'c_fill,g_auto,w_800,h_1000,f_auto,q_auto',
   full: 'c_limit,w_1200,f_auto,q_auto',
   analysis: 'c_limit,w_1024,f_jpg,q_80',
 };

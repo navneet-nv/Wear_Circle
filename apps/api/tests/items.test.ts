@@ -135,6 +135,8 @@ describe('GET /items', () => {
     const [item] = ItemPageSchema.parse(res.body).data;
     expect(item?.thumbUrl).toContain('/c_fill,g_auto,w_400,h_500,f_auto,q_auto/');
     expect(item?.imageUrl).toContain('/c_limit,w_1200,f_auto,q_auto/');
+    const widths = item?.thumbSrcSet.split(', ').map((entry) => entry.split(' ')[1]);
+    expect(widths).toEqual(['200w', '400w', '600w', '800w']);
     expect(res.text).not.toContain('original');
     expect(res.text).not.toContain('embedding');
   });

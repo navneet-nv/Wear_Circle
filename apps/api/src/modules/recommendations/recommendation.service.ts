@@ -188,7 +188,11 @@ export function createRecommendationService({
     async swap(userId, address, { replace, with: replacement }) {
       const { doc, before, swaps } = await openForSwap(userId, address, replace);
       const chosen = swaps.find(({ item }) => item.id === replacement);
-      if (!chosen) throw conflict('swap-not-possible', 'This item does not go with the outfit.');
+      if (!chosen)
+        throw conflict(
+          'swap-not-possible',
+          'This item does not go with the outfit. Please choose another one.',
+        );
 
       // The old title and reason can be about the piece that is gone
       const otherTitles = doc.outfits.filter((outfit) => outfit !== before);

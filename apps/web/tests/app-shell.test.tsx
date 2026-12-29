@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter } from 'react-router';
@@ -70,6 +70,22 @@ describe('protected routes', () => {
       'page',
     );
   });
+});
+
+it('says so while there is no connection, and stops when it is back', async () => {
+  signIn('user_a');
+  server.use(
+    http.get('http://api.test/items', () => HttpResponse.json({ data: [], nextCursor: null })),
+  );
+  visit('/app/wardrobe');
+  await screen.findByRole('heading', { name: 'Wardrobe' });
+  expect(screen.queryByText(/You are offline/)).not.toBeInTheDocument();
+  const connection = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  act(() => void window.dispatchEvent(new Event('offline')));
+  expect(screen.getByText(/You are offline/)).toBeInTheDocument();
+  connection.mockReturnValue(true);
+  act(() => void window.dispatchEvent(new Event('online')));
+  expect(screen.queryByText(/You are offline/)).not.toBeInTheDocument();
 });
 
 it('explains missing settings instead of showing a blank page', async () => {

@@ -66,7 +66,8 @@ export function createItemService(dependencies: ItemServiceDependencies): ItemSe
     await requireRoom(userId);
     const photo = await storage.findPhoto(publicId);
     if (!photo) throw photoNotFound();
-    if (photo.bytes > MAX_PHOTO_BYTES) throw badRequest('This photo is larger than 10 MB.');
+    if (photo.bytes > MAX_PHOTO_BYTES)
+      throw badRequest('This photo is larger than 10 MB. Please choose a smaller one.');
 
     try {
       return await itemRepo.create(userId, { image: photo });

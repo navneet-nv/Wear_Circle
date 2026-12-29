@@ -59,7 +59,7 @@ export const conflict = (code: string, detail: string, retryAfterSeconds?: numbe
   });
 
 export const tooMany = (
-  detail = 'Too many requests. Try again later.',
+  detail = 'That was very fast. Please wait a minute and try again.',
   retryAfterSeconds?: number,
 ) =>
   new AppError({

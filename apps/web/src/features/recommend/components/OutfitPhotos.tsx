@@ -1,11 +1,16 @@
 import type { Item } from '@wearwise/shared';
 import { Link } from 'react-router';
+import { ClothesPhoto } from '@/features/wardrobe/components/ClothesPhoto';
 import { itemPath } from '@/features/wardrobe/navigation';
 import { cn } from '@/lib/utils';
 
-type PhotoProps = { item: Item; className?: string; isSmall?: boolean };
+// The width of a card and of half a card: three next to each other on a laptop, one on a phone
+const WHOLE = '(min-width: 64rem) 25vw, (min-width: 40rem) 28rem, 100vw';
+const HALF = '(min-width: 64rem) 13vw, (min-width: 40rem) 14rem, 50vw';
 
-function Photo({ item, className, isSmall = false }: PhotoProps) {
+type PhotoProps = { item: Item; sizes: string; className?: string };
+
+function Photo({ item, sizes, className }: PhotoProps) {
   return (
     <Link
       to={itemPath(item.id)}
@@ -16,12 +21,11 @@ function Photo({ item, className, isSmall = false }: PhotoProps) {
         className,
       )}
     >
-      <img
-        src={isSmall ? item.thumbUrl : item.imageUrl}
+      <ClothesPhoto
+        item={item}
         alt={item.attributes?.name ?? 'An item from your wardrobe'}
-        loading="lazy"
-        decoding="async"
-        className="absolute inset-0 size-full object-cover"
+        sizes={sizes}
+        className="absolute inset-0 size-full"
       />
     </Link>
   );
@@ -42,10 +46,13 @@ export function OutfitPhotos({ items }: { items: Item[] }) {
       <div className="relative aspect-4/5 overflow-hidden rounded-3xl bg-secondary">
         {clothes.length <= 2 ? (
           <>
-            {first && <Photo item={first} className="absolute inset-0 h-full rounded-3xl" />}
+            {first && (
+              <Photo item={first} sizes={WHOLE} className="absolute inset-0 h-full rounded-3xl" />
+            )}
             {second && (
               <Photo
                 item={second}
+                sizes={HALF}
                 className="absolute! right-3 bottom-3 aspect-4/5 w-2/5 rounded-2xl ring-4 ring-background"
               />
             )}
@@ -61,6 +68,7 @@ export function OutfitPhotos({ items }: { items: Item[] }) {
               <Photo
                 key={item.id}
                 item={item}
+                sizes={clothes.length === 3 && index === 2 ? WHOLE : HALF}
                 className={cn(clothes.length === 3 && index === 2 && 'col-span-2')}
               />
             ))}
@@ -71,7 +79,7 @@ export function OutfitPhotos({ items }: { items: Item[] }) {
         <ul className="flex gap-1.5">
           {accessories.map((item) => (
             <li key={item.id}>
-              <Photo item={item} isSmall className="size-16 rounded-2xl" />
+              <Photo item={item} sizes="4rem" className="size-16 rounded-2xl" />
             </li>
           ))}
         </ul>

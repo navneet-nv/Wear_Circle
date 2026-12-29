@@ -11,6 +11,13 @@ function toPurchase(purchase: NonNullable<ItemDoc['purchase']>): Purchase {
   };
 }
 
+const WIDTHS = [
+  ['small', 200],
+  ['thumb', 400],
+  ['medium', 600],
+  ['large', 800],
+] as const;
+
 /** The public shape of an item. Leaves out the original photo URL and internal AI details. */
 export function toItem(doc: ItemDoc, storage: Pick<PhotoStorage, 'photoUrl'>): Item {
   return {
@@ -18,6 +25,9 @@ export function toItem(doc: ItemDoc, storage: Pick<PhotoStorage, 'photoUrl'>): I
     status: doc.status,
     failureReason: doc.failureReason ?? null,
     thumbUrl: storage.photoUrl(doc.image.publicId, 'thumb'),
+    thumbSrcSet: WIDTHS.map(
+      ([size, width]) => `${storage.photoUrl(doc.image.publicId, size)} ${width}w`,
+    ).join(', '),
     imageUrl: storage.photoUrl(doc.image.publicId, 'full'),
     attributes: doc.attributes ?? null,
     attributesSource: doc.attributesSource,
