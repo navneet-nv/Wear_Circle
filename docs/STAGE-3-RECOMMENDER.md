@@ -54,7 +54,7 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 **Do:**
 
 - `assembler.ts`: outfits for the templates `separates` (top × bottom × footwear) and `one_piece` (one_piece × footwear), capped at 500 with the best matches first; which layers suit an outfit; up to 2 accessories. The rules are in architecture §7.2 step 3.
-- `item-rules.ts` — items that are never allowed: shorts / track pants / slippers / sports shoes when target.min ≥ 4; main colour in `avoidColors`; strong colours at a funeral; clothes with warmth ≥ 4 in summer or monsoon. Used before the best are picked and again by the scorer.
+- `item-rules.ts` — items that are never allowed: shorts / track pants / slippers / sports shoes when target.min ≥ 4; main colour in `avoidColors`; strong colours at a funeral; clothes with warmth ≥ 4 in summer or monsoon; shorts, crop tops and tank tops where people should be covered; dresses and dress shoes for sports. Used before the best are picked and again by the scorer.
 - `scorer.ts` — `scoreOutfit(outfit, occasion, ctx) → { total 0..100, breakdown }`. Core items and layer count, accessories do not:
    - formality fit (30): each item: 1 − |item.formality − target.mid| / 4, −0.25 outside [min, max]; average; × 30.
    - colour (20): `outfitColorScore`; if the occasion prefers colours, 30% of the points are for having one on the clothes.
@@ -63,8 +63,8 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
    - season/warmth (10): summer and monsoon: the warmest piece should have warmth ≤ 2; winter: warm on top (a layer adds one level) and no shorts.
    - freshness (5): less for items worn in the last 7 days, and for items worn to the same occasionType within 60 days (`ctx`, filled in S3.7).
    - feedback (5): +/− from past ratings of outfits containing the same item pairs (`ctx`, filled in S3.7). None → 2.5.
-   - total = 0: an item that is never allowed; a missing or extra slot; mojaris without a traditional top or one-piece.
-- `outfit-ranking.ts` — `rankOutfits` puts it together; `pickDiverse(scored, n=12)`: greedy, skips an outfit that shares > 1 core item with one already picked. Looks only at outfits within 10 points of the best; if that leaves fewer than 3, the next best fill up.
+   - total = 0: an item that is never allowed; a missing or extra slot; a churidar, dhoti, salwar, pajama or mojaris without a traditional top or one-piece.
+- `outfit-ranking.ts` — `rankOutfits` puts it together; `pickDiverse(scored, n=12)`: greedy, skips an outfit that shares > 1 core item or the one-piece with one already picked. Looks only at outfits within 10 points of the best; if that leaves fewer than 3, the next best fill up.
 - `profile.wardrobeSection` is not used: people own what they wear.
 
 **Tests:** this is the heart — test hard. Hand-built fixtures: a wedding must never get shorts; summer prefers low warmth; diversity rule works; score is deterministic; 500-cap respected; performance: 500 combos scored in < 50 ms.
@@ -120,10 +120,10 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 
 **Do:**
 
-- `apps/api/tests/evals/`: 3 fixture wardrobes (menswear 30 items, womenswear 30 items, mixed 20 items incl. ethnic wear) as JSON with attributes (+ precomputed fake embeddings).
+- `apps/api/tests/evals/wardrobes.ts`: 3 fixture wardrobes (menswear 30 items, womenswear 30 items, small and mixed 20 items incl. ethnic wear).
 - 20 scenarios: wedding reception, haldi, mehndi, puja at home, family function with elders, college fest, party with friends, first date, interview, office, train journey home, beach trip, funeral, Diwali, Eid, gym, winter wedding in Delhi, monsoon college day, Hinglish inputs, a vague input (“bahar ja raha hu”).
-- Assertions per scenario: required template complete; formality within range; no hard-rule violations; at least N expected tags; diversity rule; ≤ 2 s for the deterministic part.
-- `pnpm --filter api eval` runs deterministic evals in CI (FakeProvider). `pnpm --filter api eval:live` runs the same scenarios against the real OpenAI API and writes a Markdown report (`evals/report-<date>.md`) with each output for you to read and rate — run before launch and after every prompt change.
+- Checks per scenario (`checks.ts`): understood correctly; 3 different outfits; complete; at most one dress level off; nothing that people would find wrong for this occasion; two outfits around a garment made for the occasion, or as many as the wardrobe has; ≤ 2 s.
+- `pnpm --filter api eval` runs them without the AI, for all 3 wardrobes, and so does CI. `pnpm --filter api eval:live --yes` runs the same scenarios against the real OpenAI API (61 requests for one wardrobe, `--wardrobe` chooses it) and writes a Markdown report (`apps/api/evals/report-<date>-<wardrobe>.md`, not in git) with each output for you to read and rate — run before launch and after every prompt change.
 
 **Commit:** `test(reco): evaluation suite with fixture wardrobes and scenarios`
 

@@ -10,3 +10,6 @@ test-results/
 # Secrets: every .env file is ignored except the documented examples
 .env*
 !.env.example
+
+# Reports of eval:live. They are for reading, and can be made again.
+apps/api/evals/

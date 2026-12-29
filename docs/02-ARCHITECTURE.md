@@ -358,9 +358,13 @@ POST /recommendations {text, date?, timeOfDay?, city?, setting?}
                  unknown (AI down, no ratings yet) → half of the points
                hard rules (never picked, and score = 0): shorts/slippers/track pants/sports shoes when
                formality ≥4; missing required slot; main colour in avoidColors; funeral + strong colours;
-               winter clothes (warmth ≥ 4) in summer or monsoon; mojaris without a traditional top or set
-               keep the top 12 that differ: no two within 10 points of the best share more than 1 core item
-               fewer than 3 left → good ones that share 2, then weaker ones, up to 3
+               winter clothes (warmth ≥ 4) in summer or monsoon;
+               churidar, dhoti, salwar, pajama or mojaris without a traditional top or set (pajama is fine at home);
+               shorts, crop tops, tank tops for a puja, a funeral, the office, an interview;
+               one-pieces and anything but sports shoes or sneakers for sports
+               keep the top 12 that differ: within 10 points of the best, no two share more than 1 core item
+                 or the same one-piece
+               fewer than 3 left → the next best with another one-piece, then anything, up to 3
  5. RERANK     LLM gets: ParsedOccasion, the user's style likes + up to 12 outfits as JSON
                  (c1..c12, names, colours, formality, points; no IDs of items, no images)
                → returns { picks: [{candidateId, title, reason}] }, as many as asked for (≤ 3)
@@ -565,6 +569,9 @@ Differences from the original plan, with the reason for each.
 | "Worn recently" is judged around the day of the occasion, before and after it | People plan ahead: what they wear on Friday should not come up for Saturday either. |
 | A swap names the piece, not the slot, and is saved with a second request | An outfit can have two accessories. The new title and reason come from our code, because the old ones may be about the piece that is gone. |
 | Ratings live on the outfit, and there is no `chosenIndex` | A swap makes it a different outfit, so the rating must go. What was chosen is in the wear history. |
+| The quality checks are written down again, not taken from the rules (`tests/evals/checks.ts`) | A mistake in a rule would otherwise be a mistake in its check as well. |
+| The fixture wardrobes are TypeScript, not JSON | Shorter, checked by the compiler, and easier to read. |
+| Reading 180 outfits of the fixture wardrobes added five rules | Office shirt with churidar, a salwar suit for the gym, a crop top for the office, the same dress three times, a T-shirt before the white kurta for a funeral. |
 | Our code writes `missingAdvice`, not the AI | Code knows for certain what somebody owns. |
 | An answer can have no outfits | With nothing but slippers for a wedding, an honest sentence is better than an error or a bad outfit. |
 | Every AI step has its own time limit; there is no shared 20 s timer | Together they cannot take longer than 17 s, and there is nothing to cancel across steps. |
