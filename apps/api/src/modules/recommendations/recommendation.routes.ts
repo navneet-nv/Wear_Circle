@@ -27,7 +27,7 @@ export function createRecommendationRouter(dependencies: RecommendationRouterDep
     // A double tap gets the first answer. It and an incomplete wardrobe do not use up the quota.
     idempotency('recommendations'),
     controller.requireWardrobe,
-    rateLimiter.dailyQuota('recommendations', RECOMMENDATIONS_PER_DAY),
+    rateLimiter.dailyQuota('recommendations', RECOMMENDATIONS_PER_DAY, 'outfit ideas'),
     controller.create,
   );
   router.get('/recommendations', validate(recommendationSchemas.list), controller.list);

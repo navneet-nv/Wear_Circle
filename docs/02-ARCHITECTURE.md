@@ -265,6 +265,7 @@ Conventions:
 | POST | `/items` | Register uploaded image → create item (`processing`) + enqueue analysis | body `{ publicId }`; verifies asset exists and is inside the user’s folder (404 otherwise); 409 at 500 items; 202 |
 | GET | `/items` | List items | filters `slot, category, color, occasion, status, q`; cursor pagination; archived items only with `status=archived` |
 | GET | `/items/deleted` | "Recently deleted" list | items deleted in the last 7 days, latest first |
+| GET | `/items/summary` | How many items can be worn now | `{ total, slots: { top: 4, … } }`; ready and not deleted; tells the web app whether an outfit is possible |
 | GET | `/items/:id` | Item detail | 404 if not the user’s |
 | PATCH | `/items/:id` | Edit attributes / purchase info, archive | body `{ attributes?, purchase?, archived? }`; `slot` and `category` change together; editing attributes sets `attributesSource = 'user_edited'` and re-embeds (job); 409 while the item is being analysed or was never analysed |
 | POST | `/items/:id/reanalyse` | Re-run AI tagging | 202; 20/day; an item the user edited needs `?force=true` (409 otherwise); 409 for archived items |
@@ -543,6 +544,10 @@ Differences from the original plan, with the reason for each.
 | Layers have to suit the clothes and be needed for warmth or formality | On a real wardrobe, a puffer jacket was suggested for a day at home, and a blazer would have gone over a kurta set. |
 | Three festive colour pairs score 0.6 instead of 0.3 at weddings and festivals | They clash elsewhere, but are at home at a haldi or on Diwali. |
 | `wardrobeSection` is not part of the score | People own what they wear. Guessing from categories would only bring in clichés. |
+| Every answer has its own address, `/app/recommend/:id` | Reloading, going back and sharing the link between one's own devices keep it. The history (S3.7) opens the same page. |
+| Thumbs, "I'll wear this" and "Swap" come with S3.7 | Their endpoints are part of S3.7. Buttons that do nothing would not be true. |
+| The city of the profile is only sent when "More details" is open | It would otherwise change the season for a trip somewhere else, without anyone seeing why. |
+| Asking the same question again after a lost connection sends the same `Idempotency-Key` | The first try may have worked. It gives the answer then, and does not use up a second one of the day. |
 | Our code writes `missingAdvice`, not the AI | Code knows for certain what somebody owns. |
 | An answer can have no outfits | With nothing but slippers for a wedding, an honest sentence is better than an error or a bad outfit. |
 | Every AI step has its own time limit; there is no shared 20 s timer | Together they cannot take longer than 17 s, and there is nothing to cancel across steps. |

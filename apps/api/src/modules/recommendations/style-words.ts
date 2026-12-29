@@ -10,9 +10,3 @@ export function styleWord({
   if (isFestive(occasionType)) return 'festive';
   return min >= 4 ? 'formal' : 'smart';
 }
-
-/** "a", "a and b", "a, b and c" */
-export function listWords(words: string[]): string {
-  const last = words.at(-1) ?? '';
-  return words.length < 2 ? last : `${words.slice(0, -1).join(', ')} and ${last}`;
-}

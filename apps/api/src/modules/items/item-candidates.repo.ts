@@ -1,4 +1,4 @@
-import type { ItemAttributes, Slot } from '@wearwise/shared';
+import { SLOTS, type ItemAttributes, type Slot } from '@wearwise/shared';
 import mongoose, { type PipelineStage } from 'mongoose';
 import { ItemModel, type ItemDoc } from './item.model.ts';
 import { live } from './item.repo.ts';
@@ -23,9 +23,15 @@ export async function findWearable(userId: string): Promise<WearableItem[]> {
   );
 }
 
-/** The slots in which the user has something to wear. */
-export async function findWearableSlots(userId: string): Promise<Slot[]> {
-  return ItemModel.distinct('attributes.slot', wearable(userId));
+/** How many items of each kind the user can wear. */
+export async function countWearable(userId: string): Promise<Record<Slot, number>> {
+  const rows = await ItemModel.aggregate<{ _id: Slot; count: number }>([
+    // Mongoose does not convert values in here, and a text never equals an ObjectId
+    { $match: { ...wearable(userId), userId: new mongoose.Types.ObjectId(userId) } },
+    { $group: { _id: '$attributes.slot', count: { $sum: 1 } } },
+  ]);
+  const countOf = (slot: Slot) => rows.find(({ _id }) => _id === slot)?.count ?? 0;
+  return Object.fromEntries(SLOTS.map((slot) => [slot, countOf(slot)])) as Record<Slot, number>;
 }
 
 export async function findEmbeddings(

@@ -19,7 +19,15 @@ export const itemSchemas = {
 };
 
 type ItemAction =
-  'create' | 'list' | 'listDeleted' | 'get' | 'update' | 'reanalyse' | 'remove' | 'restore';
+  | 'create'
+  | 'list'
+  | 'listDeleted'
+  | 'summarise'
+  | 'get'
+  | 'update'
+  | 'reanalyse'
+  | 'remove'
+  | 'restore';
 
 export function createItemController(items: ItemService): Record<ItemAction, RequestHandler> {
   return {
@@ -33,6 +41,9 @@ export function createItemController(items: ItemService): Record<ItemAction, Req
     },
     async listDeleted(req, res) {
       res.json(await items.listDeleted(currentUser(req).id));
+    },
+    async summarise(req, res) {
+      res.json(await items.summarise(currentUser(req).id));
     },
     async get(req, res) {
       const { params } = validated(req, itemSchemas.one);

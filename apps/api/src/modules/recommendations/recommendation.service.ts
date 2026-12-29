@@ -1,14 +1,15 @@
-import type {
-  ListRecommendationsQuery,
-  Recommendation,
-  RecommendationPage,
-  RecommendRequest,
+import {
+  wardrobeGap,
+  type ListRecommendationsQuery,
+  type Recommendation,
+  type RecommendationPage,
+  type RecommendRequest,
 } from '@wearwise/shared';
 import type { LLMProvider } from '../../ai/provider.ts';
 import { AppError, notFound } from '../../lib/errors.ts';
 import type { Logger } from '../../lib/logger.ts';
 import type { PhotoStorage } from '../../storage/photo-storage.ts';
-import { findWearableSlots } from '../items/item-candidates.repo.ts';
+import { countWearable } from '../items/item-candidates.repo.ts';
 import { toItem } from '../items/item.mapper.ts';
 import * as itemRepo from '../items/item.repo.ts';
 import * as userRepo from '../users/user.repo.ts';
@@ -16,7 +17,6 @@ import { createEngine } from './engine.ts';
 import { toRecommendation } from './recommendation.mapper.ts';
 import type { RecommendationDoc } from './recommendation.model.ts';
 import * as recommendationRepo from './recommendation.repo.ts';
-import { listWords } from './style-words.ts';
 
 type Dependencies = {
   ai: LLMProvider;
@@ -57,19 +57,13 @@ export function createRecommendationService({
 
   return {
     async requireWardrobe(userId) {
-      const slots = await findWearableSlots(userId);
-      const missing: string[] = [];
-      if (!slots.includes('one_piece')) {
-        if (!slots.includes('top')) missing.push('a top');
-        if (!slots.includes('bottom')) missing.push('a bottom');
-      }
-      if (!slots.includes('footwear')) missing.push('a pair of shoes');
-      if (missing.length === 0) return;
+      const gap = wardrobeGap(await countWearable(userId));
+      if (!gap) return;
       throw new AppError({
         status: 422,
         code: 'wardrobe-incomplete',
         title: 'Wardrobe incomplete',
-        detail: `Add ${listWords(missing)} first, so that we can put outfits together.`,
+        detail: `Add ${gap} first, so that we can put outfits together.`,
       });
     },
 

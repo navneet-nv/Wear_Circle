@@ -61,7 +61,14 @@ export const routes: RouteObject[] = [
                   {
                     path: 'recommend',
                     lazy: async () => ({
-                      Component: (await import('@/features/recommend/RecommendPage')).RecommendPage,
+                      Component: (await import('@/features/recommend/pages/RecommendPage'))
+                        .RecommendPage,
+                    }),
+                  },
+                  {
+                    path: 'recommend/:recommendationId',
+                    lazy: async () => ({
+                      Component: (await import('@/features/recommend/pages/AnswerPage')).AnswerPage,
                     }),
                   },
                   {

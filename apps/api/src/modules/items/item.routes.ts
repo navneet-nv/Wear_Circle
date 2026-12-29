@@ -20,8 +20,9 @@ export function createItemRouter(dependencies: ItemRouterDependencies): Router {
 
   router.post('/items', validate(itemSchemas.create), idempotency('items'), controller.create);
   router.get('/items', validate(itemSchemas.list), controller.list);
-  // Before /items/:id, which would read "deleted" as an ID
+  // Both before /items/:id, which would read their names as an ID
   router.get('/items/deleted', controller.listDeleted);
+  router.get('/items/summary', controller.summarise);
   router.get('/items/:id', validate(itemSchemas.one), controller.get);
   router.patch('/items/:id', validate(itemSchemas.update), controller.update);
   router.delete('/items/:id', validate(itemSchemas.one), controller.remove);

@@ -33,6 +33,13 @@ describe('api client', () => {
     expect(seen?.body).toEqual({ name: 'Asha' });
   });
 
+  it('gives a slow request as much time as it asks for', async () => {
+    server.use(http.get(`${API_URL}/me`, () => delay(400).then(() => HttpResponse.json(me))));
+    await expect(getMe()).rejects.toThrow('taking too long');
+    const patient = client.request('/me', { schema: MeSchema, timeoutMs: 5000 });
+    expect(await patient).toEqual(me);
+  });
+
   it('turns problem+json into a typed error', async () => {
     server.use(
       http.get(`${API_URL}/me`, () =>

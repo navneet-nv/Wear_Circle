@@ -3,6 +3,7 @@ import {
   type DeletedItems,
   type Item,
   type ItemPage,
+  type ItemSummary,
   type ListItemsQuery,
   type UpdateItem,
 } from '@wearwise/shared';
@@ -12,6 +13,7 @@ import type { Queues } from '../../jobs/queues.ts';
 import { badRequest, conflict, notFound } from '../../lib/errors.ts';
 import { isOwnPhotoId } from '../../storage/photo-ids.ts';
 import type { PhotoStorage } from '../../storage/photo-storage.ts';
+import { countWearable } from './item-candidates.repo.ts';
 import { toItem } from './item.mapper.ts';
 import type { ItemDoc } from './item.model.ts';
 import * as itemRepo from './item.repo.ts';
@@ -29,6 +31,8 @@ export type ItemService = {
   /** Turns an uploaded photo into a wardrobe item and starts its analysis. */
   register(userId: string, publicId: string): Promise<Item>;
   list(userId: string, query: ListItemsQuery): Promise<ItemPage>;
+  /** How many items can be worn now, in all and of each kind. */
+  summarise(userId: string): Promise<ItemSummary>;
   get(userId: string, itemId: string): Promise<Item>;
   update(userId: string, itemId: string, patch: UpdateItem): Promise<Item>;
   /** Asks the AI again. `force` allows it to replace what the user has edited. */
@@ -93,6 +97,11 @@ export function createItemService(dependencies: ItemServiceDependencies): ItemSe
     async list(userId, query) {
       const { items, nextCursor } = await itemRepo.list(userId, query);
       return { data: items.map((item) => toItem(item, storage)), nextCursor };
+    },
+
+    async summarise(userId) {
+      const slots = await countWearable(userId);
+      return { total: Object.values(slots).reduce((sum, count) => sum + count, 0), slots };
     },
 
     async get(userId, itemId) {

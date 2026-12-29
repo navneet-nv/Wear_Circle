@@ -1,4 +1,5 @@
 import {
+  listWords,
   OUTFITS_PER_ANSWER,
   SCORE_POINTS,
   type ParsedOccasion,
@@ -8,7 +9,7 @@ import { isNeutral, isStrong } from './color.ts';
 import type { ScoredOutfit } from './outfit-ranking.ts';
 import { isTraditional } from './outfit.ts';
 import type { ExplainedOutfit } from './reranker.ts';
-import { listWords, styleWord } from './style-words.ts';
+import { styleWord } from './style-words.ts';
 
 // A part that got at least this share of its points is worth mentioning
 const GOOD = 0.7;

@@ -200,3 +200,10 @@ export type ItemPage = z.infer<typeof ItemPageSchema>;
 /** Answer of GET /items/deleted: everything that can still be restored, latest first. */
 export const DeletedItemsSchema = z.strictObject({ data: z.array(ItemSchema) });
 export type DeletedItems = z.infer<typeof DeletedItemsSchema>;
+
+/** Answer of GET /items/summary: how many items can be worn now, in all and of each kind. */
+export const ItemSummarySchema = z.strictObject({
+  total: z.number().int().min(0),
+  slots: z.record(z.enum(SLOTS), z.number().int().min(0)),
+});
+export type ItemSummary = z.infer<typeof ItemSummarySchema>;

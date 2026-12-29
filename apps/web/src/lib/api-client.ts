@@ -23,6 +23,8 @@ type RequestOptions<T extends z.ZodType> = {
   /** Send the same key again when retrying a create, so it only happens once. */
   idempotencyKey?: string;
   signal?: AbortSignal;
+  /** For a request that takes longer than others by nature. */
+  timeoutMs?: number;
 };
 
 export type ApiClient = {
@@ -43,10 +45,12 @@ async function toApiError(response: Response): Promise<ApiError> {
 }
 
 export function createApiClient(config: ApiClientConfig): ApiClient {
-  const { baseUrl, getToken, timeoutMs = TIMEOUT_MS } = config;
+  const { baseUrl, getToken, timeoutMs: usualTimeoutMs = TIMEOUT_MS } = config;
 
   return {
-    async request(path, { schema, method = 'GET', body, idempotencyKey, signal }) {
+    async request(path, options) {
+      const { schema, method = 'GET', body, idempotencyKey, signal } = options;
+      const { timeoutMs = usualTimeoutMs } = options;
       const token = await getToken();
       const timeout = AbortSignal.timeout(timeoutMs);
 

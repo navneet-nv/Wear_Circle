@@ -93,10 +93,10 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 
 - `/app/recommend`: textarea with placeholder examples, example chips (click to fill), optional “More details” (date picker, time of day, indoor/outdoor, city prefilled from profile). Disabled with explanation when the wardrobe minimum is not met (link to wardrobe).
 - Submit → progress UI with 3 timed steps (“Understanding your occasion”, “Picking from your {n} items”, “Styling your outfits”) — honest, not fake percentages.
-- Results: occasion summary chip row (e.g. “Reception · Formal · Evening · Winter”), 3 outfit cards: item images laid out (core items large, accessories small), title, reason, expandable “Why this works” (score breakdown as small bars), actions thumbs up / down, “I’ll wear this”, “Swap” per item.
+- Results at `/app/recommend/:id`, on the cloth of the occasion: summary chip row (e.g. “Reception · Formal · Evening · Winter”), 3 outfit cards: item images laid out (core items large, accessories small), title, reason, expandable “Why this works” (score breakdown as small bars). The actions thumbs up / down, “I’ll wear this” and “Swap” follow in S3.7 with their endpoints.
 - `missingAdvice` shown as a calm info card.
 - If `engine.mode === 'fallback'`, show nothing scary — results are still good (optionally a small “quick mode” label).
-- Errors: 429 → “You’ve used today’s 20 outfit ideas. Resets at midnight.” ; 422 → what to add.
+- Errors: 429 → “You have used all 20 outfit ideas for today. This resets at midnight.” ; 422 → what to add.
 
 **Tests:** component tests for form validation, loading steps, results rendering, error states.
 
@@ -109,7 +109,7 @@ Build order matters: deterministic parts first (testable, fast), LLM last. Read 
 - `POST /recommendations/:id/feedback` (ratings upsert per outfit index, chosenIndex, comment ≤ 500).
 - `POST /recommendations/:id/outfits/:index/swap { slot }`: re-run scorer for that slot with the other items fixed; return top 5 alternatives (no LLM).
 - `POST /wearlogs` (itemIds must all belong to user; idempotent per user+day+same set) → increments item stats; `GET /wearlogs`.
-- Web: swap sheet; “I’ll wear this” → wear log + toast “Saved. We won’t suggest it again too soon.”; `/app/history` page (recommendations list with occasion summary + chosen outfit thumbnails; wear log tab).
+- Web: the actions on the outfit cards (thumbs up / down, “I’ll wear this”, “Swap” per item); swap sheet; “I’ll wear this” → wear log + toast “Saved. We won’t suggest it again too soon.”; `/app/history` page (recommendations list with occasion summary + chosen outfit thumbnails; wear log tab).
 - Feedback feeds the scorer’s feedback component (S3.4).
 
 **Tests:** route matrix for each endpoint; stats increment once for repeated calls.

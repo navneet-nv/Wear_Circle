@@ -30,6 +30,12 @@ The website is made of cloth, and the cloth changes with where you are going. Ea
 
 After the first screen the header follows along with the sign-up button.
 
+## The outfit pages
+
+- **Question:** the text box and its button fit on the first screen of a small phone; examples come after them. No cloth here.
+- **Answer:** the header wears the cloth of the occasion (`occasion-view.ts`). A haldi and a mehndi have their own, a funeral gets the quietest one.
+- **`OutfitPhotos`:** one frame of 4:5 for every outfit, so that any photos look tidy. A one-piece fills it, with the shoes in the corner; a top and a bottom stand side by side above the shoes.
+
 ## Rules for new pages
 
 1. **One cloth per screen at most.** In the app it belongs to a greeting or a result, not to lists and forms. The user's own photos are the colour there.

@@ -2,6 +2,7 @@ import {
   DeletedItemsSchema,
   ItemPageSchema,
   ItemSchema,
+  ItemSummarySchema,
   MeSchema,
   ProblemDetailsSchema,
   type UpdateItem,
@@ -16,7 +17,7 @@ import { ItemModel } from '../src/modules/items/item.model.ts';
 import * as itemRepo from '../src/modules/items/item.repo.ts';
 import { testApp } from './helpers/test-app.ts';
 import { useTestDb } from './helpers/test-db.ts';
-import { newItem, readyItem, stored } from './helpers/test-items.ts';
+import { newItem, readyItem, seedWardrobe, stored } from './helpers/test-items.ts';
 import { useTestRedis } from './helpers/test-redis.ts';
 
 useTestDb();
@@ -318,5 +319,35 @@ describe('DELETE /items/:id, GET /items/deleted, POST /items/:id/restore', () =>
     expect(res.status).toBe(409);
     expect(problem(res).type).toBe('urn:wearwise:problem:wardrobe-full');
     expect(await deleted()).toHaveLength(1);
+  });
+});
+
+describe('GET /items/summary', () => {
+  it('counts what can be worn now, and only your own', async () => {
+    const other = MeSchema.parse((await call('user_b', 'get', '/me')).body).id;
+    await seedWardrobe(other, [{ slot: 'one_piece' }]);
+    await seedWardrobe(me, [
+      { slot: 'top' },
+      { slot: 'top' },
+      { slot: 'footwear' },
+      { slot: 'bottom', status: 'archived' },
+      { slot: 'bottom', status: 'processing' },
+      { slot: 'bottom', deletedAt: new Date() },
+    ]);
+    const res = await call('user_a', 'get', '/items/summary');
+    expect(res.status).toBe(200);
+    expect(ItemSummarySchema.parse(res.body)).toEqual({
+      total: 3,
+      slots: { top: 2, bottom: 0, one_piece: 0, outerwear: 0, footwear: 1, accessory: 0 },
+    });
+  });
+
+  it('is all zeros for a new user, and 401 without auth', async () => {
+    const { total, slots } = ItemSummarySchema.parse(
+      (await call('user_a', 'get', '/items/summary')).body,
+    );
+    expect(total).toBe(0);
+    expect(Object.values(slots)).toEqual([0, 0, 0, 0, 0, 0]);
+    expect((await call(null, 'get', '/items/summary')).status).toBe(401);
   });
 });

@@ -1,6 +1,6 @@
-import { OUTFITS_PER_ANSWER, type ParsedOccasion, type Slot } from '@wearwise/shared';
+import { listWords, OUTFITS_PER_ANSWER, type ParsedOccasion, type Slot } from '@wearwise/shared';
 import type { Coverage } from './candidate-pools.ts';
-import { listWords, styleWord } from './style-words.ts';
+import { styleWord } from './style-words.ts';
 
 const NAMES: Partial<Record<Slot, string>> = {
   top: 'tops',

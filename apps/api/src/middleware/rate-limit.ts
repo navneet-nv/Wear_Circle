@@ -13,8 +13,11 @@ const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 export type RateLimiter = {
   /** General protection. Lets requests through if Redis is down, so the app stays usable. */
   limitPerIp(max: number, windowMs: number): RequestHandler;
-  /** Protects paid services. Refuses if Redis is down, so costs can never run away. */
-  dailyQuota(key: string, max: number): RequestHandler;
+  /**
+   * Protects paid services. Refuses if Redis is down, so costs can never run away. `what` is named
+   * in the message: "You have used all 20 outfit ideas for today."
+   */
+  dailyQuota(key: string, max: number, what?: string): RequestHandler;
 };
 
 /** The calendar day in India and when it ends. */
@@ -57,20 +60,21 @@ export function createRateLimiter(options: RateLimiterOptions): RateLimiter {
       });
     },
 
-    dailyQuota(key, max) {
+    dailyQuota(key, max, what) {
       return async (req, _res, next) => {
         const userId = currentUser(req).id;
         const { day, endsAt } = istDay(now());
-        let used: number;
+        let count: number;
         try {
-          used = await countUse(`${prefix}:quota:${key}:${userId}:${day}`, endsAt);
+          count = await countUse(`${prefix}:quota:${key}:${userId}:${day}`, endsAt);
         } catch (error) {
           logger.error({ err: error, requestId: req.requestId, quota: key }, 'quota check failed');
           throw unavailable('This is not available right now. Please try again in a few minutes.');
         }
-        if (used > max) {
+        if (count > max) {
           const seconds = Math.ceil((endsAt.getTime() - now().getTime()) / 1000);
-          throw tooMany(`You have used all ${max} for today. This resets at midnight.`, seconds);
+          const used = what ? `${max} ${what}` : max;
+          throw tooMany(`You have used all ${used} for today. This resets at midnight.`, seconds);
         }
         next();
       };

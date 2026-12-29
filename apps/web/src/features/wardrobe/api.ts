@@ -2,9 +2,11 @@ import {
   DeletedItemsSchema,
   ItemPageSchema,
   ItemSchema,
+  ItemSummarySchema,
   type DeletedItems,
   type Item,
   type ItemPage,
+  type ItemSummary,
   type ListItemsQuery,
   type UpdateItem,
 } from '@wearwise/shared';
@@ -23,6 +25,7 @@ export const itemKeys = {
   detail: (id: string) => ['items', 'detail', id] as const,
   deleted: ['items', 'deleted'] as const,
   analysing: ['items', 'analysing'] as const,
+  summary: ['items', 'summary'] as const,
 };
 
 export function listItems(
@@ -37,6 +40,11 @@ export function listItems(
 
 export function listDeletedItems(api: ApiClient, signal: AbortSignal): Promise<DeletedItems> {
   return api.request('/items/deleted', { schema: DeletedItemsSchema, signal });
+}
+
+/** How many items can be worn now, in all and of each kind. */
+export function getItemSummary(api: ApiClient, signal: AbortSignal): Promise<ItemSummary> {
+  return api.request('/items/summary', { schema: ItemSummarySchema, signal });
 }
 
 export function getItem(api: ApiClient, id: string, signal: AbortSignal): Promise<Item> {

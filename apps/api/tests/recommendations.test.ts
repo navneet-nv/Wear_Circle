@@ -135,7 +135,7 @@ describe('POST /recommendations', () => {
     for (let count = 0; count < 20; count++) expect((await ask()).status).toBe(201);
     const refused = await ask();
     expect(refused.status).toBe(429);
-    expect(problem(refused).detail).toContain('all 20 for today');
+    expect(problem(refused).detail).toContain('all 20 outfit ideas for today');
     await seedWardrobe(await idOf('user_b'), clothes);
     expect((await ask('user_b')).status).toBe(201);
   });
