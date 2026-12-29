@@ -16,7 +16,7 @@ import { ItemModel } from '../../src/modules/items/item.model.ts';
 import { isOneOf } from '../../src/modules/recommendations/color.ts';
 import { createEngine } from '../../src/modules/recommendations/engine.ts';
 import { isRuledOut } from '../../src/modules/recommendations/item-rules.ts';
-import { mainItems, shoesSuit } from '../../src/modules/recommendations/outfit.ts';
+import { mainItems, suits } from '../../src/modules/recommendations/outfit.ts';
 import { fakeStylist, pickLast } from '../helpers/fake-stylist.ts';
 import { NOW, occasion, wearing } from '../helpers/outfits.ts';
 import { useTestDb } from '../helpers/test-db.ts';
@@ -282,11 +282,13 @@ describe('200 random wardrobes and occasions', () => {
               false,
             );
           }
-          const [garment] = outfit.core;
-          const shoes = outfit.core.at(-1);
-          expect(
-            shoes && garment && shoesSuit(shoes.attributes.category, garment.attributes.category),
-          ).toBe(true);
+          const [garment, ...others] = outfit.core;
+          for (const { attributes } of others) {
+            const goes =
+              garment !== undefined &&
+              suits(attributes.category, garment.attributes.category, wanted.occasionType);
+            expect(goes).toBe(true);
+          }
           expect(outfit.accessories.length).toBeLessThanOrEqual(2);
           expect(outfit.score.total).toBeGreaterThan(0);
         }

@@ -32,8 +32,9 @@ export function missingAdvice({ coverage, outfitCount, occasion }: AdviceInput):
   if (outfitCount === 0) {
     const has = (slot: Slot) => coverage[slot] === 'suitable' || coverage[slot] === 'closest';
     const hasClothes = has('one_piece') || (has('top') && has('bottom'));
-    // With clothes and shoes and still no outfit, the shoes do not go with the clothes
-    const lacking = hasClothes ? 'shoes' : has('footwear') ? 'clothes' : 'clothes and shoes';
+    // With both and still no outfit, they do not go together: mojaris with a T-shirt
+    const together = hasClothes ? 'clothes or shoes' : 'clothes and shoes';
+    const lacking = hasClothes === has('footwear') ? together : hasClothes ? 'shoes' : 'clothes';
     return `Nothing you own makes a complete outfit for this yet. Adding ${style} ${lacking} would help most.`;
   }
   const closest = namesOf('closest');

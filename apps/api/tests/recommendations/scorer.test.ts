@@ -56,6 +56,8 @@ describe('outfits that are never allowed get 0', () => {
       outfit(piece('kurta_pajama_set'), piece('mojaris'), piece('blazer')),
       {},
     ],
+    ['a churidar with a shirt', outfit(shirt, piece('churidar'), loafers), {}],
+    ['a pajama outside with a shirt', outfit(shirt, piece('pajama'), loafers), {}],
     ['two tops', { ...plain, core: [shirt, piece('polo'), trousers, loafers] }, {}],
     [
       'red at a funeral',
@@ -84,6 +86,14 @@ describe('outfits that are never allowed get 0', () => {
     expect(total).toBe(0);
     expect(Object.values(breakdown).every((value) => value === 0)).toBe(true);
   });
+});
+
+it('allows a pajama with a T-shirt at home, and with a kurta anywhere', () => {
+  const atHome = outfit(piece('tshirt'), piece('pajama'), piece('slippers'));
+  const home = { occasionType: 'home', formalityTarget: { min: 1, max: 2 } } as const;
+  expect(scoreOutfit(atHome, occasion(home), noHistory).total).toBeGreaterThan(0);
+  const kurta = outfit(piece('kurta'), piece('pajama'), piece('kolhapuris'));
+  expect(scoreOutfit(kurta, occasion(), noHistory).total).toBeGreaterThan(0);
 });
 
 describe('dress level', () => {

@@ -76,7 +76,7 @@ export function findSwaps(input: SwapInput): SwapResult[] {
     })
     .flatMap((item) => {
       const changed = withPiece(outfit, replacedId, asCandidate(item));
-      const fits = (accessory: CandidateItem) => accessoryFits(accessory, changed, occasion.season);
+      const fits = (accessory: CandidateItem) => accessoryFits(accessory, changed, occasion);
       if (isAccessory && !fits(asCandidate(item))) return [];
       const complete = { ...changed, accessories: changed.accessories.filter(fits) };
       const score = scoreOutfit(complete, occasion, context);

@@ -1,7 +1,7 @@
 import { SLOTS, type ParsedOccasion, type Slot } from '@wearwise/shared';
 import type { WearableItem } from '../items/item-candidates.repo.ts';
 import { isRuledOut, type RuleContext } from './item-rules.ts';
-import { goesWithAnything, shoesSuit } from './outfit.ts';
+import { goesWithAnything, suits } from './outfit.ts';
 
 /**
  * What the wardrobe has for a slot:
@@ -36,19 +36,19 @@ function levelsOff(
   return Math.max(0, min - TOLERANCE - formality, formality - max - TOLERANCE);
 }
 
-function canDress(pools: Record<Slot, WearableItem[]>): boolean {
-  return pools.footwear.some((shoes) => {
-    const suits = ({ attributes }: WearableItem) =>
-      shoesSuit(shoes.attributes.category, attributes.category);
-    return pools.one_piece.some(suits) || (pools.top.some(suits) && pools.bottom.length > 0);
-  });
+function canDress(pools: Record<Slot, WearableItem[]>, { occasionType }: RuleContext): boolean {
+  const fits = (piece: WearableItem, garment: WearableItem) =>
+    suits(piece.attributes.category, garment.attributes.category, occasionType);
+  return pools.footwear.some(
+    (shoes) =>
+      pools.one_piece.some((onePiece) => fits(shoes, onePiece)) ||
+      pools.top.some((top) => fits(shoes, top) && pools.bottom.some((bottom) => fits(bottom, top))),
+  );
 }
 
-/** Whether a slot has nothing to offer. Shoes that need special clothes do not count. */
-function isShort(pools: Record<Slot, WearableItem[]>, slot: Slot): boolean {
-  if (slot !== 'footwear') return pools[slot].length === 0;
-  return !pools.footwear.some(({ attributes }) => goesWithAnything(attributes.category));
-}
+/** Whether a slot has nothing to offer. What needs traditional clothes to go with does not count. */
+const isShort = (pools: Record<Slot, WearableItem[]>, slot: Slot): boolean =>
+  !pools[slot].some(({ attributes }) => goesWithAnything(attributes.category));
 
 /** Sorts out which clothes are worth looking at for an occasion, and what is missing. */
 export function choosePools(items: WearableItem[], occasion: RuleContext): CandidatePools {
@@ -66,7 +66,7 @@ export function choosePools(items: WearableItem[], occasion: RuleContext): Candi
   });
 
   for (const slots of GIVE_WAY) {
-    if (canDress(pools)) break;
+    if (canDress(pools, occasion)) break;
     for (const slot of slots) {
       const others = allowed[slot].filter((item) => !pools[slot].includes(item));
       if (!isShort(pools, slot) || others.length === 0) continue;

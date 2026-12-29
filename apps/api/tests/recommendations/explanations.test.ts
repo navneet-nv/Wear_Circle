@@ -166,7 +166,7 @@ describe('missingAdvice', () => {
       /Adding formal clothes and shoes/,
     ],
     // Only mojaris, and only western clothes
-    [{}, 0, college, /Adding casual shoes/],
+    [{}, 0, college, /Adding casual clothes or shoes/],
   ] as const)('for %j and %i outfits', (change, outfitCount, wanted, expected) => {
     const advice = missingAdvice({ coverage: coverage(change), outfitCount, occasion: wanted });
     expect(advice).toMatch(expected);

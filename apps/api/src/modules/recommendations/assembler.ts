@@ -65,17 +65,18 @@ const NEEDS: Partial<Record<Category, (outfit: Outfit) => boolean>> = {
     ['jeans', 'trousers', 'chinos', 'shorts'].includes(categoryIn(outfit, 'bottom') ?? ''),
   dupatta: isTraditional,
   turban_safa: isTraditional,
-  cap: (outfit) => !isTraditional(outfit),
+  cap: ({ template }) => template === 'separates',
 };
 
 /** Whether an accessory can be worn with these clothes in this season. */
 export function accessoryFits(
   { attributes: { category, warmth } }: CandidateItem,
   outfit: Outfit,
-  season: ParsedOccasion['season'],
+  { season, formalityTarget }: Pick<ParsedOccasion, 'season' | 'formalityTarget'>,
 ): boolean {
   const isHot = season === 'summer' || season === 'monsoon';
   if (isHot && warmth >= WARM) return false;
+  if (category === 'cap' && (isTraditional(outfit) || formalityTarget.max >= FORMAL)) return false;
   return NEEDS[category]?.(outfit) ?? true;
 }
 
@@ -86,10 +87,11 @@ export function accessoryFits(
 export function addAccessories(
   outfit: Outfit,
   accessories: CandidateItem[],
-  { occasionType, season }: Pick<ParsedOccasion, 'occasionType' | 'season'>,
+  occasion: Pick<ParsedOccasion, 'occasionType' | 'season' | 'formalityTarget'>,
 ): Outfit {
+  const { occasionType } = occasion;
   const fitting = accessories.filter(
-    (item) => isTaggedFor(item.attributes, occasionType) && accessoryFits(item, outfit, season),
+    (item) => isTaggedFor(item.attributes, occasionType) && accessoryFits(item, outfit, occasion),
   );
 
   const clothes = mainItems(outfit).map(({ attributes }) => attributes);

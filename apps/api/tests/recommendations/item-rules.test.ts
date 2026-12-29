@@ -44,6 +44,25 @@ describe('isRuledOut', () => {
     }
   });
 
+  it.each<[OccasionType, Category, boolean]>([
+    ['religious_ceremony', 'shorts', true],
+    ['office', 'crop_top', true],
+    ['interview', 'tank_top', true],
+    ['funeral', 'crop_top', true],
+    ['party', 'crop_top', false],
+    ['office', 'tshirt', false],
+    // Nobody goes to the gym in a saree or in heels
+    ['sports', 'saree', true],
+    ['sports', 'dress', true],
+    ['sports', 'heels', true],
+    ['sports', 'kolhapuris', true],
+    ['sports', 'sneakers', false],
+    ['sports', 'track_pants', false],
+  ])('for %s, %s is ruled out: %s', (occasionType, category, expected) => {
+    const wanted = occasion({ occasionType, formalityTarget: { min: 2, max: 3 } });
+    expect(isRuledOut(piece(category).attributes, wanted)).toBe(expected);
+  });
+
   it('never allows a colour the user does not want', () => {
     const noBlack = occasion({ avoidColors: ['black'] });
     expect(isRuledOut(piece('shirt', { color: 'black' }).attributes, noBlack)).toBe(true);
@@ -58,6 +77,7 @@ describe('isTaggedFor', () => {
     ['festival', 'religious_ceremony', true],
     ['office', 'interview', true],
     ['casual_outing', 'date', true],
+    ['religious_ceremony', 'funeral', true],
     ['party', 'wedding', false],
     ['date', 'casual_outing', false],
   ])('an item for %s suits %s: %s', (tag, occasionType, expected) => {

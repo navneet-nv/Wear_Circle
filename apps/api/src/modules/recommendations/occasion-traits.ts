@@ -9,6 +9,8 @@ const RELATED: Partial<Record<OccasionType, OccasionType[]>> = {
   religious_ceremony: ['festival'],
   office: ['interview'],
   interview: ['office'],
+  // The same plain kurta or saree as for a puja. Strong colours are ruled out separately.
+  funeral: ['religious_ceremony'],
   // Hardly anything gets tagged for a date
   date: ['casual_outing'],
 };

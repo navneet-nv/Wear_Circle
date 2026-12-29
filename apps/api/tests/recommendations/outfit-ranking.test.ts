@@ -146,6 +146,14 @@ describe('accessories', () => {
     expect(withAccessories(look, [piece(category)])).toEqual(expected ? [category] : []);
   });
 
+  it('are no caps where people dress up', () => {
+    const cap = [piece('cap')];
+    expect(withAccessories(western, cap, { formalityTarget: { min: 2, max: 3 } })).toEqual(['cap']);
+    expect(withAccessories(western, cap, { formalityTarget: { min: 3, max: 4 } })).toEqual([]);
+    const dress = outfit(piece('dress'), piece('sneakers'));
+    expect(withAccessories(dress, cap, { formalityTarget: { min: 2, max: 3 } })).toEqual([]);
+  });
+
   it('are not warm in summer', () => {
     const scarf = piece('scarf', { warmth: 4 });
     expect(withAccessories(western, [scarf], { season: 'summer' })).toEqual([]);
@@ -199,6 +207,24 @@ describe('pickDiverse', () => {
       scored(74, 'tee', 'shorts', 'sneakers'),
     ]);
     expect(totals(picked)).toEqual([86, 82, 75]);
+  });
+
+  it('does not show the same dress again while there is anything else', () => {
+    const { breakdown } = scoreOutfit(
+      outfit(piece('dress'), piece('heels')),
+      occasion(),
+      noHistory,
+    );
+    const dress = (total: number, id: string, shoes: string): ScoredOutfit => ({
+      ...outfit(piece('dress', { id }), piece('heels', { id: shoes })),
+      score: { total, breakdown },
+    });
+    const same = [dress(90, 'red', '1'), dress(89, 'red', '2'), dress(88, 'red', '3')];
+    expect(totals(pickDiverse([...same, dress(70, 'blue', '1')]))).toEqual([90, 89, 70]);
+    const others = [dress(60, 'blue', '1'), scored(50, 'a', 'x', '1')];
+    expect(totals(pickDiverse([...same, ...others]))).toEqual([90, 60, 50]);
+    // With nothing else, other shoes are better than an empty place
+    expect(totals(pickDiverse(same))).toEqual([90, 89, 88]);
   });
 
   it('returns at most 12, and what there is when there is less', () => {

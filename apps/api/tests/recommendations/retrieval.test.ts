@@ -162,6 +162,18 @@ describe('when something is missing', () => {
     expect(withKurta.coverage.footwear).toBe('suitable');
   });
 
+  it('offers other bottoms when the only fitting ones need a kurta', async () => {
+    await seedWardrobe(me, [
+      { slot: 'top', name: 'Shirt', formality: 5 },
+      { slot: 'bottom', category: 'churidar', name: 'Churidar', formality: 5 },
+      { slot: 'bottom', category: 'jeans', name: 'Jeans', formality: 2 },
+      { slot: 'footwear', name: 'Loafers', formality: 5 },
+    ]);
+    const candidates = await getCandidates(me, wedding, OCCASION);
+    expect(names(candidates, 'bottom').toSorted()).toEqual(['Churidar', 'Jeans']);
+    expect(candidates.coverage.bottom).toBe('closest');
+  });
+
   it('keeps casual clothes out when a one-piece already makes an outfit', async () => {
     await seedWardrobe(me, [
       { slot: 'one_piece', name: 'Silk saree', category: 'saree', formality: 5 },

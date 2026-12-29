@@ -2,7 +2,7 @@ import { SCORE_POINTS, type ParsedOccasion, type ScorePart, type Slot } from '@w
 import { isOneOf, namesColor, outfitColorScore } from './color.ts';
 import { isRuledOut } from './item-rules.ts';
 import { isFestive, isTaggedFor } from './occasion-traits.ts';
-import { categoryIn, layerSuits, mainItems, shoesSuit, type Outfit } from './outfit.ts';
+import { categoryIn, layerSuits, mainItems, suits, type Outfit } from './outfit.ts';
 import type { CandidateItem } from './retrieval.ts';
 
 export type Score = { total: number; breakdown: Record<ScorePart, number> };
@@ -102,9 +102,10 @@ function breaksRules(outfit: Outfit, occasion: ParsedOccasion) {
   const { template, core, layer, accessories } = outfit;
   const shape = core.map(({ attributes }) => attributes.slot).toSorted();
   if (shape.join('+') !== SHAPES[template]) return true;
-  const shoes = categoryIn(outfit, 'footwear');
   const garment = categoryIn(outfit, 'top') ?? categoryIn(outfit, 'one_piece');
-  if (shoes && garment && !shoesSuit(shoes, garment)) return true;
+  for (const piece of [categoryIn(outfit, 'bottom'), categoryIn(outfit, 'footwear')]) {
+    if (piece && garment && !suits(piece, garment, occasion.occasionType)) return true;
+  }
   if (layer && !layerSuits(layer.attributes.category, outfit)) return true;
   return [...core, ...(layer ? [layer] : []), ...accessories].some(({ attributes }) =>
     isRuledOut(attributes, occasion),

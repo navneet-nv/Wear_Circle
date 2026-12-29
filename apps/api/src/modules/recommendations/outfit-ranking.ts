@@ -22,27 +22,39 @@ function sharedItems(a: Outfit, b: Outfit): number {
   return idsOf(a).filter((id) => ids.has(id)).length;
 }
 
+/** The same dress with other shoes is not another outfit. */
+function hasSameOnePiece(a: Outfit, b: Outfit): boolean {
+  const onePieceOf = ({ core }: Outfit) =>
+    core.find(({ attributes }) => attributes.slot === 'one_piece')?.id;
+  return onePieceOf(a) !== undefined && onePieceOf(a) === onePieceOf(b);
+}
+
 /**
  * The best outfits that differ from each other: no two share more than one of their main items. In
- * a small wardrobe that can leave fewer than three good ones. Good ones that share two come next
- * then, and only after that weaker ones. Expects the best first.
+ * a small wardrobe that can leave fewer than three good ones. Then others fill up, as long as they
+ * are not the same dress again, and only after that anything there is. Expects the best first.
  */
 export function pickDiverse(scored: ScoredOutfit[], count = FINALISTS): ScoredOutfit[] {
   const best = scored[0]?.score.total ?? 0;
-  const isGood = ({ score }: ScoredOutfit) => score.total >= best - GOOD_MARGIN;
-
   const picked = new Set<ScoredOutfit>();
-  for (const outfit of scored.filter(isGood)) {
-    if (picked.size === count) break;
-    const isDifferent = [...picked].every(
-      (other) => sharedItems(outfit, other) <= SHARED_ITEMS_ALLOWED,
-    );
-    if (isDifferent) picked.add(outfit);
-  }
-  for (const outfit of scored) {
-    if (picked.size >= Math.min(WANTED, count)) break;
-    picked.add(outfit);
-  }
+  const pick = (limit: number, isWelcome: (outfit: ScoredOutfit, others: Outfit[]) => boolean) => {
+    for (const outfit of scored) {
+      if (picked.size >= Math.min(limit, count)) return;
+      if (!picked.has(outfit) && isWelcome(outfit, [...picked])) picked.add(outfit);
+    }
+  };
+  const isAnotherGarment = (outfit: Outfit, others: Outfit[]) =>
+    others.every((other) => !hasSameOnePiece(outfit, other));
+
+  pick(
+    count,
+    (outfit, others) =>
+      outfit.score.total >= best - GOOD_MARGIN &&
+      isAnotherGarment(outfit, others) &&
+      others.every((other) => sharedItems(outfit, other) <= SHARED_ITEMS_ALLOWED),
+  );
+  pick(WANTED, isAnotherGarment);
+  pick(WANTED, () => true);
   return scored.filter((outfit) => picked.has(outfit));
 }
 
