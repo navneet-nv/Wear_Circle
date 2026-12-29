@@ -1,0 +1,57 @@
+name: Backup
+
+on:
+  schedule:
+    # 02:00 in India
+    - cron: '30 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+
+jobs:
+  database:
+    # Off until the bucket and the secrets exist: see "Backups" in docs/RUNBOOK.md
+    if: vars.BACKUPS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # Every backup is restored here once, because one that cannot be restored is worth nothing
+      mongo:
+        image: mongo:8
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      # These logs can be public. --quiet keeps names of servers and numbers of users out of them.
+      - name: Dump the database
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI_READONLY }}
+        run: |
+          umask 077
+          printf 'uri: "%s"\n' "$MONGODB_URI" > dump.yml
+          docker run --rm -v "$PWD/dump.yml:/dump.yml:ro" mongo:8 \
+            mongodump --config /dump.yml --quiet --gzip --archive > backup.archive.gz
+          rm dump.yml
+      - name: Restore it and look for users
+        run: |
+          docker run --rm -i --network host mongo:8 \
+            mongorestore --quiet --gzip --archive < backup.archive.gz
+          docker run --rm --network host mongo:8 mongosh --quiet --eval '
+            const names = db.adminCommand({ listDatabases: 1 }).databases.map(({ name }) => name);
+            const found = names.some((name) => db.getSiblingDB(name).users.findOne() !== null);
+            if (!found) { print("The backup has no users"); quit(1); }'
+      - name: Store it
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_KEY_SECRET }}
+          AWS_DEFAULT_REGION: auto
+          BUCKET: ${{ secrets.BACKUP_BUCKET }}
+          ENDPOINT: ${{ secrets.BACKUP_ENDPOINT }}
+        run: |
+          aws s3 cp backup.archive.gz "s3://$BUCKET/wearwise-$(date -u +%F).archive.gz" \
+            --endpoint-url "$ENDPOINT" --only-show-errors

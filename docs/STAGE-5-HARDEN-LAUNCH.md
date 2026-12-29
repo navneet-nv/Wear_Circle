@@ -27,6 +27,8 @@
 - Check `explain()` for the main queries: items list, candidates per slot, recommendations history — all must be `IXSCAN`, never `COLLSCAN`.
 - Write results to `docs/LOAD-TEST.md`.
 
+**Built:** see `docs/LOAD-TEST.md`. The run on a staging server is still open.
+
 **Commit:** `test(load): k6 scenarios and performance results`
 
 ## S5.3 — Backups + recovery
@@ -37,6 +39,8 @@
 - When you move to a paid Atlas tier: turn on Atlas Cloud Backups and keep the dump job as a second copy.
 - `docs/RUNBOOK.md`: how to restore (`mongorestore` into a new database, verify, switch `MONGODB_URI`), how to roll back a bad deploy (Render “Rollback” / Vercel “Promote previous”), how to rotate each secret, what to do if OpenAI is down (fallback is automatic; check fallback rate), how to disable sign-ups in an emergency (Clerk dashboard).
 - **Do one real restore test** into a scratch database and record the time it took.
+
+**Built:** `.github/workflows/backup.yml` and `docs/RUNBOOK.md`. A restore was tried with test data. The job is off until the owner makes the bucket and the secrets.
 
 **Commit:** `chore(ops): daily database backups and runbook`
 
