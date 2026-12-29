@@ -52,7 +52,7 @@ export function AnswerPage() {
     );
   }
 
-  const { input, occasion, outfits, missingAdvice, engine } = data;
+  const { id, input, occasion, outfits, missingAdvice, engine } = data;
   return (
     <div className="space-y-6 lg:space-y-8">
       <OccasionHeader input={input} occasion={occasion} takesFocus={state === JUST_ASKED} />
@@ -71,7 +71,7 @@ export function AnswerPage() {
         >
           {outfits.map((outfit, index) => (
             <li key={index} className="min-w-0">
-              <OutfitCard outfit={outfit} occasion={occasion} />
+              <OutfitCard recommendationId={id} index={index} outfit={outfit} occasion={occasion} />
             </li>
           ))}
         </ol>

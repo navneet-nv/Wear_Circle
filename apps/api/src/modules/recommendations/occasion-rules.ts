@@ -1,4 +1,5 @@
 import {
+  dateInIndia,
   FORMALITY,
   type Audience,
   type ComfortPriority,
@@ -10,7 +11,7 @@ import {
   type TimeOfDay,
 } from '@wearwise/shared';
 import { mentions, normalise } from './keywords.ts';
-import { dateInIndia, seasonAtPlace, seasonInIndia } from './season.ts';
+import { seasonAtPlace, seasonInIndia } from './season.ts';
 
 type Rule = {
   label: string;

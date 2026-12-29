@@ -1,12 +1,18 @@
 import type { Outfit, ParsedOccasion } from '@wearwise/shared';
 import { useId } from 'react';
 import { scoreRows } from '../score-view';
+import { OutfitActions } from './OutfitActions';
 import { OutfitPhotos } from './OutfitPhotos';
 import { WhyItWorks } from './WhyItWorks';
 
-type Props = { outfit: Outfit; occasion: ParsedOccasion };
+type Props = {
+  recommendationId: string;
+  index: number;
+  outfit: Outfit;
+  occasion: ParsedOccasion;
+};
 
-export function OutfitCard({ outfit, occasion }: Props) {
+export function OutfitCard({ recommendationId, index, outfit, occasion }: Props) {
   const titleId = useId();
   return (
     <article aria-labelledby={titleId} className="min-w-0 space-y-3">
@@ -21,6 +27,7 @@ export function OutfitCard({ outfit, occasion }: Props) {
             Something from this outfit is no longer in your wardrobe.
           </p>
         )}
+        <OutfitActions recommendationId={recommendationId} index={index} outfit={outfit} />
         <WhyItWorks rows={scoreRows(outfit, occasion)} />
       </div>
     </article>

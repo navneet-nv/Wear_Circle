@@ -1,10 +1,15 @@
-import { ParsedOccasionSchema, type ParsedOccasion, type RecommendRequest } from '@wearwise/shared';
+import {
+  dateInIndia,
+  ParsedOccasionSchema,
+  type ParsedOccasion,
+  type RecommendRequest,
+} from '@wearwise/shared';
 import { AiError } from '../../ai/ai-error.ts';
 import { OCCASION_PARSE_PROMPT, occasionMessage } from '../../ai/prompts/occasion-parse.v1.ts';
 import type { LLMProvider } from '../../ai/provider.ts';
 import type { Logger } from '../../lib/logger.ts';
 import { parseWithRules } from './occasion-rules.ts';
-import { dateInIndia, seasonAtPlace, seasonInIndia } from './season.ts';
+import { seasonAtPlace, seasonInIndia } from './season.ts';
 
 const LLM_TIMEOUT_MS = 6000;
 

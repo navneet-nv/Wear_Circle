@@ -1,4 +1,10 @@
-import type { EngineMode, ParsedOccasion, RecommendRequest, UserProfile } from '@wearwise/shared';
+import {
+  dateInIndia,
+  type EngineMode,
+  type ParsedOccasion,
+  type RecommendRequest,
+  type UserProfile,
+} from '@wearwise/shared';
 import { AiError } from '../../ai/ai-error.ts';
 import { PROMPT_VERSION } from '../../ai/prompts/outfit-rerank.v1.ts';
 import type { LLMProvider } from '../../ai/provider.ts';
@@ -10,7 +16,6 @@ import { createOccasionParser, type OccasionResult } from './occasion-parser.ts'
 import { rankOutfits, type ScoredOutfit } from './outfit-ranking.ts';
 import { rerank, type ExplainedOutfit } from './reranker.ts';
 import { createCandidateFinder } from './retrieval.ts';
-import { dateInIndia } from './season.ts';
 
 // With 6 s for the occasion and 8 s for the choice, the AI can take 17 s at most
 const EMBED_TIMEOUT_MS = 3000;

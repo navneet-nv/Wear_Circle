@@ -18,8 +18,10 @@ export type ItemFilters = Partial<Pick<ListItemsQuery, 'slot' | 'color' | 'occas
   status?: 'archived' | undefined;
 };
 
-const lists = ['items', 'list'] as const;
+const all = ['items'] as const;
+const lists = [...all, 'list'] as const;
 export const itemKeys = {
+  all,
   lists,
   list: (filters: ItemFilters) => [...lists, filters] as const,
   detail: (id: string) => ['items', 'detail', id] as const,

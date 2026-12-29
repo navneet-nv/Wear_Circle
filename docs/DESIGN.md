@@ -36,11 +36,15 @@ After the first screen the header follows along with the sign-up button.
 - **Answer:** the header wears the cloth of the occasion (`occasion-view.ts`). A haldi and a mehndi have their own, a funeral gets the quietest one.
 - **`OutfitPhotos`:** one frame of 4:5 for every outfit, so that any photos look tidy. A one-piece fills it, with the shoes in the corner; a top and a bottom stand side by side above the shoes.
 
+- **Actions:** "I'll wear this" is the one strong button of a card. Afterwards it says so and offers "Undo". "Swap a piece" opens a panel: first which piece, then for what.
+- **History:** rows on `bg-secondary`, with the photos as the only colour. An answer shows the outfit that was worn, not the first one.
+
 ## Rules for new pages
 
 1. **One cloth per screen at most.** In the app it belongs to a greeting or a result, not to lists and forms. The user's own photos are the colour there.
 2. **Motion answers something.** A tap, a scroll, a result arriving. No decoration that loops next to things people are reading.
 3. **Everything still works without motion.** With `prefers-reduced-motion`, or without WebGL, the page is complete and still. Anything that moves by itself for more than 5 seconds needs a pause button.
 4. **Text on cloth uses the cloth's `ink` colour.** `tests/cloth.test.ts` checks its contrast.
-5. **Phones first.** Check at 360 px. The cloth lowers its own resolution on slow devices; do not add a second canvas to a page.
-6. **Say what is true.** Examples are labelled as examples, and unfinished pages say so.
+5. **The keyboard never gets lost.** When a button goes away after it was pressed, the focus moves to what took its place (`OutfitActions`, `ConfirmDialog.focusAfterConfirm`).
+6. **Phones first.** Check at 360 px. The cloth lowers its own resolution on slow devices; do not add a second canvas to a page.
+7. **Say what is true.** Examples are labelled as examples, and unfinished pages say so.

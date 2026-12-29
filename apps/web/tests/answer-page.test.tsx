@@ -77,6 +77,7 @@ describe('the answer', () => {
       'Made for the occasion': 'Fair',
       'Fits what you described': 'Weak',
       'Right for the season': 'Great',
+      'Not worn lately': 'Great',
     });
   });
 
@@ -189,6 +190,6 @@ describe('how an occasion is shown', () => {
   it('does not judge the season when any would do', () => {
     const rows = scoreRows(outfit(), { season: 'all' });
     expect(rows.map(({ label }) => label)).not.toContain('Right for the season');
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(5);
   });
 });

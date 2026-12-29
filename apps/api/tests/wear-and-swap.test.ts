@@ -1,4 +1,5 @@
 import {
+  dateInIndia,
   ItemSchema,
   MeSchema,
   ProblemDetailsSchema,
@@ -13,7 +14,6 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as itemRepo from '../src/modules/items/item.repo.ts';
 import { RecommendationModel } from '../src/modules/recommendations/recommendation.model.ts';
-import { dateInIndia } from '../src/modules/recommendations/season.ts';
 import { WearLogModel } from '../src/modules/wearlogs/wear-log.model.ts';
 import { fakeStylist, type RerankQuestion } from './helpers/fake-stylist.ts';
 import { occasion } from './helpers/outfits.ts';
