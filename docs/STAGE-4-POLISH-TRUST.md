@@ -84,6 +84,8 @@
 
 **Do:** Playwright (Chromium + mobile viewport Pixel 7) against a local stack with `FakeProvider` and Cloudinary upload mocked by route interception; Clerk test mode via `@clerk/testing`. Flows: sign up → onboarding → upload 3 items → items ready → recommend → rate → wear → history → export → delete account. Run in CI on PRs (headless, with Mongo + Redis service containers).
 
+**Built:** `pnpm --filter web e2e` (needs `docker compose up -d`) runs everything on a laptop and a Pixel 7 screen: from sign-up to a deleted account with nothing left, links that survive signing in, one user never seeing another's clothes, a photo without clothes, and axe on every page. It uses our real API, database, queues and worker, and a production build of the website. **Different from the plan:** Clerk is replaced as well (`apps/web/tests/e2e/clerk-stand-in.tsx`), so no secrets are needed and pull requests can run it. **Not covered:** Clerk's own forms. Try sign-up, sign-out and deleting an account once by hand (`docs/DEPLOY.md`).
+
 **Commit:** `test(e2e): main user journeys with playwright`
 
 ## Stage 4 exit checklist

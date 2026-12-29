@@ -578,6 +578,8 @@ Differences from the original plan, with the reason for each.
 | Until a photo is loaded, its place has the main colour of the item | It costs no request, unlike a blurred copy. |
 | The privacy policy and the terms are React pages (`features/legal`), not Markdown | Showing Markdown needs another package. These two pages change rarely, and this way they use facts from the code, such as the 7 days. |
 | No page of the app opens without consent to the current text, except the profile (`ConsentGate`) | Consent has to come before any photo is used. Getting or deleting your data must never depend on it. |
+| The browser tests replace Clerk, Cloudinary and OpenAI, and nothing else | With the real Clerk they would need secrets on GitHub and leave users behind. The stand-ins live in `tests/e2e` of both apps and are in no build. |
+| After deleting an account, the goodbye page is loaded from the start, not through the router | The page below sends whoever is signed out to sign-in, and won that race every time in a real browser. A new page also leaves nothing in memory. |
 | `collectStats` counts over all users | Only the `stats` script calls it, never a route. It returns numbers, no IDs and no texts. |
 | Deleting an account closes it at once and removes everything after one minute | A request that is still running, such as a new outfit, could save something after the removal. |
 | The purge runs a second time after 70 minutes | The permission to upload a photo is valid for an hour, whatever happens to the account. |
