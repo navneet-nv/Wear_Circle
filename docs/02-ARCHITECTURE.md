@@ -578,6 +578,7 @@ Differences from the original plan, with the reason for each.
 | Until a photo is loaded, its place has the main colour of the item | It costs no request, unlike a blurred copy. |
 | The privacy policy and the terms are React pages (`features/legal`), not Markdown | Showing Markdown needs another package. These two pages change rarely, and this way they use facts from the code, such as the 7 days. |
 | No page of the app opens without consent to the current text, except the profile (`ConsentGate`) | Consent has to come before any photo is used. Getting or deleting your data must never depend on it. |
+| `collectStats` counts over all users | Only the `stats` script calls it, never a route. It returns numbers, no IDs and no texts. |
 | Deleting an account closes it at once and removes everything after one minute | A request that is still running, such as a new outfit, could save something after the removal. |
 | The purge runs a second time after 70 minutes | The permission to upload a photo is valid for an hour, whatever happens to the account. |
 | The purge removes photos, then rows, then the Clerk user, then our user row | The plan had the Clerk user last. Our row keeps the account closed and knows the Clerk ID, so a purge that stops halfway can be finished. The sweep starts it again until the row is gone. |

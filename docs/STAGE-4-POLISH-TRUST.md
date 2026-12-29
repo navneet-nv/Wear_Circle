@@ -76,6 +76,8 @@
 - Admin-only script `pnpm --filter api stats` (counts: users, items, recommendations/day, fallback rate, thumbs-up rate, avg latency). No admin web UI in v1.
 - Optional PostHog (cookieless/memory persistence) events: `signed_up`, `item_uploaded`, `recommendation_requested`, `outfit_rated`, `outfit_worn` — no personal data in properties.
 
+**Built so far:** logs with route, status and time for each request, and with mode, time per step and tokens for each answer; `pnpm --filter api stats [--days 14]`, which reads only and prints numbers only. The cost estimate is left out: it needs the current OpenAI prices. **Waiting for the owner:** a Sentry DSN, and the decision whether to use PostHog. The privacy policy says "no trackers", so PostHog would mean changing it.
+
 **Commit:** `feat: sentry, structured metrics and product events`
 
 ## S4.8 — End-to-end tests
