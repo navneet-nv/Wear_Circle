@@ -110,6 +110,25 @@ describe('uploadPhoto', () => {
     expect(itemRequests).toEqual([]);
   });
 
+  it('says that the photo is the problem only when it is', async () => {
+    const refuse = (status: number) =>
+      server.use(http.post(CLOUDINARY, () => new HttpResponse(null, { status, headers: CORS })));
+    refuse(400);
+    await expect(upload(jpg).result).rejects.toMatchObject({
+      retryable: false,
+      message: expect.stringContaining('could not be used') as string,
+    });
+    // Wrong keys in our settings, or a used-up plan
+    for (const status of [401, 403, 420]) {
+      refuse(status);
+      await expect(upload(jpg).result).rejects.toMatchObject({
+        retryable: true,
+        message: expect.stringContaining('Your photo is fine') as string,
+      });
+    }
+    expect(itemRequests).toEqual([]);
+  });
+
   it('repeats a failed save with the same key, so it makes one item', async () => {
     server.use(
       http.post(

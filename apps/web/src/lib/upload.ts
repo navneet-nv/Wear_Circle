@@ -88,7 +88,14 @@ function sendPhoto(
     request.addEventListener('load', () => {
       if (request.status >= 200 && request.status < 300) resolve();
       else if (request.status >= 500) lost();
-      else reject(new UploadError('This photo could not be used. Try a JPG or PNG photo.', false));
+      else if (request.status === 400) {
+        reject(new UploadError('This photo could not be used. Try a JPG or PNG photo.', false));
+      } else {
+        // Wrong keys or a used-up plan: another photo would not help
+        reject(
+          new UploadError('We cannot store photos right now. Your photo is fine. Try later.', true),
+        );
+      }
     });
     request.addEventListener('error', lost);
     request.addEventListener('timeout', lost);
