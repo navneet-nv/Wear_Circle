@@ -2,16 +2,18 @@
 
 The API runs on Render and the web app on Vercel. Secrets live only in those dashboards and in local `.env` files.
 
+First deployed on 31 December 2026, on free plans: https://wear-this-seven.vercel.app and https://wearcircle-api.onrender.com.
+
 ## Order of steps
 
 The API and web app each need the other's URL, so go in this order.
 
 1. **GitHub:** push this repository to a private repo. Wait for CI to pass, then protect `main` (Settings → Branches → require the `verify` and `secrets` checks).
-2. **Atlas:** create a cluster in Singapore (`ap-southeast-1`) and two database users: one that can only use `wearwise_prod`, one that can only use `wearwise_dev`. Put the database name in the connection string: `...mongodb.net/wearwise_prod?...`.
+2. **Atlas:** create a project of its own for the live website, with a free cluster in Singapore (`ap-southeast-1`). Atlas allows one free cluster per project, and test data and network rules stay apart this way. Add a database user that can only use `wearwise_prod`. Put the database name in the connection string: `...mongodb.net/wearwise_prod?...`.
 3. **Cloudinary:** create a free account and copy the cloud name, API key and API secret. Nothing else needs to be set up there.
 4. **Clerk:** create an application with Email and Google sign-in. Copy the publishable and secret keys.
 5. **Render:** New → Blueprint → choose the repo. Render reads `render.yaml` and asks for the secret values. Use `http://localhost:5173` for `WEB_ORIGIN` for now. Copy the service URL.
-6. **Vercel:** import the repo and set **Root Directory** to `apps/web`. Add the web variables below, then deploy. Copy the URL.
+6. **Vercel:** import the repo and set **Root Directory** to `apps/web`. Vercel may suggest running the API there too, as "services": skip that. Add the web variables below, then deploy. Copy the URL.
 7. **Render again:** set `WEB_ORIGIN` to the Vercel URL. Render redeploys.
 8. **Indexes:** production never builds indexes on boot. Run once, and again after any index change:
 
@@ -37,13 +39,14 @@ The coding agent wrote the texts on `/privacy` and `/terms`, and the owner read 
 Done:
 
 - **Contact address:** `CONTACT_EMAIL` in `apps/web/src/features/legal/contact.ts`. People write there about their data, so read it regularly.
+- **Location:** the live Atlas cluster is in Singapore, as the policy says.
+- **Name on the sign-in form:** changed in the Clerk dashboard. Clerk shows it on the form and in its emails.
 - **Cloudinary backups:** automatic backup is off. Leave it off: Cloudinary would otherwise keep a copy of photos that people have deleted, and the policy would be wrong.
 
 Still to do:
 
-1. **Location:** check that the Atlas cluster is in Singapore, as the policy says.
-2. **Name on the sign-in form:** in the Clerk dashboard, change the application name to WearCircle. Clerk shows it on the form and in its emails.
-3. **Try it once for real:** make a test account in production, add two photos, delete the account. Two hours later, the folder `wearwise/prod/users/<id>` in Cloudinary must be empty and the user gone from Clerk.
+1. **Database user:** the live API still signs in as an Atlas admin. Make a user with only `readWrite` on `wearwise_prod`, put it into `MONGODB_URI` in Render, then delete the admin user.
+2. **Try it once for real:** make a test account in production, add two photos, delete the account. Two hours later, the folder `wearwise/prod/users/<id>` in Cloudinary must be empty and the user gone from Clerk.
 
 Whenever a new company gets data (Sentry, PostHog, an email service), add it to the list in `PrivacyPage.tsx`. Then add the date as a new version to `POLICY_VERSIONS` in `packages/shared/src/schemas/user.ts` and make it `CURRENT_POLICY`: everybody is then asked to agree again.
 
