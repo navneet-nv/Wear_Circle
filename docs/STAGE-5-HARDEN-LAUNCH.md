@@ -6,7 +6,7 @@
 
 ## S5.1 — Security review
 
-**Do (agent produces** `docs/SECURITY-REVIEW.md` **with findings + fixes):**
+**Do (result:** `docs/SECURITY-REVIEW.md` **with findings + fixes):**
 
 - Walk the OWASP Top 10 (2021/2025) and OWASP API Security Top 10 against this codebase; for each: how we are protected, evidence (file/test), gaps.
 - Verify: every route behind auth (write a test that enumerates the Express router and asserts each non-health route returns 401 without a token); every repository function requires `userId`; Zod `.strict()` on all inputs; rate limits on every mutating route; CORS allowlist exact; security headers present on web + API (test with `curl -I`); no secrets in repo/history (`gitleaks detect --log-opts="--all"`); `pnpm audit --prod` has no high/critical.

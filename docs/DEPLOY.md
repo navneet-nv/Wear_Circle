@@ -34,7 +34,7 @@ The API and web app each need the other's URL, so go in this order.
 
 ## Before launch: privacy
 
-The coding agent wrote the texts on `/privacy` and `/terms`, and the owner read them on 30 December 2026. They are not legal advice.
+The owner checked the texts on `/privacy` and `/terms` on 30 December 2026. They are not legal advice.
 
 Done:
 

@@ -97,7 +97,7 @@
 
 ## S1.8 — First deploy (walking skeleton)
 
-**Do (agent writes config + docs; you click in dashboards):**
+**Do (config and docs in the repo, the rest in the dashboards):**
 
 - `render.yaml` blueprint: `wearcircle-api` web service (build `pnpm install --frozen-lockfile && pnpm --filter api build`, start `node apps/api/dist/server.js`, health check `/ready`, region Singapore — closest to India, auto-deploy on `main`). Worker and Redis are added in Stage 2.
 - Vercel project for `apps/web` (root directory `apps/web`, build `pnpm build`, SPA rewrite `/(.*) → /index.html` in `vercel.json`, security headers).

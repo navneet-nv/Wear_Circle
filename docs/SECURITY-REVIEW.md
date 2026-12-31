@@ -1,6 +1,6 @@
 # Security review
 
-**Date:** 29 December 2026. **Scope:** the code in this repository, up to Stage 5. **By:** the coding agent, which also wrote most of the code. For an app with private photos, a second pair of eyes before a big launch is worth it.
+**Date:** 29 December 2026. **Scope:** the code in this repository, up to Stage 5. This was not an independent review: it was done inside the project. For an app with private photos, a second pair of eyes before a big launch is worth it.
 
 **Result:** no way was found to reach another person's data, to use the API without signing in, or to run up costs. Two medium findings and one low one are fixed. Six low ones are in `BACKLOG.md`.
 

@@ -24,7 +24,7 @@ The core is **MERN** (MongoDB, Express, React, Node), in **TypeScript** everywhe
 | Background jobs | **BullMQ + Redis** | Reliable queue with retries, backoff, concurrency limits — AI tagging never blocks a request and survives crashes. |
 | AI (vision + text) | **OpenAI API** — current small model (`gpt-6-luna`), via the official `openai` package | Reads photos, strict JSON-schema output, low cost. Model IDs live in env vars. |
 | AI (embeddings) | **OpenAI embeddings** (`text-embedding-3-small`, 768 dimensions) | Vector for each item and each occasion → Atlas Vector Search. |
-| AI abstraction | Own `LLMProvider` interface | Swap to Gemini / Claude by writing one adapter; tests use a fake provider. |
+| AI abstraction | Own `LLMProvider` interface | Swap to another provider by writing one adapter; tests use a fake provider. |
 | Logging | **pino** + `pino-http` (JSON logs, request IDs) | Fast structured logs, searchable in the host’s log viewer. |
 | Errors / tracing | **Sentry** (web + API, source maps) | See every crash with stack trace and user context. |
 | Testing | **Vitest**, **Supertest**, **mongodb-memory-server**, **Testing Library**, **Playwright** (E2E), **k6** (load) | Fast unit + real integration + real browser tests. |
@@ -35,7 +35,7 @@ The core is **MERN** (MongoDB, Express, React, Node), in **TypeScript** everywhe
 | Uptime | Better Stack / UptimeRobot | Alerts you before users notice. |
 | Product analytics | PostHog (privacy mode) — optional | Funnel: sign-up → upload → recommend. |
 
-**Version rule for the agent:** install the **latest stable** version of every package at the time of building (`pnpm add <pkg>@latest`) and read that package’s current docs. Do not copy APIs from memory if the package has a newer major version. AI model IDs come from env vars and are checked against the provider’s current model list (AI model names change every few months).
+**Version rule:** install the **latest stable** version of every package at the time of building (`pnpm add <pkg>@latest`) and read that package’s current docs. Do not copy APIs from memory if the package has a newer major version. AI model IDs come from env vars and are checked against the provider’s current model list (AI model names change every few months).
 
 ### Why not a separate Python AI service?
 
@@ -77,7 +77,6 @@ Browser / PWA ───▶│ Vercel CDN: React SPA (web)   │
 
 ```text
 wearwise/
-├── CLAUDE.md                 # agent rules (AGENTS.md = same file for Codex)
 ├── docs/                     # this pack
 ├── package.json              # root scripts: dev, build, test, verify
 ├── pnpm-workspace.yaml
@@ -487,7 +486,7 @@ VITE_CLERK_PUBLISHABLE_KEY=
 VITE_SENTRY_DSN=
 ```
 
-## 12. Coding standards (summary — full rules in CLAUDE.md)
+## 12. Coding standards
 
 - TypeScript `strict`, no `any` (use `unknown` + Zod), no non-null `!` without a comment.
 - Functions small and pure where possible; business logic in services, not controllers or components.

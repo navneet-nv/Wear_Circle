@@ -2,22 +2,21 @@
 
 An AI wardrobe assistant. You photograph the clothes, shoes and accessories you buy. Later you describe where you are going (“my friend’s brother’s wedding, evening, outdoor”), and the app picks complete outfits **only from clothes you actually own**, and explains why.
 
-This folder is the complete plan to design, build, test and launch the website in **13 days**, in **5 stages**. It is written so that a coding agent (Claude Code in VS Code, or Codex) can build it **one small task at a time**, and so that you (the owner) understand every decision.
+This folder is the complete plan to design, build, test and launch the website in **13 days**, in **5 stages**. It is split into small tasks that are built **one at a time**, and it gives the reason for every decision.
 
 The app was called WearWise until 30 December 2026. Check that the domain and the trademark “WearCircle” are free before launch. The databases and the photo folder keep the first name, see section 13 of `02-ARCHITECTURE.md`.
 
 ## 1. What is in this pack
 
-| File | What it is | Who reads it |
-| --- | --- | --- |
-| `CLAUDE.md` | Rules the coding agent must follow on every task (copy also saved as `AGENTS.md` for Codex) | Agent, every session |
-| `docs/01-PRODUCT-SPEC.md` | What we are building, for whom, MVP scope, user flows, non-goals | You + agent |
-| `docs/02-ARCHITECTURE.md` | Tech stack (with reasons), system diagram, repo layout, data models, API contract, AI pipeline, security, scaling, cost | You + agent |
-| `docs/STAGE-1-FOUNDATION.md` | Days 1–2: repo, tooling, auth, database, CI, first deploy | Agent |
-| `docs/STAGE-2-WARDROBE.md` | Days 3–5: photo upload, AI tagging of each item, wardrobe UI | Agent |
-| `docs/STAGE-3-RECOMMENDER.md` | Days 6–9: occasion understanding, outfit engine, explanations, feedback, evals | Agent |
-| `docs/STAGE-4-POLISH-TRUST.md` | Days 10–11: UX polish, onboarding, PWA, privacy, account deletion, legal | Agent |
-| `docs/STAGE-5-HARDEN-LAUNCH.md` | Days 12–13: security review, load test, monitoring, backups, domain, launch | Agent |
+| File | What it is |
+| --- | --- |
+| `docs/01-PRODUCT-SPEC.md` | What we are building, for whom, MVP scope, user flows, non-goals |
+| `docs/02-ARCHITECTURE.md` | Tech stack (with reasons), system diagram, repo layout, data models, API contract, AI pipeline, security, scaling, cost |
+| `docs/STAGE-1-FOUNDATION.md` | Days 1–2: repo, tooling, auth, database, CI, first deploy |
+| `docs/STAGE-2-WARDROBE.md` | Days 3–5: photo upload, AI tagging of each item, wardrobe UI |
+| `docs/STAGE-3-RECOMMENDER.md` | Days 6–9: occasion understanding, outfit engine, explanations, feedback, evals |
+| `docs/STAGE-4-POLISH-TRUST.md` | Days 10–11: UX polish, onboarding, PWA, privacy, account deletion, legal |
+| `docs/STAGE-5-HARDEN-LAUNCH.md` | Days 12–13: security review, load test, monitoring, backups, domain, launch |
 
 ## 2. The 13-day timeline
 
@@ -40,25 +39,15 @@ The app was called WearWise until 30 December 2026. Check that the domain and th
 
 **Buffer rule:** if a day slips, cut from the “stretch” list at the end of each stage file. Never cut tests, auth, data isolation, or account deletion.
 
-## 3. How to build with Claude Code / Codex (read this first)
+## 3. How to work with this plan (read this first)
 
-1. Create the GitHub repo. Put this pack inside it: `CLAUDE.md` and `AGENTS.md` at the root, everything else in `docs/`.
-2. Work **one task at a time** (tasks are numbered `S1.1`, `S1.2`, …). Start each task in a fresh session (or `/clear`) so the agent has a clean context.
-3. Use this prompt for every task (change the task ID):
-
-```text
-Read CLAUDE.md, docs/02-ARCHITECTURE.md and docs/STAGE-2-WARDROBE.md.
-Do task S2.3 ONLY.
-First give me a short plan: files you will create/change, and the tests you will write.
-Wait for my "go". Then implement, run `pnpm verify`, and fix until it passes.
-Finish with: summary of changes, how I can test it by hand, and a commit message.
-```
-
-4. Use Claude Code **plan mode** (Shift+Tab) for the plan step.
-5. After each green task: read the diff yourself, test by hand, then commit (`git commit -m "<message the agent gave>"`). Small commits = easy rollback.
-6. At the end of each stage, run the **Stage exit checklist** in that stage file. Do not start the next stage until it passes.
-7. Never paste real secrets into the chat. Secrets go in `.env` files (git-ignored) and in the hosting dashboards.
-8. Each stage ends with **“Check yourself” questions**. Answer them without notes — if you can’t, ask the agent to explain that part before moving on. This is your product; you must be able to defend every part in an interview.
+1. Work **one task at a time**. Tasks are numbered `S1.1`, `S1.2`, …
+2. Start each task by reading `02-ARCHITECTURE.md` and its stage file, and write a short plan: the files to create or change, and the tests.
+3. Build in small steps, with tests next to the code. A task is done when `pnpm verify` passes.
+4. Read the whole diff, test by hand, then commit. Small commits = easy rollback.
+5. At the end of each stage, run the **Stage exit checklist** in that stage file. Do not start the next stage until it passes.
+6. Real secrets go in `.env` files (git-ignored) and in the hosting dashboards, nowhere else.
+7. Each stage ends with **“Check yourself” questions**. Answer them without notes before moving on.
 
 ## 4. Day-0 checklist (accounts and tools — do this yourself)
 
